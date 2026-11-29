@@ -648,6 +648,12 @@ QToolButton[studioRibbon="small"][popupMode="1"],
 QToolButton[studioRibbon="small"][popupMode="2"] {
     padding-right: 16px;
 }
+/* Icon-only buttons with a drop-down: room for the chevron inside the
+ * hover fill (it spilled past the button's right edge). */
+QToolButton[studioRibbon="icon"][popupMode="1"],
+QToolButton[studioRibbon="icon"][popupMode="2"] {
+    padding-right: 14px;
+}
 /* Compact density: rows 2 px lower, so 1 px less padding above and below
  * the icons (studio_ribbon.ribbon_sizes). */
 QToolButton[studioRibbon="large"][studioDensity="compact"] {
