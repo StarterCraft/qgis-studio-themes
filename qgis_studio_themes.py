@@ -103,13 +103,25 @@ COMPACT_MAX_PPI = 120
 # per larger icon size setting, on every screen) or at least that many px,
 # for large low-density screens where 20 px icons read small.
 PANEL_ICON_SETTING = "studio_themes/panelIconSize"
-PANEL_ICON_SIZES = ("auto", "24", "28", "32")
+# "qgis" (the default): exactly QGIS's own icon size (Settings > Options >
+# General > Icon size), no size of the theme's own.
+PANEL_ICON_SIZES = ("qgis", "auto", "24", "28", "32")
+
+
+def panel_icon_setting():
+    value = QgsSettings().value(PANEL_ICON_SETTING, "qgis", type=str)
+    return value if value in PANEL_ICON_SIZES else "qgis"
+
+
+def panel_icons_follow_qgis():
+    """Panel icons at QGIS's own icon size, nothing of the theme's."""
+    return panel_icon_setting() == "qgis"
 
 
 def panel_icon_minimum():
-    """The smallest panel icon size set (0: Auto)."""
-    value = QgsSettings().value(PANEL_ICON_SETTING, "auto", type=str)
-    return int(value) if value in PANEL_ICON_SIZES[1:] else 0
+    """The smallest panel icon size set (0: Auto or QGIS's size)."""
+    value = panel_icon_setting()
+    return int(value) if value.isdigit() else 0
 
 MENU_BAR_EXTRA_PT = 1
 COMPACT_MENU_BAR_EXTRA_PT = 0.5
@@ -1255,8 +1267,14 @@ class IconSwapper(QObject):
         """Panel icons' size at QGIS's default icon size (Auto)."""
         return COMPACT_DOCK_ICON_SIZE if self._compact_screens else DOCK_ICON_SIZE
 
+    def _qgis_icon_size(self):
+        window = self._main_window
+        return window.iconSize().width() if window is not None and not sip.isdeleted(window) else 16
+
     def _tree_size(self):
         """Icon size of the main panel trees for QGIS's toolbar icon size."""
+        if panel_icons_follow_qgis():
+            return self._qgis_icon_size()
         return max(self._panel_base() + self._size_step(), panel_icon_minimum())
 
     def _panel_tree(self, view):
@@ -1280,6 +1298,12 @@ class IconSwapper(QObject):
         while parent is not None and not isinstance(parent, QDockWidget):
             parent = parent.parentWidget()
         if parent is None:
+            return
+        if panel_icons_follow_qgis():
+            # QGIS's own size for panel toolbars: give back any we changed.
+            kept = self._panel_bars.pop(id(toolbar), None)
+            if kept is not None and toolbar.iconSize() != kept[1]:
+                toolbar.setIconSize(kept[1])
             return
         size = max(self._panel_base() + self._size_step(), panel_icon_minimum())
         if id(toolbar) not in self._panel_bars:
@@ -2632,7 +2656,8 @@ class SettingsDialog(QDialog):
         ("short", "Short (up to four letters)"),
     )
     PANEL_ICONS = (
-        ("auto", "Auto: 20 px, 24 on large monitors, larger with QGIS's icon size (default)"),
+        ("qgis", "QGIS's icon size (Settings > Options > General) (default)"),
+        ("auto", "Auto: 20 px, 24 on large monitors, larger with QGIS's icon size"),
         ("24", "At least 24 px"),
         ("28", "At least 28 px"),
         ("32", "At least 32 px"),
@@ -2668,7 +2693,7 @@ class SettingsDialog(QDialog):
         )
         self._density = self._combo(self.DENSITIES, density)
         self._panel_icons = self._combo(
-            self.PANEL_ICONS, QgsSettings().value(PANEL_ICON_SETTING, "auto", type=str))
+            self.PANEL_ICONS, panel_icon_setting())
         self._panel_icons.setToolTip(
             "The icons of the Browser, Layers and Processing Toolbox panels and of the panels' "
             "toolbars. On a large monitor (big pixels), a larger size reads sharper and clearer."
@@ -3034,7 +3059,7 @@ class QgisStudioThemesPlugin:
             "@search_radius": "13px" if compact else "14px",
             # Compact screens: no stylesheet size (24 px is set in code, see
             # _panel_base; a 20 px rule would undo it when Qt polishes again).
-            "@panel_icon_rules": "" if compact else PANEL_ICON_RULES,
+            "@panel_icon_rules": "" if compact or panel_icons_follow_qgis() else PANEL_ICON_RULES,
             # Toolbar name strips and handles, a rule per size (see
             # studio_toolbars).
             "@toolbar_name_rules": name_rules(),
