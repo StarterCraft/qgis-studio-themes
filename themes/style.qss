@@ -592,6 +592,24 @@ QTabBar#studioRibbonTabs[density="compact"][collapsed="true"]::tab:top:selected 
     margin: 3px 4px 1px 3px;
     padding: 2px 12px;
 }
+/* Collapsed with the first tab current: it keeps its accent button, or its
+ * light name would sit on the bare tab row. */
+QTabBar#studioRibbonTabs[collapsed="true"]::tab:top:first:selected {
+    margin: 4px 8px 0 4px;
+    padding: 6px 16px 6px 16px;
+    border-radius: 0;
+    border-top-left-radius: @radius_sm;
+    border-top-right-radius: @radius_sm;
+    background-color: @accent;
+    color: @on_accent;
+}
+QTabBar#studioRibbonTabs[collapsed="true"]::tab:top:first:selected:hover {
+    background-color: @accent_hover;
+}
+QTabBar#studioRibbonTabs[density="compact"][collapsed="true"]::tab:top:first:selected {
+    margin: 2px 8px 0 4px;
+    padding: 3px 16px 3px 16px;
+}
 QScrollArea#studioRibbonPage,
 QWidget#studioRibbonContent {
     background: transparent;
