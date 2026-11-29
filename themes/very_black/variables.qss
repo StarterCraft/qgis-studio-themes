@@ -1,0 +1,59 @@
+/* =========================================================================
+ * QGIS Studio Very Black - Color Variables
+ * Pure black chrome, white text and accent. Built from #000000 and #FFFFFF.
+ * ========================================================================= */
+
+@accent:                  #FFFFFF;
+@accent_hover:            #CCCCCC;
+@accent_pressed:          #A6A6A6;
+@icon_accent:             #FFFFFF;
+@accent_checked_border:   #FFFFFF;
+@accent_disabled:         #404040;
+@accent_indeterminate:    #808080;
+@accent_translucent:      rgba(255, 255, 255, 0.14);
+@bg_window:               #000000;
+@bg_base:                 #000000;
+@bg_alt:                  #000000;
+@bg_dock:                 #000000;
+@bg_statusbar:            #000000;
+@bg_menu:                 #000000;
+@bg_disabled:             #0A0A0A;
+@bg_btn_status_hover:     #0F0F0F;
+@bg_pressed:              #292929;
+@bg_hover:                #121212;
+@bg_hover_raised:         #1A1A1A;
+@bg_indicator:            #000000;
+@bg_btn_hover:            #1F1F1F;
+@bg_selected:             #2E2E2E;
+@bg_selected_active:      #424242;
+@bg_selected_inactive:    #1F1F1F;
+@bg_plugin_inactive:      #242424;
+@bg_plugin_sel_hover:     #4C4C4C;
+@border:                  #404040;
+@border_subtle:           #1A1A1A;
+@border_darker:           #595959;
+@border_dim:              #292929;
+@border_btn:              #4C4C4C;
+@border_hover:            #FFFFFF;
+@border_indicator:        #8C8C8C;
+@border_list_item:        #141414;
+@separator_bg:            #2E2E2E;
+@text:                    #FFFFFF;
+@text_bright:             #FFFFFF;
+@text_dim:                #ADADAD;
+@text_disabled:           #808080;
+@text_light:              #D9D9D9;
+@text_header:             #FFFFFF;
+@text_placeholder:        #8C8C8C;
+@text_dark:               #000000;
+@scrollbar_handle_hover:  #737373;
+
+/* Structural lines and checked tool buttons, tuned for a dark window. */
+@line:                   mix(@bg_window, @text, 0.17);
+@ribbon_page:            mix(@bg_window, @text, 0.035);
+@tool_checked:           mix(@bg_window, @accent, 0.30);
+@tool_checked_hover:     mix(@bg_window, @accent, 0.38);
+@icon_disabled:          mix(@bg_window, @icon, 0.34);
+@menu_edge:              mix(@bg_menu, #FFFFFF, 0.22);
+@menu_hover:             mix(@bg_menu, @accent, 0.18);
+

@@ -1,0 +1,59 @@
+/* =========================================================================
+ * QGIS Studio White Nights - Color Variables
+ * Pale twilight grey-lilac night, black content, white accent. Built from #000000 and #FFFFFF.
+ * ========================================================================= */
+
+@accent:                  #FFFFFF;
+@accent_hover:            #D6D6D9;
+@accent_pressed:          #B8B8BC;
+@icon_accent:             #FFFFFF;
+@accent_checked_border:   #FFFFFF;
+@accent_disabled:         #67676F;
+@accent_indeterminate:    #9A9A9F;
+@accent_translucent:      rgba(255, 255, 255, 0.14);
+@bg_window:               #34343F;
+@bg_base:                 #000000;
+@bg_alt:                  #1A1A20;
+@bg_dock:                 #34343F;
+@bg_statusbar:            #1A1A20;
+@bg_menu:                 #000000;
+@bg_disabled:             #3C3C47;
+@bg_btn_status_hover:     #40404B;
+@bg_pressed:              #54545E;
+@bg_hover:                #42424C;
+@bg_hover_raised:         #484852;
+@bg_indicator:            #000000;
+@bg_btn_hover:            #4C4C56;
+@bg_selected:             #595962;
+@bg_selected_active:      #696971;
+@bg_selected_inactive:    #4C4C56;
+@bg_plugin_inactive:      #50505A;
+@bg_plugin_sel_hover:     #717179;
+@border:                  #67676F;
+@border_subtle:           #484852;
+@border_darker:           #7B7B82;
+@border_dim:              #54545E;
+@border_btn:              #717179;
+@border_hover:            #FFFFFF;
+@border_indicator:        #A4A4A9;
+@border_list_item:        #44444E;
+@separator_bg:            #595962;
+@text:                    #FFFFFF;
+@text_bright:             #FFFFFF;
+@text_dim:                #BEBEC2;
+@text_disabled:           #9A9A9F;
+@text_light:              #E1E1E2;
+@text_header:             #FFFFFF;
+@text_placeholder:        #A4A4A9;
+@text_dark:               #000000;
+@scrollbar_handle_hover:  #8F8F95;
+
+/* Structural lines and checked tool buttons, tuned for a dark window. */
+@line:                   mix(@bg_window, @text, 0.17);
+@ribbon_page:            mix(@bg_window, @text, 0.035);
+@tool_checked:           mix(@bg_window, @accent, 0.30);
+@tool_checked_hover:     mix(@bg_window, @accent, 0.38);
+@icon_disabled:          mix(@bg_window, @icon, 0.34);
+@menu_edge:              mix(@bg_menu, #FFFFFF, 0.22);
+@menu_hover:             mix(@bg_menu, @accent, 0.18);
+

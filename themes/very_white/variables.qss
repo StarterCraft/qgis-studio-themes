@@ -1,0 +1,49 @@
+/* =========================================================================
+ * QGIS Studio Very White - Color Variables
+ * Pure white chrome, black text and accent. Built from #000000 and #FFFFFF.
+ * ========================================================================= */
+
+@accent:                  #000000;
+@accent_hover:            #333333;
+@accent_pressed:          #595959;
+@icon_accent:             #000000;
+@accent_checked_border:   #000000;
+@accent_disabled:         #BFBFBF;
+@accent_indeterminate:    #808080;
+@accent_translucent:      rgba(0, 0, 0, 0.14);
+@bg_window:               #FFFFFF;
+@bg_base:                 #FFFFFF;
+@bg_alt:                  #FFFFFF;
+@bg_dock:                 #FFFFFF;
+@bg_statusbar:            #FFFFFF;
+@bg_menu:                 #FFFFFF;
+@bg_disabled:             #F5F5F5;
+@bg_btn_status_hover:     #F0F0F0;
+@bg_pressed:              #D6D6D6;
+@bg_hover:                #EDEDED;
+@bg_hover_raised:         #E6E6E6;
+@bg_indicator:            #FFFFFF;
+@bg_btn_hover:            #E0E0E0;
+@bg_selected:             #D1D1D1;
+@bg_selected_active:      #BDBDBD;
+@bg_selected_inactive:    #E0E0E0;
+@bg_plugin_inactive:      #DBDBDB;
+@bg_plugin_sel_hover:     #B2B2B2;
+@border:                  #BFBFBF;
+@border_subtle:           #E6E6E6;
+@border_darker:           #A6A6A6;
+@border_dim:              #D6D6D6;
+@border_btn:              #B2B2B2;
+@border_hover:            #000000;
+@border_indicator:        #737373;
+@border_list_item:        #EBEBEB;
+@separator_bg:            #D1D1D1;
+@text:                    #000000;
+@text_bright:             #000000;
+@text_dim:                #525252;
+@text_disabled:           #808080;
+@text_light:              #262626;
+@text_header:             #000000;
+@text_placeholder:        #737373;
+@text_dark:               #FFFFFF;
+@scrollbar_handle_hover:  #8C8C8C;

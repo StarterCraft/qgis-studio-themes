@@ -2834,6 +2834,9 @@ class QgisStudioThemesPlugin:
         "Tangerine Light": "tangerine",
         "Azure Light": "azure",
         "Hexa Dark": "hexa",
+        "Very Black": "very_black",
+        "Very White": "very_white",
+        "White Nights": "white_nights",
     }
     # Former display names -> current ones (kept so saved settings follow).
     RENAMED = {
