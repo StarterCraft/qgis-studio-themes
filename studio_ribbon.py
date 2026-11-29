@@ -2119,7 +2119,10 @@ class StudioRibbon(QObject):
         """Follow the tools (checkable commands) a dropdown's list names: one
         turned on goes on the dropdown's face (_tool_toggled)."""
         key = spec[0] or spec[1]
-        for name in spec[2]:
+        # ribbon.yaml's own command too: turned on again (also from the top
+        # of the list, where it goes while another tool is on the face), it
+        # takes the face back.
+        for name in ((spec[0],) if spec[0] else ()) + tuple(spec[2]):
             if not isinstance(name, str) or name == SEPARATOR or item_menu(name) is not None:
                 continue
             tool = self._find(name)
