@@ -61,27 +61,27 @@ ICON_MAP = {
     "mIconExpand.svg": "chevron-right",
     # ---- Data sources -----------------------------------------------------
     "mActionDataSourceManager.svg": "database",
-    "mActionAddOgrLayer.svg": "vector-triangle+plus",
-    "mActionAddRasterLayer.svg": "photo+plus",
-    "mActionAddMeshLayer.svg": "triangle-square-circle+plus",
-    "mActionAddDelimitedTextLayer.svg": "file-type-csv+plus",
-    "mActionAddSpatiaLiteLayer.svg": "feather+plus",
-    "mActionAddVirtualLayer.svg": "sql-raised+plus",
-    "mActionAddPostgisLayer.svg": "database+plus",
-    "mActionAddMssqlLayer.svg": "database+plus",
-    "mActionAddHanaLayer.svg": "database+plus",
-    "mActionAddWmsLayer.svg": "world+plus",
-    "mActionAddWcsLayer.svg": "world-download",
-    "mActionAddWfsLayer.svg": "world-share",
-    "mActionAddAfsLayer.svg": "cloud+plus",
-    "mActionAddXyzLayer.svg": "map-2+plus",
-    "mActionAddVectorTileLayer.svg": "layout-grid+plus",
-    "mActionAddStacLayer.svg": "stack-3+plus",
+    "mActionAddOgrLayer.svg": "vector-layer",
+    "mActionAddRasterLayer.svg": "raster-grid",
+    "mActionAddMeshLayer.svg": "mesh-tin",
+    "mActionAddDelimitedTextLayer.svg": "file-type-csv",
+    "mActionAddSpatiaLiteLayer.svg": "db-spatialite",
+    "mActionAddVirtualLayer.svg": "sql-raised",
+    "mActionAddPostgisLayer.svg": "db-postgres",
+    "mActionAddMssqlLayer.svg": "db-mssql",
+    "mActionAddHanaLayer.svg": "db-hana",
+    "mActionAddWmsLayer.svg": "web-wms",
+    "mActionAddWcsLayer.svg": "web-wcs",
+    "mActionAddWfsLayer.svg": "web-wfs",
+    "mActionAddAfsLayer.svg": "cloud",
+    "mActionAddXyzLayer.svg": "map-2",
+    "mActionAddVectorTileLayer.svg": "layout-grid",
+    "mActionAddStacLayer.svg": "stack-3",
     "mActionNewVectorLayer.svg": "shp-raised+star",
     "mActionNewGeoPackageLayer.svg": "package+star",
-    "mActionNewSpatiaLiteLayer.svg": "feather+star",
+    "mActionNewSpatiaLiteLayer.svg": "db-spatialite+star",
     "mActionCreateMemory.svg": "cpu+star",
-    "mActionNewMeshLayer.svg": "triangle-square-circle+star",
+    "mActionNewMeshLayer.svg": "mesh-tin+star",
     "mActionNewVirtualLayer.svg": "sql-raised+star",
     # ---- Layers panel -----------------------------------------------------
     "mActionAddGroup.svg": "box-multiple+plus",
@@ -128,9 +128,9 @@ ICON_MAP = {
     "mIconPolygonLayer.svg": "layer-polygon",
     "mIconTableLayer.svg": "table",
     # A picture, not a pixel grid: a 4x4 grid reads as "#" at 16 px.
-    "mIconRaster.svg": "photo",
-    "mIconRasterLayer.svg": "photo",
-    "mIconMeshLayer.svg": "triangle-square-circle",
+    "mIconRaster.svg": "raster-grid",
+    "mIconRasterLayer.svg": "raster-grid",
+    "mIconMeshLayer.svg": "mesh-tin",
     "mIconVectorTileLayer.svg": "layout-grid",
     "mIconGeometryCollectionLayer.svg": "shape",
     "mIconFolder.svg": "folder",
@@ -140,8 +140,8 @@ ICON_MAP = {
     "mIconFolderHome.svg": "home",
     "mIconFavorites.svg": "star",
     "mIconGeoPackage.svg": "package",
-    "mIconSpatialite.svg": "feather",
-    "mIconPostgis.svg": "database",
+    "mIconSpatialite.svg": "db-spatialite",
+    "mIconPostgis.svg": "db-postgres",
     "mIconZip.svg": "file-zip",
     "mIconFile.svg": "file",
     # ---- Map navigation ---------------------------------------------------
@@ -193,7 +193,7 @@ ICON_MAP = {
     "mActionIdentifyByMouseOver.svg": "pointer",
     "mActionExpandNewTree.svg": "chevrons-down+star",
     "mIconProperties.svg": "tool",
-    "mActionCalculateField.svg": "calculator",
+    "mActionCalculateField.svg": "calc-field",
     "mActionSum.svg": "sum",
     "mActionOpenTable.svg": "table",
     "mActionOpenTableSelected.svg": "table+check",
@@ -205,8 +205,8 @@ ICON_MAP = {
     "mActionMeasureBearing.svg": "compass",
     "mActionMapTips.svg": "message-dots",
     "mAction.svg": "bolt",
-    "mActionShowRasterCalculator.png": "math",
-    "mActionShowMeshCalculator.svg": "calculator",
+    "mActionShowRasterCalculator.png": "calc-raster",
+    "mActionShowMeshCalculator.svg": "calc-mesh",
     # ---- Selection --------------------------------------------------------
     "mActionSelectRectangle.svg": "marquee-2",
     "mActionSelectPolygon.svg": "lasso-polygon",
@@ -435,16 +435,16 @@ ICON_MAP = {
     "mIconSelectIntersect.svg": "pointer",
     "sort.svg": "sort-ascending",
     "sort-reverse.svg": "sort-descending",
-    "mIconFieldInteger.svg": "number-123",
-    "mIconFieldFloat.svg": "decimal",
-    "mIconFieldText.svg": "letter-case",
-    "mIconFieldDate.svg": "calendar",
-    "mIconFieldDateTime.svg": "calendar-time",
-    "mIconFieldTime.svg": "clock",
-    "mIconFieldBool.svg": "toggle-left",
-    "mIconFieldGeometry.svg": "shape",
-    "mIconFieldBinary.svg": "binary",
-    "mIconFieldJson.svg": "braces",
+    "mIconFieldInteger.svg": "field-int",
+    "mIconFieldFloat.svg": "field-real",
+    "mIconFieldText.svg": "field-text",
+    "mIconFieldDate.svg": "field-date",
+    "mIconFieldDateTime.svg": "field-datetime",
+    "mIconFieldTime.svg": "field-time",
+    "mIconFieldBool.svg": "field-bool",
+    "mIconFieldGeometry.svg": "field-geom",
+    "mIconFieldBinary.svg": "field-binary",
+    "mIconFieldJson.svg": "field-json",
     "mIconClearText.svg": "backspace",
     "mActionSetProjection.svg": "world-cog",
     "mActionFeatureArray.svg": "grid-dots",
@@ -465,27 +465,27 @@ ICON_MAP = {
     "cadtools/parallel.svg": "equal",
     "cadtools/perpendicular.svg": "border-corner-square",
     # ---- Data sources / browser ------------------------------------------
-    "mActionAddLayer.svg": "stack-2+plus",
-    "mActionAddGeoPackageLayer.svg": "package+plus",
-    "mActionAddGpsLayer.svg": "gps+plus",
-    "mActionAddOracleLayer.svg": "database+plus",
-    "mActionAddPointCloudLayer.svg": "grain+plus",
-    "mActionAddSensorThingsLayer.svg": "antenna+plus",
-    "mActionAddTiledSceneLayer.svg": "buildings+plus",
+    "mActionAddLayer.svg": "stack-2",
+    "mActionAddGeoPackageLayer.svg": "package",
+    "mActionAddGpsLayer.svg": "gps",
+    "mActionAddOracleLayer.svg": "db-oracle",
+    "mActionAddPointCloudLayer.svg": "grain",
+    "mActionAddSensorThingsLayer.svg": "antenna",
+    "mActionAddTiledSceneLayer.svg": "buildings",
     "mActionNewGpx.svg": "gps+star",
     "mGeoPackage.svg": "package",
     "mIconCloud.svg": "cloud",
     "mIconEsriRest.svg": "api",
-    "mIconHana.svg": "database",
-    "mIconMssql.svg": "database",
+    "mIconHana.svg": "db-hana",
+    "mIconMssql.svg": "db-mssql",
     "mIconSensorThings.svg": "antenna",
     "mIconStac.svg": "stack-3",
     "mIconTiledScene.svg": "buildings",
-    "mIconWcs.svg": "world-download",
-    "mIconWfs.svg": "world-share",
-    "mIconWms.svg": "world",
+    "mIconWcs.svg": "web-wcs",
+    "mIconWfs.svg": "web-wfs",
+    "mIconWms.svg": "web-wms",
     "mIconXyz.svg": "map-2",
-    "mIconVector.svg": "vector-triangle",
+    "mIconVector.svg": "vector-layer",
     "mIconAnnotationLayer.svg": "note",
     "dbmanager.svg": "database-cog",
     "mIconQueryHistory.svg": "history",
@@ -538,9 +538,9 @@ ICON_MAP = {
     "mActionArrowRight.svg": "arrow-right",
     "mActionDoubleArrowLeft.svg": "chevrons-left",
     "mActionDoubleArrowRight.svg": "chevrons-right",
-    "mIconFieldArrayFloat.svg": "brackets",
-    "mIconFieldArrayInteger.svg": "brackets",
-    "mIconFieldArrayString.svg": "brackets",
+    "mIconFieldArrayFloat.svg": "field-array-real",
+    "mIconFieldArrayInteger.svg": "field-array-int",
+    "mIconFieldArrayString.svg": "field-array-text",
     "mActionFindReplace.svg": "replace",
     "mActionSaveAsSVG.svg": "file-type-svg",
     "mIconPhongMaterial.svg": "sphere",
@@ -683,7 +683,7 @@ ICON_MAP = {
     "algorithms/mAlgorithmRandomPointsWithinPolygon.svg": "chart-scatter",
     "algorithms/mAlgorithmRandomPoissonRaster.svg": "dice",
     "algorithms/mAlgorithmRandomRaster.svg": "dice",
-    "algorithms/mAlgorithmRasterCalculator.svg": "calculator",
+    "algorithms/mAlgorithmRasterCalculator.svg": "calc-raster",
     "algorithms/mAlgorithmRectanglesOvalsDiamonds.svg": "shape-2",
     "algorithms/mAlgorithmRegularPoints.svg": "grid-dots",
     "algorithms/mAlgorithmRoundRastervalues.svg": "decimal",
@@ -718,7 +718,7 @@ ICON_MAP = {
     "mIconQgsProjectFile.svg": "file-settings",
     # ---- Processing images loaded from the plugin folder (EXTERNAL) -------
     # ---- More providers / DB Manager ------------------------------------
-    "mIconOracle.svg": "database",
+    "mIconOracle.svg": "db-oracle",
     "mIconDbSchema.svg": "folder",
     "mIconVirtualLayer.svg": "sql",
     "mActionCreateTable.svg": "table+plus",
@@ -769,7 +769,7 @@ ICON_MAP = {
     "grass_mapset_search.svg": "folder-open",
     "labelingCalloutCurved.svg": "vector-spline", "labelingCalloutManhattan.svg": "corner-down-right",
     "labelingCalloutSimple.svg": "line", "locked_repeating.svg": "repeat",
-    "mAction3DNavigation.svg": "cube", "mActionActive.svg": "circle-check", "mActionAddAmsLayer.svg": "world+plus",
+    "mAction3DNavigation.svg": "cube", "mActionActive.svg": "circle-check", "mActionAddAmsLayer.svg": "world",
     "mActionAddExpression.svg": "math-function+plus", "mActionCaptureCurveFromFeature.svg": "vector-spline",
     "mActionCircle2TangentsPoint.svg": "circle", "mActionCircle3Points.svg": "circle-dashed",
     "mActionCircle3Tangents.svg": "circles", "mActionCircleCenterPoint.svg": "circle-dot",
@@ -939,7 +939,7 @@ ICON_MAP = {
     "ribbon/panels.svg": "layout-sidebar",
     "ribbon/full-screen.svg": "maximize",
     "ribbon/map-only.svg": "arrows-maximize",
-    "ribbon/add-layer.svg": "stack-2+plus",
+    "ribbon/add-layer.svg": "stack-2",
     "ribbon/create-layer.svg": "stack-2+star",
     "ribbon/embed.svg": "box-multiple",
     "ribbon/layer-definition.svg": "file-code",
@@ -949,7 +949,7 @@ ICON_MAP = {
     "ribbon/manage.svg": "settings",
     "ribbon/profiles.svg": "user",
     "ribbon/tools.svg": "tool",
-    "ribbon/calculator.svg": "calculator",
+    "ribbon/calculator.svg": "calc-mesh",
     "ribbon/docs.svg": "book",
     "ribbon/bug.svg": "bug",
     "ribbon/donate.svg": "heart",
@@ -1487,10 +1487,25 @@ for _alias, _source in (("layer-point", "point"), ("layer-line", "line"), ("laye
         (GLYPHS_DIR / f"{_source}.svg").read_text(encoding="utf-8")).group(1)).strip()
 
 
+# Glyphs drawn only for Colourful Pro (PRO_DRAWN): the line drawing used
+# by the other styles (Monochrome, the fallback's outlines).
+GLYPH_ALIASES = {
+    "db-postgres": "database", "db-oracle": "database", "db-mssql": "database", "db-hana": "database",
+    "db-spatialite": "feather", "web-wms": "world", "web-wfs": "world-share", "web-wcs": "world-download",
+    "vector-layer": "vector-triangle", "raster-grid": "photo", "mesh-tin": "triangle-square-circle",
+    "calc-raster": "math", "calc-mesh": "calculator", "calc-field": "calculator",
+    "field-text": "letter-case", "field-int": "number-123", "field-real": "decimal", "field-binary": "binary",
+    "field-json": "braces", "field-array-text": "brackets", "field-array-int": "brackets",
+    "field-array-real": "brackets", "field-date": "calendar", "field-datetime": "calendar-time",
+    "field-time": "clock", "field-bool": "toggle-left", "field-geom": "shape",
+}
+
+
 @functools.lru_cache(maxsize=None)
 def _glyph_body(name):
     if name.startswith(COLOR_PREFIX):
         return COLOR_GLYPHS[name[len(COLOR_PREFIX):]]
+    name = GLYPH_ALIASES.get(name, name)
     if name in CUSTOM_GLYPHS:
         return CUSTOM_GLYPHS[name]
     svg = (GLYPHS_DIR / f"{name}.svg").read_text(encoding="utf-8")
@@ -3030,15 +3045,84 @@ def _pro_svg(px, body, grid=24):
             f'stroke-width="{grid / px:.4f}" stroke-linejoin="round">{body}</svg>')
 
 
+# Tags: a band across the middle (TAG_TOP, TAG_HEIGHT units), leaving the
+# lower right corner to a badge dot; letters as large as fit its width
+# (TAG_WIDTH units of TAG_FONT_MAX at most), from the letters' widths in
+# Inter SemiBold (em): wide, narrow, the rest.
+TAG_TOP, TAG_HEIGHT, TAG_WIDTH, TAG_FONT_MAX = 7, 11, 21.5, 11.5
+_WIDE, _NARROW = {"W": 0.98, "M": 0.86, "H": 0.74, "O": 0.78}, {"I": 0.3, "/": 0.4, ".": 0.3, "1": 0.45}
+
+
+# A tag's colour darkened (in steps of TAG_STEP towards black) until its
+# white letters have TAG_CONTRAST:1 contrast at least (4.5:1 or more once
+# shaded).
+TAG_CONTRAST, TAG_STEP = 5.0, 0.04
+
+
+@functools.lru_cache(maxsize=None)
+def _tag_colour(colour):
+    for step in range(25):
+        darker = _mix(colour, "#000000", step * TAG_STEP)
+        if _contrast(darker, "#ffffff") >= TAG_CONTRAST:
+            return darker
+    return darker
+
+
+def _tag_band(label, colour, px, top=TAG_TOP, height=TAG_HEIGHT):
+    """A coloured tag across the whole square from `top`, its label in
+    white letters as large as fits (drawn by Qt at the icon's own size,
+    clear at every size, as in the ribbon)."""
+    letters = label.replace("&lt;", "<").replace("&gt;", ">")
+    colour = _tag_colour(colour)
+    band = f'<rect x=".5" y="{top}" width="23" height="{height}" rx="1.5" fill="{colour}" stroke="#000000"/>'
+    width = sum(_WIDE.get(c, _NARROW.get(c, 0.68)) for c in letters)
+    font = round(min(TAG_FONT_MAX, TAG_WIDTH / width), 2)
+    return (band + f'<text x="12" y="{top + height / 2 + 0.36 * font:.2f}" text-anchor="middle" font-size="{font}" '
+            f'{_FONT} fill="#ffffff" stroke="none">{label}</text>')
+
+
+# ---- Types by colour ---------------------------------------------------------
+# Databases (a drum), web services (a globe) and files (a page) are told
+# apart by colour on small icons: the shape says what kind of thing it is,
+# the colour which one, the same colour for the same type everywhere. On
+# icons of LETTERS_FROM px and up (the ribbon's large buttons, large icon
+# sizes) the shape takes its plain colour (a white page, a pale blue
+# database or globe) and the type's colour moves to a tag holding its short
+# name in white letters (the user's choice: an exception to colours being
+# the same at every size).
+TYPE_COLOURS = {"blue": "#3f73a8", "red": "#d0584a", "orange": "#d98a2b", "teal": "#2a9494", "green": "#4f9a4f",
+                "purple": "#8462bd"}
+LETTERS_FROM = 24
+# Body and lid / fold: the type's colour lightened this much (soft:
+# full-strength colours read too strong).
+TYPE_BODY, TYPE_LIGHT = 0.45, 0.75
+# The plain shapes under a tag: a pale blue database or globe (body, lid).
+PLAIN_BLUE, PLAIN_BLUE_LIGHT = "#a3c4eb", "#dbe8f7"
+# The icon's final size while its drawing is made (drawings are made a
+# little larger, then cropped, so their px is not it): per thread.
+_ICON_TARGET = threading.local()
+
+
+def _with_letters():
+    """Whether the icon being drawn is large enough for its tag."""
+    target = getattr(_ICON_TARGET, "size", None)
+    return target is not None and target >= LETTERS_FROM
+
+
 def _page_tag(label, colour):
-    """A page with a coloured tag across it, its label in white letters."""
+    """A file: a page in its type's colour, a few white lines on it; with
+    its short name in a tag on large icons."""
+    colour = TYPE_COLOURS[colour]
+    body, fold = _mix(colour, "#ffffff", TYPE_BODY), _mix(colour, "#ffffff", TYPE_LIGHT)
+
     def draw(px, mode):  # pylint: disable=unused-argument
-        return _pro_svg(px,
-                        '<path d="M5.5 2.5H14.5L19.5 7.5V21.5H5.5Z" fill="#ffffff" stroke="#000000"/>'
-                        '<path d="M14.5 2.5V7.5H19.5Z" fill="#dfe4ea" stroke="#000000"/>'
-                        f'<rect x="2.5" y="11.5" width="19" height="8" rx="1" fill="{colour}" stroke="#000000"/>'
-                        f'<text x="12" y="17.9" text-anchor="middle" font-size="6.2" {_FONT} fill="#ffffff" '
-                        f'stroke="none">{label}</text>')
+        if _with_letters():
+            return _pro_svg(px, '<path d="M4.5 1.5H14.5L19.5 6.5V22.5H4.5Z" fill="#ffffff" stroke="#000000"/>'
+                                '<path d="M14.5 1.5V6.5H19.5Z" fill="#dfe4ea" stroke="#000000"/>'
+                            + _tag_band(label, colour, px))
+        return _pro_svg(px, f'<path d="M4.5 1.5H14.5L19.5 6.5V22.5H4.5Z" fill="{body}" stroke="#000000"/>'
+                            f'<path d="M14.5 1.5V6.5H19.5Z" fill="{fold}" stroke="#000000"/>'
+                            '<path d="M7.5 11.5H16.5M7.5 15H16.5M7.5 18.5H13.5" fill="none" stroke="#ffffff"/>')
     return draw
 
 
@@ -3059,25 +3143,327 @@ def _label_abc(px, mode):  # pylint: disable=unused-argument
 
 
 def _browser_www(px, mode):  # pylint: disable=unused-argument
-    """QGIS Home Page: a browser window, a thin blue line along its top and a
-    blue tag with white WWW (like the file types' tags)."""
-    return _pro_svg(px,
-                    '<rect x="3.5" y="3.5" width="17" height="17" rx="1" fill="#ffffff" stroke="#000000"/>'
-                    '<rect x="3.5" y="3.5" width="17" height="2" fill="#6193c9" stroke="#000000"/>'
-                    '<rect x="1.5" y="10.5" width="21" height="8" rx="1" fill="#2f6fb5" stroke="#000000"/>'
-                    f'<text x="12" y="16.9" text-anchor="middle" font-size="6.2" {_FONT} fill="#ffffff" '
-                    'stroke="none">WWW</text>')
+    """QGIS Home Page: a blue browser window, its title bar and a globe
+    line; with a WWW tag on large icons."""
+    colour = TYPE_COLOURS["blue"]
+    body, light = _mix(colour, "#ffffff", TYPE_BODY), _mix(colour, "#ffffff", TYPE_LIGHT)
+    if _with_letters():
+        return _pro_svg(px, '<rect x="2.5" y="3.5" width="19" height="17" rx="1" fill="#ffffff" stroke="#000000"/>'
+                            f'<rect x="2.5" y="3.5" width="19" height="4" fill="{PLAIN_BLUE}" stroke="#000000"/>'
+                        + _tag_band("WWW", colour, px, 9.5, 10))
+    shape = (f'<rect x="2.5" y="3.5" width="19" height="17" rx="1" fill="{light}" stroke="#000000"/>'
+             f'<rect x="2.5" y="3.5" width="19" height="4" fill="{body}" stroke="#000000"/>')
+    return _pro_svg(px, shape + f'<circle cx="12" cy="14" r="4.5" fill="{body}" stroke="#000000"/>'
+                                '<path d="M7.5 14H16.5M12 9.5C10 11 10 17 12 18.5M12 9.5C14 11 14 17 12 18.5" '
+                                'fill="none" stroke="#000000"/>')
+
+
+# ---- v1.7: symbols as real letters, GIS drawings ---------------------------
+def _letters(text, size, y, fill, x=12, style=""):
+    """Letters centred on x; `text` may hold <tspan>s of their own colour."""
+    return (f'<text x="{x}" y="{y}" text-anchor="middle" font-size="{size}" {_FONT} {style}fill="{fill}" '
+            f'stroke="none">{text}</text>')
+
+
+def _sign(shape, text, size, y, fill="#ffffff"):
+    """A sign: a filled shape and its mark in letters (? ! i)."""
+    def draw(px, mode):  # pylint: disable=unused-argument
+        return _pro_svg(px, shape + _letters(text, size, y, fill))
+    return draw
+
+
+_CIRCLE = '<circle cx="12" cy="12" r="10.5" fill="#3d7cc4" stroke="#000000"/>'
+
+
+def _text_only(text, size, y, fill, style=""):
+    """Letters alone (fx, {}, %): coloured, the theme's ink for "ink"."""
+    def draw(px, mode):
+        colour = THEME_INK.get(mode, THEME_INK["light"]) if fill == "ink" else fill
+        return _pro_svg(px, _letters(text, size, y, colour, style=style))
+    return draw
+
+
+def _panel(text, panel, colour, size=9):
+    """An editor or console: a dark panel, its text in a bright colour."""
+    def draw(px, mode):  # pylint: disable=unused-argument
+        return _pro_svg(px, f'<rect x="1.5" y="3.5" width="21" height="17" rx="1.5" fill="{panel}" stroke="#000000"/>'
+                            f'<rect x="1.5" y="3.5" width="21" height="3" fill="#8b96a3" stroke="#000000"/>'
+                            + _letters(text, size, 17.2, colour))
+    return draw
+
+
+def _tag(text, colour):
+    """A coloured tag across the square, its label in white letters."""
+    def draw(px, mode):  # pylint: disable=unused-argument
+        return _pro_svg(px, _tag_band(text, colour, px, 6, 12))
+    return draw
+
+
+def _database_tag(label, colour):
+    """A database provider: a database in its type's colour, its bands;
+    with its short name in a tag on large icons (letters, no vendor logos:
+    those are trademarks)."""
+    colour = TYPE_COLOURS[colour]
+    body, lid = _mix(colour, "#ffffff", TYPE_BODY), _mix(colour, "#ffffff", TYPE_LIGHT)
+    drum = ('<path d="M3 4.5V19.5A9 3.5 0 0 0 21 19.5V4.5" fill="{}" stroke="#000000"/>'
+            '<ellipse cx="12" cy="4.5" rx="9" ry="3.5" fill="{}" stroke="#000000"/>')
+
+    def draw(px, mode):  # pylint: disable=unused-argument
+        if _with_letters():
+            return _pro_svg(px, drum.format(PLAIN_BLUE, PLAIN_BLUE_LIGHT) + _tag_band(label, colour, px))
+        return _pro_svg(px, drum.format(body, lid) + '<path d="M3 10A9 3.5 0 0 0 21 10M3 15A9 3.5 0 0 0 21 15" '
+                                                     'fill="none" stroke="#000000"/>')
+    return draw
+
+
+def _globe_tag(label, colour):
+    """A web service: a globe in its type's colour; with the service's
+    name in a tag on large icons."""
+    colour = TYPE_COLOURS[colour]
+    body = _mix(colour, "#ffffff", TYPE_BODY)
+    ball = '<circle cx="12" cy="12" r="10.5" fill="{}" stroke="#000000"/>'
+    meridians = "M12 1.5C7.5 5 7.5 19 12 22.5M12 1.5C16.5 5 16.5 19 12 22.5"
+
+    def draw(px, mode):  # pylint: disable=unused-argument
+        if _with_letters():
+            return _pro_svg(px, ball.format(PLAIN_BLUE) + f'<path d="{meridians}" fill="none" stroke="#000000"/>'
+                            + _tag_band(label, colour, px))
+        return _pro_svg(px, ball.format(body) + f'<path d="{meridians}M1.5 12H22.5M3.5 6.5H20.5M3.5 17.5H20.5" fill="none" '
+                                   'stroke="#000000"/>')
+    return draw
+
+
+# A small calculator in the lower right corner (the calculators' tool).
+_CALC = ('<rect x="13.5" y="10.5" width="9" height="12" rx="1" fill="#5d6874" stroke="#000000"/>'
+         '<rect x="15" y="12" width="6" height="3" fill="#d6ead2" stroke="none"/>'
+         + "".join(f'<rect x="{x}" y="{y}" width="2" height="1.6" fill="#eef1f4" stroke="none"/>'
+                   for y in (16.6, 19.4) for x in (15.5, 18.5)))
+# A raster's cells: a colour ramp from water blue to hot red.
+_RAMP = ("#2b83ba", "#7fbfd4", "#abdda4", "#ffffbf", "#fdc274", "#f08a4b", "#d7191c")
+
+
+def _raster_cells(x0, y0, width, cells, px):
+    """A raster: `cells` x `cells` coloured cells on whole device pixels of
+    a `px` pixel drawing, 1 px white lines between them (a grid of
+    smoothed lines between pixels blurred grey at small sizes)."""
+    unit = 24 / px
+    first, last = round(x0 / unit), round((x0 + width) / unit)
+    top = round(y0 / unit)
+    edges = [round(first + k * (last - first) / cells) for k in range(cells + 1)]
+    rows = [top + e - first for e in edges]
+    parts = [f'<rect x="{edges[i] * unit:.4f}" y="{rows[j] * unit:.4f}" width="{(edges[i + 1] - edges[i]) * unit:.4f}" '
+             f'height="{(rows[j + 1] - rows[j]) * unit:.4f}" '
+             f'fill="{_RAMP[round((i + j) * (len(_RAMP) - 1) / (2 * cells - 2))]}" stroke="none"/>'
+             for j in range(cells) for i in range(cells)]
+    lines = "".join(f'M{(edges[k] + .5) * unit:.4f} {rows[0] * unit:.4f}V{rows[-1] * unit:.4f}'
+                    f'M{edges[0] * unit:.4f} {(rows[k] + .5) * unit:.4f}H{edges[-1] * unit:.4f}'
+                    for k in range(1, cells))
+    parts.append(f'<path d="{lines}" fill="none" stroke="#ffffff"/>')
+    parts.append(f'<rect x="{(edges[0] + .5) * unit:.4f}" y="{(rows[0] + .5) * unit:.4f}" '
+                 f'width="{(edges[-1] - edges[0] - 1) * unit:.4f}" height="{(rows[-1] - rows[0] - 1) * unit:.4f}" '
+                 'fill="none" stroke="#000000"/>')
+    return "".join(parts)
+
+
+def _mesh(points, triangles, colours, px):
+    """A mesh (TIN): its triangles shaded, the edges they share as thin
+    white lines (dark ones read heavy), the outer edge outlined; a dot on
+    every vertex from 24 px (smaller, they turned into blobs)."""
+    def segment(a, b):
+        return f"M{points[a][0]} {points[a][1]}L{points[b][0]} {points[b][1]}"
+    counts = {}
+    for tri in triangles:
+        for a, b in ((tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])):
+            key = (min(a, b), max(a, b))
+            counts[key] = counts.get(key, 0) + 1
+    parts = [f'<path d="M{points[a][0]} {points[a][1]}L{points[b][0]} {points[b][1]}L{points[c][0]} {points[c][1]}Z" '
+             f'fill="{colour}" stroke="none"/>' for (a, b, c), colour in zip(triangles, colours)]
+    inner = "".join(segment(a, b) for (a, b), n in counts.items() if n > 1)
+    outer = "".join(segment(a, b) for (a, b), n in counts.items() if n == 1)
+    parts.append(f'<path d="{inner}" fill="none" stroke="#ffffff" stroke-linecap="round"/>')
+    parts.append(f'<path d="{outer}" fill="none" stroke="#000000" stroke-linejoin="round"/>')
+    if (getattr(_ICON_TARGET, "size", None) or px) >= 24:
+        parts += [f'<circle cx="{x}" cy="{y}" r="1" fill="#26292d" stroke="none"/>' for x, y in points]
+    return "".join(parts)
+
+
+_MESH_GREENS = ("#7fb8e0", "#a9d79a", "#5b9bd0", "#cde6a6", "#8cc9a9")
+
+
+def _vector_layer(px, mode):  # pylint: disable=unused-argument
+    """Vector data: a polygon (its vertices marked), a line and a point."""
+    polygon = ((1.5, 8), (9, 1.5), (16, 5.5), (13.5, 14.5), (3.5, 14))
+    line = ((2.5, 21.5), (9, 17.5), (15, 20), (22.5, 12.5))
+    d = "M" + "L".join(f"{x} {y}" for x, y in polygon) + "Z"
+    return _pro_svg(px, f'<path d="{d}" fill="#8cc9a9" stroke="#000000"/>'
+                    + "".join(f'<rect x="{x - 1.4}" y="{y - 1.4}" width="2.8" height="2.8" fill="#ffffff" '
+                              'stroke="#000000"/>' for x, y in polygon)
+                    + '<path d="M' + "L".join(f"{x} {y}" for x, y in line) + '" fill="none" stroke="#2f6fb5" '
+                    'stroke-linecap="round" stroke-linejoin="round"/>'
+                    + "".join(f'<circle cx="{x}" cy="{y}" r="1.5" fill="#2f6fb5" stroke="none"/>' for x, y in line)
+                    + '<circle cx="20" cy="4.5" r="3" fill="#d9534a" stroke="#000000"/>')
+
+
+def _raster_grid(px, mode):  # pylint: disable=unused-argument
+    return _pro_svg(px, _raster_cells(1.5, 1.5, 21, 4, px))
+
+
+def _mesh_tin(px, mode):  # pylint: disable=unused-argument
+    points = ((1.5, 14), (9, 1.5), (22.5, 4), (13, 12), (6, 22.5), (20, 21))
+    return _pro_svg(px, _mesh(points, ((0, 1, 3), (1, 2, 3), (0, 3, 4), (3, 2, 5), (4, 3, 5)), _MESH_GREENS, px))
+
+
+def _calc_raster(px, mode):  # pylint: disable=unused-argument
+    return _pro_svg(px, _raster_cells(1.5, 1.5, 15, 3, px) + _CALC)
+
+
+def _calc_mesh(px, mode):  # pylint: disable=unused-argument
+    points = ((1.5, 10), (7.5, 1.5), (18, 2.5), (11.5, 9), (2, 21), (10.5, 18.5))
+    return _pro_svg(px, _mesh(points, ((0, 1, 3), (1, 2, 3), (0, 3, 5), (0, 5, 4)), _MESH_GREENS, px) + _CALC)
+
+
+def _calc_field(px, mode):  # pylint: disable=unused-argument
+    """Field Calculator: an attribute table and the calculator."""
+    return _pro_svg(px, '<rect x="1.5" y="2.5" width="16" height="15" fill="#ffffff" stroke="#000000"/>'
+                        '<rect x="1.5" y="2.5" width="16" height="4" fill="#6193c9" stroke="#000000"/>'
+                        '<path d="M1.5 10.5H13.5M1.5 14H13.5M7.5 6.5V17.5" fill="none" stroke="#000000"/>'
+                        + _CALC)
+
+
+# ---- Field types (attribute tables, the expression builder) ----------------
+def _chip(text, colour, size=12):
+    """A value type: a coloured chip, its type in white letters."""
+    def draw(px, mode):  # pylint: disable=unused-argument
+        # Inter at every size: a chip is tall enough for larger letters
+        # than a tag's (pixel letters read smaller there).
+        return _pro_svg(px, f'<rect x="1.5" y="3" width="21" height="18" rx="2.5" fill="{colour}" stroke="#000000"/>'
+                            + _letters(text, size, 12 + 0.36 * size, "#ffffff"))
+    return draw
+
+
+_CALENDAR = ('<rect x="2.5" y="3.5" width="19" height="18" rx="1.5" fill="#ffffff" stroke="#000000"/>'
+             '<path d="M4 3.5H20A1.5 1.5 0 0 1 21.5 5V8.5H2.5V5A1.5 1.5 0 0 1 4 3.5Z" fill="#d9534a" stroke="#000000"/>'
+             '<rect x="6.5" y="1.5" width="2" height="4" rx=".5" fill="#5d6874" stroke="none"/>'
+             '<rect x="15.5" y="1.5" width="2" height="4" rx=".5" fill="#5d6874" stroke="none"/>')
+
+
+def _clock(cx, cy, r):
+    return (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="#ffffff" stroke="#000000"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="{r - 1.6}" fill="#e3eefa" stroke="none"/>'
+            f'<path d="M{cx} {cy - r * .62}V{cy}L{cx + r * .5} {cy + r * .3}" fill="none" stroke="#2f6fb5" '
+            'stroke-linecap="round"/>')
+
+
+def _field_date(px, mode):  # pylint: disable=unused-argument
+    return _pro_svg(px, _CALENDAR + _letters("31", 9.5, 18.6, "#3a3d42"))
+
+
+def _field_datetime(px, mode):  # pylint: disable=unused-argument
+    return _pro_svg(px, _CALENDAR.replace('width="19"', 'width="16"').replace("H20A1.5", "H17A1.5")
+                    .replace("0 0 1 21.5 5V8.5", "0 0 1 18.5 5V8.5")
+                    .replace('x="15.5" y="1.5"', 'x="13" y="1.5"')
+                    + _clock(16, 16, 7))
+
+
+def _field_time(px, mode):  # pylint: disable=unused-argument
+    return _pro_svg(px, _clock(12, 12, 10.5))
+
+
+def _field_bool(px, mode):  # pylint: disable=unused-argument
+    """Boolean: a switch turned on."""
+    return _pro_svg(px, '<rect x="1.5" y="5.5" width="21" height="13" rx="6.5" fill="#4d9a4f" stroke="#000000"/>'
+                        '<circle cx="16" cy="12" r="4.6" fill="#ffffff" stroke="#000000"/>')
+
+
+def _field_geom(px, mode):  # pylint: disable=unused-argument
+    """Geometry: a polygon, its vertices marked."""
+    points = ((2.5, 9), (11, 2.5), (21.5, 7), (19, 20.5), (6, 21.5))
+    d = "M" + "L".join(f"{x} {y}" for x, y in points) + "Z"
+    return _pro_svg(px, f'<path d="{d}" fill="#8cc9a9" stroke="#000000"/>'
+                    + "".join(f'<rect x="{x - 1.6}" y="{y - 1.6}" width="3.2" height="3.2" fill="#ffffff" '
+                              'stroke="#000000"/>' for x, y in points))
+
+
+FIELD_TEXT, FIELD_INT, FIELD_REAL = "#d9772f", "#2f6fb5", "#2a8a8a"
 
 
 # Glyph: draw(px, mode) for Colourful Pro (and its scalable fallback).
 PRO_DRAWN = {
-    "file-type-pdf": _page_tag("PDF", "#d9534a"),
-    "file-type-csv": _page_tag("CSV", "#4d9a4f"),
-    "file-type-svg": _page_tag("SVG", "#e0873a"),
+    "file-type-pdf": _page_tag("PDF", "red"),
+    "file-type-csv": _page_tag("CSV", "green"),
+    "file-type-svg": _page_tag("SVG", "orange"),
+    "file-code": _page_tag("&lt;/&gt;", "blue"),
+    "shp-raised": _page_tag("SHP", "teal"),
     "html": _html,
     "number-123": _numbers,
     "abc": _label_abc,
     "browser-www": _browser_www,
+    # Signs: their marks in letters.
+    "help-circle": _sign(_CIRCLE, "?", 15, 17.4),
+    "info-circle": _sign(_CIRCLE, "i", 15, 17.4),
+    "info-square-rounded": _sign('<rect x="1.5" y="1.5" width="21" height="21" rx="2.5" fill="#3d7cc4" '
+                                 'stroke="#000000"/>', "i", 15, 17.4),
+    "alert-triangle": _sign('<path d="M12 1.5L22.5 21.5H1.5Z" fill="#e8b04a" stroke="#000000"/>', "!", 13, 19.6,
+                            "#2b2b2b"),
+    # Code, console and values: letters.
+    "code": _panel("&lt;/&gt;", "#2f4a6b", "#9fd6ff"),
+    "terminal-2": _panel("&gt;_", "#26292d", "#ffffff", 10),
+    "math-function": _text_only('<tspan fill="#2f6fb5">f</tspan><tspan fill="#d9772f">x</tspan>', 15, 17,
+                                "#2f6fb5", 'font-style="italic" '),
+    "variable": _text_only('<tspan fill="#2f6fb5">(</tspan><tspan fill="#d9772f">x</tspan>'
+                           '<tspan fill="#2f6fb5">)</tspan>', 13, 16.5, "#2f6fb5"),
+    "braces": _text_only("{ }", 15, 17.2, "#7d5bb5"),
+    "binary": _text_only("01", 13, 16.7, "#2a8a8a"),
+    "decimal": _text_only(".00", 12.5, 16.5, "#2f6fb5"),
+    "sum": _text_only("Σ", 17, 18.2, "#2f6fb5"),
+    "percentage": _text_only("%", 16, 17.8, "#2f6fb5"),
+    "equal": _text_only("=", 18, 18.3, "ink"),
+    "api": _tag("API", "#5b6fc4"),
+    "sql": _database_tag("SQL", "purple"),
+    # Database providers: the database with the provider's short name.
+    "db-postgres": _database_tag("PG", "blue"),
+    "db-oracle": _database_tag("ORA", "red"),
+    "db-mssql": _database_tag("MS", "orange"),
+    "db-hana": _database_tag("HANA", "teal"),
+    "db-spatialite": _database_tag("LITE", "green"),
+    # Web services: the globe with the service's name.
+    "web-wms": _globe_tag("WMS", "orange"),
+    "web-wfs": _globe_tag("WFS", "green"),
+    "web-wcs": _globe_tag("WCS", "purple"),
+    # GIS data and their calculators.
+    "vector-layer": _vector_layer,
+    "raster-grid": _raster_grid,
+    "mesh-tin": _mesh_tin,
+    "calc-raster": _calc_raster,
+    "calc-mesh": _calc_mesh,
+    "calc-field": _calc_field,
+    # Field types.
+    "field-text": _chip("Aa", FIELD_TEXT, 13),
+    "field-int": _chip("123", FIELD_INT, 11),
+    "field-real": _chip("1.5", FIELD_REAL, 12),
+    "field-binary": _chip("01", "#5d6874", 12.5),
+    "field-json": _chip("{}", "#7d5bb5", 13),
+    "field-array-text": _chip("[]", FIELD_TEXT, 13),
+    "field-array-int": _chip("[]", FIELD_INT, 13),
+    "field-array-real": _chip("[]", FIELD_REAL, 13),
+    "field-date": _field_date,
+    "field-datetime": _field_datetime,
+    "field-time": _field_time,
+    "field-bool": _field_bool,
+    "field-geom": _field_geom,
+    # Search options, text tools and tags: letters.
+    "brackets": _chip(".*", "#5d6874", 17),
+    "letter-case": _text_only("Aa", 14, 17.1, "ink"),
+    "typography": _text_only("A", 21, 19.6, "#2f6fb5"),
+    "text-size": _text_only('<tspan font-size="19">T</tspan><tspan font-size="12">T</tspan>', 19, 19, "#2f6fb5"),
+    "text-increase": _text_only('A<tspan fill="#4d9a4f">+</tspan>', 16, 17.8, "ink"),
+    "text-decrease": _text_only('A<tspan fill="#d9534a">−</tspan>', 16, 17.8, "ink"),
+    "message-question": _sign('<path d="M3 2.5H21A1.5 1.5 0 0 1 22.5 4V16A1.5 1.5 0 0 1 21 17.5H11L5.5 22V17.5H3'
+                              'A1.5 1.5 0 0 1 1.5 16V4A1.5 1.5 0 0 1 3 2.5Z" fill="#3d7cc4" stroke="#000000"/>', "?", 13, 14.7),
+    "hexagon-letter-q": _sign('<path d="M12 1.5L21.5 7V17L12 22.5L2.5 17V7Z" fill="#589632" stroke="#000000"/>', "Q", 12,
+                              16.4),
+    "sql-raised": _database_tag("SQL", "purple"),
+    "world-www": _browser_www,
 }
 
 
@@ -3532,10 +3918,11 @@ def render_icon_color_px(spec, size, scale=SCALE, width=None, layer="all", ink="
         glyph, badge = _color_spec(spec)
         line = stroke_px(size) if width is None else width
         if glyph in PRO_DRAWN:
-            drawn = PRO_DRAWN[glyph]
-            body = studio_pro.upgrade(lambda px: drawn(px, mode), size, pro_ink, fill=True, line=line,
-                                      dark=mode == "dark")
-            return _pro_badged(body, badge, size) if badge in COLOR_BADGE_MARKS else body
+            _ICON_TARGET.size = size
+            try:
+                return _pro_drawn(glyph, badge, size, pro_ink, line, mode)
+            finally:
+                _ICON_TARGET.size = None
         if glyph in PRO_PIXEL and not badge:
             return studio_pro.upgrade(lambda px: _tree_px(glyph == "tree-expand", px, mode), size, pro_ink,
                                       fill=False, line=line, shade=False)
@@ -3559,6 +3946,50 @@ def render_icon_color_px(spec, size, scale=SCALE, width=None, layer="all", ink="
 
 
 _IMAGE = re.compile(r"<image\b[^>]*/>")
+
+
+def _pro_drawn(glyph, badge, size, pro_ink, line, mode):
+    """render_icon_color_px for a PRO_DRAWN glyph in Colourful Pro."""
+    try:
+        from . import studio_pro  # pylint: disable=import-outside-toplevel
+    except ImportError:  # imported on its own (tools/)
+        import studio_pro  # pylint: disable=import-outside-toplevel
+    drawn = PRO_DRAWN[glyph]
+    if badge and badge not in COLOR_BADGE_MARKS:
+        # A badge drawn in the accent masks (an active dot): the drawing in
+        # the badged place, the hole cut, no dot here.
+        body = studio_pro.upgrade(lambda px: _badged_place(drawn(px, mode), px), size, pro_ink,
+                                  fill=False, line=line, dark=mode == "dark")
+        return _pro_holed(body, size)
+    body = studio_pro.upgrade(lambda px: drawn(px, mode), size, pro_ink, fill=True, line=line,
+                              dark=mode == "dark")
+    return _pro_badged(body, badge, size) if badge in COLOR_BADGE_MARKS else body
+
+
+_SVG_OPEN = re.compile(r"(<svg\b[^>]*>)(.*)(</svg>)", re.S)
+
+
+def _badged_place(svg, px):
+    """A PRO_DRAWN SVG (24 unit grid) moved to where badged drawings sit
+    (_render_color_px's place), its lines still one device pixel."""
+    badged = BADGED_SCALE_SMALL if px <= 20 else BADGED_SCALE
+    head, body, tail = _SVG_OPEN.match(svg).groups()
+    return (f'{head}<g transform="translate(.2 .2) scale({badged})" stroke-width="{24 / px / badged:.4f}">'
+            f'{body}</g>{tail}')
+
+
+def _pro_holed(body, size):
+    """A Colourful Pro drawing with the hole for an accent-mask badge cut
+    out of its corner (the dot is drawn in the mask)."""
+    image = _IMAGE.search(body)
+    if image is None:  # no numpy: plain Colourful
+        return body
+    px = size / 24
+    center, radius = _snap_circle(BADGE_CENTER * px, BADGE_RADIUS * px)
+    hole = radius + max(1, round(BADGE_GAP * px))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+            f'width="{size}" height="{size}" viewBox="0 0 {size} {size}">'
+            + _badge_mask(center, hole, size) + f'<g mask="url(#b)">{image.group(0)}</g></svg>')
 
 
 def _pro_badged(body, badge, size):

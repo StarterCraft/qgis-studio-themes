@@ -98,6 +98,19 @@ COMPACT_SETTING = "studio_themes/compactSizes"
 # Below this many (logical) pixels per inch every pixel is physically large,
 # e.g. a 1920x1200 desktop monitor (~95 PPI) against a 14" laptop (~160).
 COMPACT_MAX_PPI = 120
+# The panels' icons (Browser, Layers, Processing Toolbox and the panels'
+# toolbars), Settings > Panel icons: "auto" (DOCK_ICON_SIZE, a step larger
+# per larger icon size setting, on every screen) or at least that many px,
+# for large low-density screens where 20 px icons read small.
+PANEL_ICON_SETTING = "studio_themes/panelIconSize"
+PANEL_ICON_SIZES = ("auto", "24", "28", "32")
+
+
+def panel_icon_minimum():
+    """The smallest panel icon size set (0: Auto)."""
+    value = QgsSettings().value(PANEL_ICON_SETTING, "auto", type=str)
+    return int(value) if value in PANEL_ICON_SIZES[1:] else 0
+
 MENU_BAR_EXTRA_PT = 1
 COMPACT_MENU_BAR_EXTRA_PT = 0.5
 # Icon size of toolbars inside panels (QGIS uses 16 px there), on every
@@ -105,6 +118,10 @@ COMPACT_MENU_BAR_EXTRA_PT = 0.5
 # IconSwapper._panel_toolbar: a stylesheet size would undo the steps
 # whenever Qt polishes a panel again).
 DOCK_ICON_SIZE = 20
+# On large low-density (compact) screens: 24 px, so provider and file icons
+# show their names (studio_icons.LETTERS_FROM) and read as large as on a
+# laptop.
+COMPACT_DOCK_ICON_SIZE = 24
 PANEL_ICON_RULES = (
     "QgsBrowserTreeView, QgsLayerTreeView, QgsProcessingToolboxTreeView"
     " { qproperty-iconSize: 20px 20px; }"
@@ -1228,15 +1245,19 @@ class IconSwapper(QObject):
 
     # The main panel trees (Browser, Layers, Processing Toolbox): their
     # icons follow QGIS's toolbar icon size, which QGIS applies to toolbars
-    # only, from the theme's own size for them (PANEL_ICON_RULES: 20 px,
-    # QGIS's 16 on compact screens), a step larger per larger setting.
+    # only, from the theme's own size for them (PANEL_ICON_RULES: 20 px on
+    # every screen; compact screens' 16 px read small on large monitors),
+    # a step larger per larger setting, at least the Panel icons setting.
     PANEL_TREES = ("QgsBrowserTreeView", "QgsLayerTreeView", "QgsProcessingToolboxTreeView")
     TREE_STEPS = ((24, 0), (32, 4), (48, 8))  # (toolbar size up to, extra px); above: 16
 
+    def _panel_base(self):
+        """Panel icons' size at QGIS's default icon size (Auto)."""
+        return COMPACT_DOCK_ICON_SIZE if self._compact_screens else DOCK_ICON_SIZE
+
     def _tree_size(self):
         """Icon size of the main panel trees for QGIS's toolbar icon size."""
-        base = 16 if self._compact_screens else DOCK_ICON_SIZE
-        return base + self._size_step()
+        return max(self._panel_base() + self._size_step(), panel_icon_minimum())
 
     def _panel_tree(self, view):
         """Give a main panel tree the icon size of QGIS's icon size setting
@@ -1260,7 +1281,7 @@ class IconSwapper(QObject):
             parent = parent.parentWidget()
         if parent is None:
             return
-        size = DOCK_ICON_SIZE + self._size_step()
+        size = max(self._panel_base() + self._size_step(), panel_icon_minimum())
         if id(toolbar) not in self._panel_bars:
             self._panel_bars[id(toolbar)] = (toolbar, toolbar.iconSize())
         if toolbar.iconSize().width() < size:
@@ -2610,6 +2631,12 @@ class SettingsDialog(QDialog):
         ("full", "Full"),
         ("short", "Short (up to four letters)"),
     )
+    PANEL_ICONS = (
+        ("auto", "Auto: 20 px, 24 on large monitors, larger with QGIS's icon size (default)"),
+        ("24", "At least 24 px"),
+        ("28", "At least 28 px"),
+        ("32", "At least 32 px"),
+    )
     WEIGHTS = (
         ("bold", "Bold"),
         ("regular", "Regular"),
@@ -2640,6 +2667,12 @@ class SettingsDialog(QDialog):
             "them, or a size of their own."
         )
         self._density = self._combo(self.DENSITIES, density)
+        self._panel_icons = self._combo(
+            self.PANEL_ICONS, QgsSettings().value(PANEL_ICON_SETTING, "auto", type=str))
+        self._panel_icons.setToolTip(
+            "The icons of the Browser, Layers and Processing Toolbox panels and of the panels' "
+            "toolbars. On a large monitor (big pixels), a larger size reads sharper and clearer."
+        )
         self._density.setToolTip(
             "Compact keeps the icons' sizes and leaves less room around them, so the ribbon takes "
             "less of the window's height."
@@ -2654,6 +2687,7 @@ class SettingsDialog(QDialog):
         self._form = form = QFormLayout()
         form.addRow("Interface", self._interface)
         form.addRow("Icons", self._icon_style)
+        form.addRow("Panel icons", self._panel_icons)
         form.addRow("Ribbon size", self._ribbon_size)
         form.addRow("Ribbon density", self._density)
         self._edit_ribbon = QPushButton("Edit Ribbon…")
@@ -2691,6 +2725,8 @@ class SettingsDialog(QDialog):
             combo.currentIndexChanged.connect(self._changed)
         self._interface.currentIndexChanged.connect(self._interface_changed)
         self._icon_style.currentIndexChanged.connect(self._icon_style_changed)
+        self._panel_icons.currentIndexChanged.connect(
+            lambda _index: self._plugin.set_panel_icon_size(self._panel_icons.currentData()))
 
     @staticmethod
     def _combo(choices, current):
@@ -2984,6 +3020,8 @@ class QgisStudioThemesPlugin:
             # With the 2 px focus ring: 1 px less, so the text stays put.
             "@control_padding_y_focus": "1px" if compact else "2px",
             "@search_radius": "13px" if compact else "14px",
+            # Compact screens: no stylesheet size (24 px is set in code, see
+            # _panel_base; a 20 px rule would undo it when Qt polishes again).
             "@panel_icon_rules": "" if compact else PANEL_ICON_RULES,
             # Toolbar name strips and handles, a rule per size (see
             # studio_toolbars).
@@ -3601,6 +3639,14 @@ class QgisStudioThemesPlugin:
 
     def _screen_added(self, screen):
         self._hook_screen(screen)
+        self._sizes_changed()
+
+    def set_panel_icon_size(self, value):
+        """Settings > Panel icons: store it and resize the panels' icons
+        (their masks are drawn in the background)."""
+        if value not in PANEL_ICON_SIZES:
+            return
+        QgsSettings().setValue(PANEL_ICON_SETTING, value)
         self._sizes_changed()
 
     def _sizes_changed(self, *_args):
