@@ -34,6 +34,7 @@ toolbars change, so startup builds one page and nothing runs while the
 ribbon simply shows; all styling comes from the theme's stylesheet
 (style.qss, object names and the studioRibbon property).
 """
+import json
 import os
 import re
 
@@ -58,6 +59,17 @@ HOST_NAME = "studioRibbonHost"
 TAB_SETTING = "studio_themes/ribbonTab"
 COLLAPSED_SETTING = "studio_themes/ribbonCollapsed"
 HIDDEN_SETTING = "studio_themes/ribbonHiddenToolbars"
+# A dropdown's face: the tool last chosen from its list shows on its button
+# (by dropdown, its action's or title's name -> the tool's objectName), and
+# whether it stays there once the tool is let go (else the face goes back to
+# ribbon.yaml's command when the tool is no longer active).
+FACES_SETTING = "studio_themes/ribbonDropdownFaces"
+STICKY_FACES_SETTING = "studio_themes/ribbonDropdownSticky"
+
+
+def sticky_faces():
+    """Whether a tool chosen from a dropdown stays on its face (default on)."""
+    return QgsSettings().value(STICKY_FACES_SETTING, True, type=bool)
 # Qt's "no maximum" widget size.
 QWIDGETSIZE_MAX = (1 << 24) - 1
 
@@ -1142,6 +1154,11 @@ class StudioRibbon(QObject):
         # spec, and the spec of each, by C++ object.
         self._dropdowns = {}
         self._dropdown_of = {}
+        # The tool shown on each dropdown's face (see FACES_SETTING), the
+        # dropdowns' buttons by dropdown name, and the tools watched.
+        self._faces = self._load_faces()
+        self._face_buttons = {}
+        self._face_watched = set()
         # Captions' and notes' stand-in actions, by (kind, text, for), and
         # the spec of each, by C++ object.
         self._labels = {}
@@ -1414,6 +1431,7 @@ class StudioRibbon(QObject):
                 action.deleteLater()
         self._dropdowns = {}
         self._dropdown_of = {}
+        self._face_buttons = {}
         for action in self._labels.values():
             if not sip.isdeleted(action):
                 action.deleteLater()
@@ -1817,7 +1835,12 @@ class StudioRibbon(QObject):
         if spec:
             icon = icon_from_spec(spec, self._find, self._icons.themed_icon if self._icons is not None else None)
             if icon is not None:
-                widget.set_own_icon(icon)
+                # Kept on a dropdown's face whichever tool is on it (_show_face).
+                widget._yaml_icon = icon  # pylint: disable=protected-access
+                if getattr(widget, "_dropdown", None) is not None:
+                    self._show_face(widget)
+                else:
+                    widget.set_own_icon(icon)
         return widget
 
     def _make_widget(self, parent, action, toolbar, kind):
@@ -1943,6 +1966,13 @@ class StudioRibbon(QObject):
         that exist now (a menu shows as a submenu, or its commands between
         lines for a name ending in CONTENTS), lines for SEPARATOR."""
         menu.clear()
+        # A tool on the face in place of ribbon.yaml's command: that command
+        # first in the list when the list does not name it.
+        main = self._find(spec[0]) if spec[0] else None
+        face = self._faces.get(spec[0] or spec[1])
+        if main is not None and face and face != spec[0] and spec[0] not in spec[2]:
+            menu.addAction(self._renamed_action(main, spec[0], menu))
+            menu.addSeparator()
         for name in spec[2]:
             if name == SEPARATOR:
                 menu.addSeparator()
@@ -2031,27 +2061,129 @@ class StudioRibbon(QObject):
 
     def _dropdown_button(self, parent, action, spec, kind):
         """A dropdown's button: its own command on its face and the list
-        behind the arrow, or (without a command) the list on a click."""
+        behind the arrow, or (without a command) the list on a click; the
+        tool last chosen from the list on its face instead (FACES_SETTING)."""
         name, title, _items = spec
         main = self._find(name) if name else None
-        button = _Button(kind, parent=parent)
         if main is not None:
             self.placed.add(sip.unwrapinstance(main))
-            button.setDefaultAction(main)
+        button = _Button(kind, parent=parent)
+        button._dropdown = (spec, action, kind)  # pylint: disable=protected-access
+        self._face_buttons.setdefault(name or title, []).append(button)
+        self._watch_tools(spec)
+        self._show_face(button)
+        return button
+
+    def _show_face(self, button):
+        """Put on `button` (a dropdown's) the tool chosen from its list, or
+        ribbon.yaml's command (or the list's title) when none is."""
+        spec, action, kind = button._dropdown  # pylint: disable=protected-access
+        name, title, items = spec
+        face = self._faces.get(name or title)
+        tool = self._find(face) if face and face in items else None
+        main = self._find(name) if name else None
+        if tool is not None and main is not None and sip.unwrapinstance(tool) == sip.unwrapinstance(main):
+            tool = None
+        button._promoted = tool is not None  # pylint: disable=protected-access
+        button._own_icon = None  # pylint: disable=protected-access
+        shown = tool or main
+        if shown is not None:
+            button.setDefaultAction(shown)
             button.setMenu(menu_of(action))
             button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
-            if main.icon().isNull():
-                self._give_icon(button, main, kind)
+            if shown.icon().isNull():
+                self._give_icon(button, shown, kind)
             elif self._icons is not None:
-                self._icons.swap_action(main)
-            label = tr(title, "label") if title else label_for(_key(main), clean(main.text()))
+                self._icons.swap_action(shown)
+            if tool is not None:
+                label = label_for(face, clean(tool.text()))
+            else:
+                label = tr(title, "label") if title else label_for(_key(main), clean(main.text()))
         else:
             button.setDefaultAction(action)
             button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
             self._give_icon(button, action, kind)
             label = tr(title, "label")
         self._style(button, kind, label)
-        return button
+        # ribbon.yaml's icons: the chosen tool's own when it has one, else
+        # the drop-down's, kept whichever tool is on the face.
+        own = None
+        if tool is not None and ICON_OVERRIDES.get(face):
+            own = icon_from_spec(ICON_OVERRIDES[face], self._find,
+                                 self._icons.themed_icon if self._icons is not None else None)
+        own = own or getattr(button, "_yaml_icon", None)
+        if own is not None:
+            button.set_own_icon(own)
+
+    def _watch_tools(self, spec):
+        """Follow the tools (checkable commands) a dropdown's list names: one
+        turned on goes on the dropdown's face (_tool_toggled)."""
+        key = spec[0] or spec[1]
+        for name in spec[2]:
+            if not isinstance(name, str) or name == SEPARATOR or item_menu(name) is not None:
+                continue
+            tool = self._find(name)
+            if tool is None or not tool.isCheckable():
+                continue
+            watched = (key, sip.unwrapinstance(tool))
+            if watched in self._face_watched:
+                continue
+            self._face_watched.add(watched)
+            tool.toggled.connect(lambda on, key=key, name=name: self._tool_toggled(key, name, on))
+
+    def _tool_toggled(self, key, name, on):
+        """Tool `name` of dropdown `key` turned on: it shows on the face;
+        turned off: it stays there (sticky_faces) or ribbon.yaml's command
+        comes back."""
+        sticky = sticky_faces()
+        if on:
+            if self._faces.get(key) == name:
+                return
+            self._faces[key] = name
+        elif sticky or self._faces.get(key) != name:
+            return
+        else:
+            del self._faces[key]
+        if sticky:
+            self._save_faces()
+        self._refresh_faces(key)
+
+    def _refresh_faces(self, key):
+        buttons = [b for b in self._face_buttons.get(key, []) if not sip.isdeleted(b)]
+        self._face_buttons[key] = buttons
+        for button in buttons:
+            self._show_face(button)
+
+    @staticmethod
+    def _load_faces():
+        """The tools saved on the dropdowns' faces (none when they do not
+        stay there: each launch then starts as ribbon.yaml has it)."""
+        if not sticky_faces():
+            return {}
+        try:
+            faces = json.loads(QgsSettings().value(FACES_SETTING, "{}", type=str) or "{}")
+        except ValueError:
+            return {}
+        if not isinstance(faces, dict):
+            return {}
+        return {k: v for k, v in faces.items() if isinstance(k, str) and isinstance(v, str)}
+
+    def _save_faces(self):
+        QgsSettings().setValue(FACES_SETTING, json.dumps(self._faces))
+
+    def set_sticky_faces(self, on):
+        """Tools chosen from dropdowns stay on their faces (`on`), or go back
+        to ribbon.yaml's commands once let go: those not active go back now."""
+        QgsSettings().setValue(STICKY_FACES_SETTING, bool(on))
+        if on:
+            self._save_faces()
+            return
+        QgsSettings().remove(FACES_SETTING)
+        for key, name in list(self._faces.items()):
+            tool = self._find(name)
+            if tool is None or not tool.isChecked():
+                del self._faces[key]
+                self._refresh_faces(key)
 
     def _give_icon(self, button, action, kind):
         """A command QGIS gives no icon (most only in its menus): one of the

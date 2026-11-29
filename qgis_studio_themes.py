@@ -44,7 +44,7 @@ from qgis.PyQt.QtWidgets import (
 from . import studio_icons, studio_pro, studio_splash, studio_toolbars
 from .studio_events import EventHub, menu_of
 from .studio_layers import LayersPanel
-from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, StudioRibbon
+from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, StudioRibbon, sticky_faces
 from .studio_ribbon_editor import RibbonEditorDialog
 from .studio_toolbars import NAME_STYLES, POSITIONS, TITLE_SIZE, TITLE_SIZES, WEIGHTS, ToolbarLabels, name_rules
 from .studio_tokens import code_editor_ini, is_dark, parse_color, parse_tokens, render, resolve_tokens
@@ -2694,6 +2694,15 @@ class SettingsDialog(QDialog):
         self._edit_ribbon.setToolTip("Choose the ribbon's tabs, groups and buttons (shown from the next start).")
         self._edit_ribbon.clicked.connect(plugin.show_ribbon_editor)
         form.addRow("Ribbon layout", self._edit_ribbon)
+        self._sticky = QCheckBox("Keep the last chosen tool on its button")
+        self._sticky.setChecked(sticky_faces())
+        self._sticky.setToolTip(
+            "A tool chosen from a ribbon button's list takes that button's place while it is active. "
+            "On: it stays there afterwards (also after a restart). Off: the button goes back to the "
+            "ribbon layout's command once the tool is no longer active."
+        )
+        self._sticky.toggled.connect(plugin.set_sticky_ribbon_faces)
+        form.addRow("Ribbon drop-downs", self._sticky)
         form.addRow("Toolbar name position", self._position)
         form.addRow("Toolbar name", self._names)
         form.addRow("Font size", self._size)
@@ -3515,6 +3524,10 @@ class QgisStudioThemesPlugin:
         editor.show()
         editor.raise_()
         editor.activateWindow()
+
+    def set_sticky_ribbon_faces(self, on):
+        """Tools chosen from ribbon drop-downs stay on their buttons (`on`)."""
+        self._ribbon.set_sticky_faces(on)
 
     def set_theme_splash(self, on):
         """The splash screen in the active theme's colours, or QGIS's own."""
