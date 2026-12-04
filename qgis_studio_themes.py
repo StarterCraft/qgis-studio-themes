@@ -41,7 +41,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from . import studio_icons, studio_pro, studio_splash, studio_toolbars
+from . import studio_icons, studio_pro, studio_splash, studio_toolbars, studio_welcome
 from .studio_events import EventHub, menu_of
 from .studio_layers import LayersPanel
 from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, StudioRibbon, sticky_faces
@@ -2740,6 +2740,14 @@ class SettingsDialog(QDialog):
         )
         self._splash.toggled.connect(plugin.set_theme_splash)
         form.addRow("Splash screen", self._splash)
+        self._welcome = QCheckBox("Hide QGIS's welcome screen")
+        self._welcome.setChecked(studio_welcome.enabled())
+        self._welcome.setToolTip(
+            "The dark page with news, recent projects and templates that QGIS lays over the map "
+            "(at startup and after closing a project). Recent projects stay in Project > Open Recent."
+        )
+        self._welcome.toggled.connect(plugin.set_hide_welcome)
+        form.addRow("Welcome screen", self._welcome)
         self._note = note = QLabel()
         note.setTextFormat(Qt.TextFormat.RichText)
         note.setWordWrap(True)
@@ -2884,6 +2892,7 @@ class QgisStudioThemesPlugin:
     def __init__(self, iface):
         self.iface = iface
         self._connected = False
+        self._welcome = studio_welcome.WelcomeScreenBlocker()
         self._active = None
         self._tokens = {}
         self._original_palette, self._original_font = self._original_look()
@@ -3007,6 +3016,8 @@ class QgisStudioThemesPlugin:
         self.iface.messageBar().widgetAdded.connect(self._style_message_bar)
         self.iface.layoutDesignerOpened.connect(self._label_designer)
         self.iface.initializationCompleted.connect(self._initialized)
+        if studio_welcome.enabled():
+            self._welcome.attach(self.iface.mainWindow())
         # Enabled in a running QGIS: no initializationCompleted to come.
         self._ready = self.iface.mainWindow().isVisible()
         if not self._ready:
@@ -3052,11 +3063,10 @@ class QgisStudioThemesPlugin:
             "@menu_item_padding_x": "6px" if compact else "7px",
             # One height for fields, combo boxes and push buttons (28 px,
             # compact 26 px), so a row of them lines up; panel search
-            # fields are pills of that height.
+            # fields too.
             "@control_padding_y": "2px",
             # With the 2 px focus ring: 1 px less, so the text stays put.
             "@control_padding_y_focus": "1px" if compact else "2px",
-            "@search_radius": "13px" if compact else "14px",
             # Compact screens: no stylesheet size (24 px is set in code, see
             # _panel_base; a 20 px rule would undo it when Qt polishes again).
             "@panel_icon_rules": "" if compact or panel_icons_follow_qgis() else PANEL_ICON_RULES,
@@ -3218,6 +3228,7 @@ class QgisStudioThemesPlugin:
                 item.styleChanged.disconnect(restyle)
                 item.destroyed.disconnect(forget)
         self._message_bar_slots = {}
+        self._welcome.detach()
         studio_shown = self._active is not None
         self._deactivate()
         if studio_shown:
@@ -3499,6 +3510,9 @@ class QgisStudioThemesPlugin:
 
     def _initialized(self):
         self._ready = True
+        if studio_welcome.enabled():
+            # The central widget may have been replaced since initGui.
+            self._welcome.attach(self.iface.mainWindow())
         self._restore_status_bar()
         self._apply_labels()
 
@@ -3553,6 +3567,14 @@ class QgisStudioThemesPlugin:
     def set_sticky_ribbon_faces(self, on):
         """Tools chosen from ribbon drop-downs stay on their buttons (`on`)."""
         self._ribbon.set_sticky_faces(on)
+
+    def set_hide_welcome(self, on):
+        """QGIS's welcome screen kept hidden (`on`), or left to QGIS."""
+        studio_welcome.set_enabled(on)
+        if on:
+            self._welcome.attach(self.iface.mainWindow())
+        else:
+            self._welcome.detach()
 
     def set_theme_splash(self, on):
         """The splash screen in the active theme's colours, or QGIS's own."""
@@ -3773,14 +3795,14 @@ class QgisStudioThemesPlugin:
         t = self._tokens
         # A card on the raised surface, set in from the canvas edges, with a
         # stripe in the message level's colour; the count of further
-        # messages is a quiet pill.
+        # messages is a quiet chip.
         bar.setStyleSheet(
             f"QgsMessageBar {{ background-color: {t['@bg_menu']};"
             f" border: 1px solid {t['@menu_edge']}; border-left: 3px solid {t[f'@{level}']};"
             f" border-radius: {t['@radius_lg']}; margin: 6px 8px 2px 8px; }}"
             f" QLabel, QTextEdit {{ color: {t['@text']}; background: transparent; border: none; }}"
             f" QLabel#mItemCount {{ color: {t['@text_dim']}; background-color: {t['@control_bg']};"
-            " border-radius: 8px; padding: 1px 7px; }"
+            f" border-radius: {t['@radius_sm']}; padding: 1px 7px; }}"
         )
         # The countdown of timed messages draws QGIS's own dark pause (and
         # play) image, a black edge and black blocks (lost on a dark

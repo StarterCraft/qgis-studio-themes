@@ -13,6 +13,21 @@
 @font_family:            Inter;
 
 /* ---- Geometry ----------------------------------------------------------- */
+/* One corner scale for every theme, chosen by role, never by widget. Each
+ * step is 2 px less than the one it sits in, so nested curves stay
+ * parallel:
+ *   @radius_lg     floating surfaces: the message bar
+ *   @radius        controls and containers: buttons, tool buttons, fields,
+ *                  combo boxes, search fields, status bar chips, colour
+ *                  buttons, item views, tab pages, the code editor
+ *   @radius_sm     rows inside them (menu, tree, list and option items,
+ *                  ribbon tabs) and small parts (check boxes, indicators,
+ *                  close / float buttons, the progress trough, chips)
+ *   @radius_inner  shapes set inside those: progress blocks, slider
+ *                  tracks, resting scroll handles
+ * Round knobs (radio buttons, slider handles) are circles: half their
+ * size, not a step of the scale. No other radius is written anywhere. */
+@radius_inner:           2px;
 @radius_sm:              4px;
 @radius:                 6px;
 @radius_lg:              8px;

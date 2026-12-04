@@ -120,7 +120,7 @@ QStatusBar QComboBox,
 QStatusBar QAbstractSpinBox {
     background-color: @bg_base;
     border: 1px solid @divider;
-    border-radius: 10px;
+    border-radius: @radius;
     min-height: 0;
     padding: 0px 4px;
 }
@@ -286,7 +286,7 @@ QgsProcessingToolboxTreeView::item {
     padding-top: 2px;
     padding-bottom: 2px;
     margin-right: 3px;
-    border-radius: @radius;
+    border-radius: @radius_sm;
     border-top-left-radius: 0;
     border-bottom-left-radius: 0;
 }
@@ -516,7 +516,7 @@ QTabBar#studioRibbonTabs::tab:top {
     margin: 7px 4px 3px 3px;
     padding: 3px 12px;
     border: none;
-    border-radius: 5px;
+    border-radius: @radius_sm;
     background: transparent;
     color: @text;
 }
@@ -568,7 +568,7 @@ QTabBar#studioRibbonTabs[collapsed="true"]::tab:top:selected {
     margin: 7px 4px 3px 3px;
     padding: 3px 12px;
     border: none;
-    border-radius: 5px;
+    border-radius: @radius_sm;
     background: transparent;
 }
 /* Compact density (studio_ribbon.Ribbon.set_density, the default): the
@@ -1250,7 +1250,7 @@ QScrollBar:horizontal {
  * QScrollBar:hover::handle and paints the whole bar with it instead.) */
 QScrollBar::handle {
     background-color: @scroll_handle;
-    border-radius: 2px;
+    border-radius: @radius_inner;
 }
 QScrollBar::handle:vertical {
     min-height: 32px;
@@ -1263,7 +1263,7 @@ QScrollBar::handle:horizontal {
 QScrollBar::handle:hover,
 QScrollBar::handle:pressed {
     background-color: @scroll_handle_hover;
-    border-radius: 4px;
+    border-radius: @radius_sm;
 }
 QScrollBar::handle:vertical:hover,
 QScrollBar::handle:vertical:pressed {
@@ -1435,7 +1435,7 @@ QProgressBar::chunk {
     background-color: @accent;
     width: 7px;
     margin-right: 2px;
-    border-radius: 1px;
+    border-radius: @radius_inner;
 }
 QProgressBar::chunk:disabled {
     background-color: @accent_disabled;
@@ -1452,17 +1452,17 @@ QSlider:vertical {
 QSlider::groove:horizontal {
     background-color: @control_hover;
     height: 4px;
-    border-radius: 2px;
+    border-radius: @radius_inner;
 }
 QSlider::groove:vertical {
     background-color: @control_hover;
     width: 4px;
-    border-radius: 2px;
+    border-radius: @radius_inner;
 }
 QSlider::sub-page:horizontal,
 QSlider::add-page:vertical {
     background-color: @accent;
-    border-radius: 2px;
+    border-radius: @radius_inner;
 }
 QSlider::handle:horizontal,
 QSlider::handle:vertical {
@@ -1520,7 +1520,7 @@ QgsDockWidget QListView {
 QDockWidget QgsFilterLineEdit {
     background-color: @bg_base;
     border-color: @field_border;
-    border-radius: @search_radius;
+    border-radius: @radius;
     padding-left: 2px;
     padding-right: 5px;
 }
@@ -1608,7 +1608,7 @@ QTreeView#mOptionsTreeView::item,
 QgsOptionsTreeView::item {
     padding: 2px 3px;
     margin: 0px 2px 0px 0;
-    border-radius: @radius;
+    border-radius: @radius_sm;
 }
 QListWidget#mOptionsListWidget::item:hover,
 QListWidget#mOptListWidget::item:hover,
@@ -1660,7 +1660,7 @@ QListWidget#mLabelingOptionsListWidget::item,
 QListWidget#mDiagramOptionsListWidget::item {
     padding: 2px;
     margin: 0 2px 0px 0;
-    border-radius: @radius;
+    border-radius: @radius_sm;
 }
 
 /* ---- Layer Styling / Dev Tools: vertical icon rail ---------------------- */
@@ -1678,7 +1678,7 @@ QgsDevToolsPanelWidget QListWidget#mOptionsListWidget::item {
     padding: 3px 0 3px 3px;
     margin: 0px 0;
     min-height: 28px;
-    border-radius: @radius;
+    border-radius: @radius_sm;
 }
 
 /* ---- Plugin manager list ------------------------------------------------ */

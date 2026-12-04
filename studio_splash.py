@@ -38,10 +38,19 @@ SPLASH_OWNED_SETTING = "studio_themes/themeSplashOwned"
 # Which picture splash.png holds now (see _write_image).
 SPLASH_STAMP_SETTING = "studio_themes/themeSplashStamp"
 # Raise when draw() changes, so drawn splashes are redrawn once.
-DRAW_VERSION = 4
+DRAW_VERSION = 5
 BUILTIN = ":/images/splash/splash.png"
 DEFAULT_SIZE = QSize(1977, 946)
 FONT = "Inter"
+# The bottom band (share of the height). QGIS samples it 8 px above the
+# bottom of the scaled splash: about 26 px of the full-size picture at
+# 100 %, fewer on denser screens, so the band (75 px) holds the sample.
+BAND_SHARE = 0.08
+# The band's highest lightness and largest RGB spread (max - min
+# channel): the messages are its inverse, so they come out at lightness
+# >= 0.84 with a spread of at most 14 (a barely visible tint).
+BAND_LIGHTNESS = 0.16
+BAND_CHROMA = 14
 
 
 def _settings_dir():
@@ -77,6 +86,34 @@ def _color(tokens, name, fallback):
     return color if color.isValid() else QColor(fallback)
 
 
+def message_colour(band):
+    """The colour QGIS gives its loading messages over `band`: the RGB
+    inverse of the pixel it samples (qgisapp.cpp, splashTextColor)."""
+    return QColor(255 - band.red(), 255 - band.green(), 255 - band.blue())
+
+
+def band_colour(tokens):
+    """The bottom band, where QGIS writes its loading messages.
+
+    QGIS colours them with the inverse of the pixel at (width / 2,
+    height - 8) of the splash *after* main.cpp has scaled it to 600 x 300
+    logical pixels (x the screen's DPR) with smooth filtering: a single
+    marked pixel is averaged away (the 1977 px picture shrinks 3.3 times
+    at 100 %), so the whole band is one flat colour and that colour is
+    the inverse of the text wanted. Inverting turns a hue into its
+    opposite (a green band gave lilac text), so the band is dark and only
+    faintly tinted (BAND_LIGHTNESS, BAND_CHROMA): the messages come out a
+    near-neutral light grey."""
+    dark = is_dark(_color(tokens, "@bg_window", "#FFFFFF").name())
+    source = _color(tokens, "@bg_statusbar" if dark else "@accent_pressed", "#202020")
+    hue, saturation, lightness, _alpha = source.getHslF()
+    lightness = min(lightness, BAND_LIGHTNESS)
+    # Chroma of an HSL colour is (1 - |2L - 1|) * S; at L <= 0.5 that is 2LS.
+    if lightness > 0:
+        saturation = min(saturation, BAND_CHROMA / 255 / (2 * lightness))
+    return QColor.fromHslF(max(hue, 0.0), saturation, lightness)
+
+
 def draw(tokens, theme_name):
     """The splash image: the theme's window colour, QGIS's logo, version
     and release name, the theme's name; a dark band at the bottom, where
@@ -89,16 +126,15 @@ def draw(tokens, theme_name):
     text = _color(tokens, "@text_bright" if dark else "@text", "#202020")
     dim = _color(tokens, "@text_dim", "#707070")
     accent = _color(tokens, "@accent", "#589632")
-    band_color = QColor(_color(tokens, "@bg_statusbar" if dark else "@accent_pressed", "#202020"))
-    if band_color.lightnessF() > 0.35:
-        band_color = band_color.darker(220)
+    band_color = band_colour(tokens)
 
     image = QImage(w, h, QImage.Format.Format_RGB32)
     image.fill(bg)
     p = QPainter(image)
     p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing
                      | QPainter.RenderHint.SmoothPixmapTransform)
-    band = int(h * 0.08)
+    band = int(h * BAND_SHARE)
+    # One flat colour over the whole band: QGIS samples it after scaling.
     p.fillRect(0, h - band, w, band, band_color)
     p.fillRect(0, h - band - int(h * 0.008), w, int(h * 0.008), accent)
 
@@ -131,10 +167,6 @@ def draw(tokens, theme_name):
                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
                f"Studio {theme_name}  ·  an OSGeo project")
     p.end()
-    # QGIS writes its loading messages in the inverse of the pixel at
-    # (width / 2, height - 8) (qgisapp.cpp, splashTextColor): black there
-    # makes them white. The pixel sits under the centred text.
-    image.setPixelColor(w // 2, h - 8, QColor(0, 0, 0))
     return image
 
 
