@@ -47,7 +47,7 @@ from .studio_layers import LayersPanel
 from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, StudioRibbon, sticky_faces
 from .studio_ribbon_editor import RibbonEditorDialog
 from .studio_toolbars import NAME_STYLES, POSITIONS, TITLE_SIZE, TITLE_SIZES, WEIGHTS, ToolbarLabels, name_rules
-from .studio_tokens import code_editor_ini, is_dark, parse_color, parse_tokens, render, resolve_tokens
+from .studio_tokens import code_editor_ini, format_color, is_dark, parse_color, parse_tokens, render, resolve_tokens
 
 PLUGIN_DIR = Path(__file__).parent
 THEMES_DIR = PLUGIN_DIR / "themes"
@@ -3783,15 +3783,19 @@ class QgisStudioThemesPlugin:
             " border-radius: 8px; padding: 1px 7px; }"
         )
         # The countdown of timed messages draws QGIS's own dark pause (and
-        # play) image and a black edge through its own stylesheet: the
-        # theme's images (QGIS swaps them by renaming the image in it) and
-        # edge colour instead.
+        # play) image, a black edge and black blocks (lost on a dark
+        # window) through its own stylesheet: the theme's images (QGIS
+        # swaps them by renaming the image in it), edge colour and a
+        # translucent accent, so the image stays readable over the blocks.
         countdown = bar.findChild(QProgressBar, "mCountdown")
         icons_dir = self._icons.icons_dir
         if countdown is not None and icons_dir is not None:
             sheet = countdown.styleSheet()
             themed = sheet.replace(":/images/themes/default/mIconTimer", f"{icons_dir.as_posix()}/mIconTimer")
             themed = themed.replace("rgba(0, 0, 0, 75%)", t["@menu_edge"])
+            themed = themed.replace(
+                "rgba(0, 0, 0, 30%)", format_color(parse_color(t["@accent"])[:3] + (0.45,))
+            )
             if themed != sheet:
                 countdown.setStyleSheet(themed)
         # QGIS gives the Show more button black text on the button itself,

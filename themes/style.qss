@@ -1408,17 +1408,37 @@ QSplitter::handle:hover {
  * 10. FEEDBACK (progress, sliders, tooltips, rubber band)
  * ========================================================================= */
 
+/* Progress fills the trough in separate blocks: each chunk is `width`
+ * wide and Qt steps by width + margin, so the margin is the gap; the
+ * trough's padding keeps the blocks off its edges. The percentage sits
+ * beside the trough on the window (the right margin keeps its place):
+ * Qt draws it in one colour, and over the blocks it was unreadable (the
+ * accent and the text are one colour in the black and white themes, a
+ * weak pair in the others). Bars without text give the place back. */
 QProgressBar {
     background-color: @control_bg;
     color: @text;
     border: none;
     border-radius: @radius_sm;
-    text-align: center;
+    padding: 2px;
+    margin-right: 3.5em;
+    text-align: right;
     min-height: 14px;
+}
+QProgressBar[textVisible="false"] {
+    margin-right: 0;
+}
+QProgressBar:disabled {
+    color: @text_disabled;
 }
 QProgressBar::chunk {
     background-color: @accent;
-    border-radius: @radius_sm;
+    width: 7px;
+    margin-right: 2px;
+    border-radius: 1px;
+}
+QProgressBar::chunk:disabled {
+    background-color: @accent_disabled;
 }
 
 /* At least as tall as the knob (16 px with its ring): Qt sizes a slider
