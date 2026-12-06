@@ -1967,5 +1967,17 @@
         <source>Color Scheme…</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Applying the theme…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Applying colours…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Building the theme…</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>

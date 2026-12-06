@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+
+# Team splash screens (МДВ²С), kept out of the shared repository
+splashes/team/
+tools/team_splashes.py

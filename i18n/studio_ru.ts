@@ -1967,5 +1967,17 @@
         <source>Color Scheme…</source>
         <translation>Цветовая схема…</translation>
     </message>
+    <message>
+        <source>Applying the theme…</source>
+        <translation>Применение темы…</translation>
+    </message>
+    <message>
+        <source>Applying colours…</source>
+        <translation>Применение цветов…</translation>
+    </message>
+    <message>
+        <source>Building the theme…</source>
+        <translation>Сборка темы…</translation>
+    </message>
 </context>
 </TS>

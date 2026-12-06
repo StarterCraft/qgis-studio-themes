@@ -7,6 +7,7 @@ Built themes live in the profile's themes folder, which QGIS also searches
 for theme icons, so dialogs opened later pick up the modern icons natively.
 """
 import concurrent.futures
+import contextlib
 import ctypes
 import functools
 import hashlib
@@ -20,11 +21,11 @@ import threading
 import time
 from pathlib import Path
 
-from qgis.core import Qgis, QgsApplication, QgsMessageLog, QgsProject, QgsSettings
+from qgis.core import Qgis, QgsApplication, QgsMessageLog, QgsProject, QgsProxyProgressTask, QgsSettings
 from qgis.gui import QgsCollapsibleGroupBoxBasic, QgsFilterLineEdit
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import (
-    QAbstractProxyModel, QBuffer, QByteArray, QDataStream, QEvent, QFile, QIODevice, QModelIndex, QObject,
+    QAbstractProxyModel, QBuffer, QByteArray, QDataStream, QEvent, QEventLoop, QFile, QIODevice, QModelIndex, QObject,
     QPersistentModelIndex, QPointF, QRect, QRectF, QSize, Qt, QTimer, pyqtSignal, qVersion,
 )
 from qgis.PyQt.QtGui import (
@@ -34,7 +35,7 @@ from qgis.PyQt.QtGui import (
 from qgis.PyQt.QtSvg import QSvgRenderer
 from qgis.PyQt.QtWidgets import (
     QAbstractButton, QAbstractItemView, QAbstractSpinBox, QApplication, QCheckBox, QComboBox, QDialog,
-    QDialogButtonBox, QDockWidget, QFormLayout, QLabel, QListWidget, QMenu, QMenuBar, QStackedWidget,
+    QDialogButtonBox, QDockWidget, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QMessageBox, QListWidget, QMenu, QMenuBar, QStackedWidget,
     QStyle, QStyledItemDelegate, QVBoxLayout,
     QLineEdit, QProgressBar, QPushButton, QSizePolicy, QStyleOptionViewItem, QTabBar, QToolBar, QToolButton, QTreeView,
     QTreeWidget,
@@ -569,6 +570,14 @@ def load_masks(folder, size, width, scale):
 PRERENDER_DELAY = 500
 # Threads writing a theme's icon files (see build_theme).
 WRITE_THREADS = 8
+# build_theme reports its progress every this many icons.
+PROGRESS_EVERY = 50
+# Long work in the GUI thread (a theme built and applied, Color Scheme…)
+# shows in QGIS's own progress bar in the status bar (a proxy task of the
+# task manager): the build takes it to BUILD_SHARE, the stylesheet to
+# STYLE_SHARE, the icons the rest.
+BUILD_SHARE = 0.6
+STYLE_SHARE = 0.85
 
 
 def write_if_changed(path, text, written):
@@ -640,14 +649,17 @@ def prune_masks(folder):
 
 
 def build_theme(folder, target, shared_stamp, active, extra_tokens=None,
-                icon_scale=studio_icons.SCALE, icon_style="mono", icon_outline=studio_icons.DEFAULT_OUTLINE):
+                icon_scale=studio_icons.SCALE, icon_style="mono", icon_outline=studio_icons.DEFAULT_OUTLINE,
+                progress=None):
     """Write the resolved stylesheet and all icons for one theme into
     `target`, in `icon_style` (ICON_STYLES; "classic" writes QGIS's own),
     Colourful outlines in the style `icon_outline`;
     style.qss gets the real stylesheet only when `active` (see
     STUB_STYLE). Skipped when nothing changed since the last build, so
     startup costs only a few stat() calls; a rebuild rewrites only the
-    files whose content changed. Thread-safe (no GUI calls). Returns True
+    files whose content changed. Thread-safe (no GUI calls; `progress`, if
+    given, is called in the calling thread with the share done, 0..1).
+    Returns True
     when it (re)built the theme. `shared_stamp` must name the icon style."""
     stamp = build_stamp(studio_scheme.variables_files(folder)) + shared_stamp
     stamp_file = target / STAMP
@@ -689,7 +701,11 @@ def build_theme(folder, target, shared_stamp, active, extra_tokens=None,
         return studio_icons.render_icon(spec, colors[state], icon_scale)
 
     pending = []
-    for name, spec in studio_icons.ICON_MAP.items() if icon_style != "classic" else ():
+    total = len(studio_icons.ICON_MAP)
+    for number, (name, spec) in enumerate(studio_icons.ICON_MAP.items() if icon_style != "classic" else ()):
+        if progress is not None and number % PROGRESS_EVERY == 0:
+            # Drawing the icons: the first half.
+            progress(0.5 * number / total)
         path = icons / icon_file(name)
         if path.parent not in folders:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -718,8 +734,9 @@ def build_theme(folder, target, shared_stamp, active, extra_tokens=None,
     # About 2,000 small files, each costing mostly the wait for the file
     # system (and a virus scanner), not Python: written side by side.
     with concurrent.futures.ThreadPoolExecutor(WRITE_THREADS) as pool:
-        for _ in pool.map(lambda job: write_if_changed(*job, written), pending):
-            pass
+        for number, _ in enumerate(pool.map(lambda job: write_if_changed(*job, written), pending)):
+            if progress is not None and number % PROGRESS_EVERY == 0:
+                progress(0.5 + 0.5 * number / len(pending))
     # Icons of names no longer mapped (or of another style) would still be
     # found by QGIS.
     for root, dirs, files in os.walk(icons):
@@ -2745,7 +2762,7 @@ class SettingsDialog(QDialog):
         form.addRow("Toolbar name", self._names)
         form.addRow("Font size", self._size)
         form.addRow("Font weight", self._weight)
-        self._splash = QCheckBox("In the theme's colours")
+        self._splash = QCheckBox("Studio splash (in the theme's colours or the image below)")
         self._splash.setChecked(studio_splash.enabled())
         self._splash.setToolTip(
             "QGIS's startup screen drawn in the Studio theme's colours (shown from the next start). "
@@ -2753,6 +2770,27 @@ class SettingsDialog(QDialog):
         )
         self._splash.toggled.connect(plugin.set_theme_splash)
         form.addRow("Splash screen", self._splash)
+        # An image of one's own as the splash: copied into the profile.
+        self._splash_file = QLineEdit(studio_splash.custom_source())
+        self._splash_file.setReadOnly(True)
+        self._splash_file.setPlaceholderText("Drawn in the theme's colours")
+        self._splash_file.setToolTip(
+            "An image of your own shown at QGIS's start instead of the drawn one "
+            "(best at 1977 × 946 or the same 2:1 shape). A copy is kept in the profile, "
+            "so the original may be moved or deleted."
+        )
+        choose = QPushButton("Choose…")
+        choose.clicked.connect(lambda: self._choose_splash(plugin))
+        self._splash_clear = QPushButton("Clear")
+        self._splash_clear.setEnabled(bool(self._splash_file.text()))
+        self._splash_clear.clicked.connect(lambda: self._set_splash_file(plugin, ""))
+        row = QWidget()
+        row_layout = QHBoxLayout(row)
+        row_layout.setContentsMargins(0, 0, 0, 0)
+        row_layout.addWidget(self._splash_file, 1)
+        row_layout.addWidget(choose)
+        row_layout.addWidget(self._splash_clear)
+        form.addRow("Splash image", row)
         self._welcome = QCheckBox("Hide QGIS's welcome screen")
         self._welcome.setChecked(studio_welcome.enabled())
         self._welcome.setToolTip(
@@ -2809,6 +2847,28 @@ class SettingsDialog(QDialog):
     def showEvent(self, event):  # pylint: disable=invalid-name
         self._inactive.setVisible(not self._plugin.studio_shown())
         super().showEvent(event)
+
+    def _choose_splash(self, plugin):
+        start = self._splash_file.text()
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Splash Image", start if Path(start).parent.is_dir() else str(Path.home()),
+            "Images (*.png *.jpg *.jpeg *.bmp *.webp);;All files (*)")
+        if path:
+            self._set_splash_file(plugin, path)
+
+    def _set_splash_file(self, plugin, path):
+        """Copy the chosen image into the profile (or remove the copy) and
+        show it: the splash is turned on when an image is chosen."""
+        error = studio_splash.set_custom(path)
+        if error:
+            QMessageBox.warning(self, "Splash Image", error)
+            return
+        self._splash_file.setText(studio_splash.custom_source())
+        self._splash_clear.setEnabled(bool(path))
+        if path and not self._splash.isChecked():
+            self._splash.setChecked(True)   # applies through set_theme_splash
+        elif self._splash.isChecked():
+            plugin.set_theme_splash(True)
 
     def _icon_style_changed(self, _index=None):
         self._plugin.set_icon_style(self._icon_style.currentData())
@@ -2961,6 +3021,8 @@ class QgisStudioThemesPlugin:
         # Plugins > QGIS Studio Themes > Color Scheme… (studio_scheme_editor).
         self._scheme_action = None
         self._scheme_window = None
+        # The status bar progress shown while the GUI thread works (_busy).
+        self._progress_task = None
         self._compact = False
         self._extra_tokens = {}
         # Themes (re)built by this plugin load, i.e. new or updated.
@@ -3040,7 +3102,7 @@ class QgisStudioThemesPlugin:
                 settings.setValue("UI/UITheme", configured)
         if configured in self._studio_themes():
             self._prepare(configured)
-        QgsApplication.instance().themeChanged.connect(self._sync)
+        QgsApplication.instance().themeChanged.connect(self._theme_changed)
         self.iface.messageBar().widgetAdded.connect(self._style_message_bar)
         self.iface.layoutDesignerOpened.connect(self._label_designer)
         self.iface.initializationCompleted.connect(self._initialized)
@@ -3162,9 +3224,13 @@ class QgisStudioThemesPlugin:
         scale = studio_icons.COMPACT_SCALE if self._compact else studio_icons.SCALE
         with self._locks[name]:
             try:
+                # Only a build in the GUI thread (a switch, Color Scheme…)
+                # moves the progress bar.
+                gui = threading.current_thread() is threading.main_thread()
                 if build_theme(
                     self.THEMES[name], self.theme_target(name), self._shared_stamp, active,
                     self._extra_tokens, scale, self.icon_style(), self.icon_outline(),
+                    progress=(lambda done: self._step(BUILD_SHARE * done)) if gui else None,
                 ):
                     self._rebuilt.add(name)
             except Exception as error:  # pylint: disable=broad-except
@@ -3226,7 +3292,7 @@ class QgisStudioThemesPlugin:
             thread.join(timeout=2)
         self._threads = []
         if self._connected:
-            QgsApplication.instance().themeChanged.disconnect(self._sync)
+            QgsApplication.instance().themeChanged.disconnect(self._theme_changed)
             self.iface.messageBar().widgetAdded.disconnect(self._style_message_bar)
             self.iface.layoutDesignerOpened.disconnect(self._label_designer)
             self.iface.initializationCompleted.disconnect(self._initialized)
@@ -3344,6 +3410,36 @@ class QgisStudioThemesPlugin:
             window.setStyleSheet(cleaned)
         self._prepared = theme
 
+    def _theme_changed(self):
+        with self._busy(tr("Applying the theme…", "scheme")):
+            self._sync()
+
+    @contextlib.contextmanager
+    def _busy(self, text):
+        """QGIS's progress bar in the status bar while the block runs (it
+        may only flash when the work is quick); _step moves it. Nested
+        blocks share the outer one."""
+        if self._progress_task is not None:
+            yield
+            return
+        task = QgsProxyProgressTask(text)
+        QgsApplication.taskManager().addTask(task)
+        self._progress_task = task
+        try:
+            self._step(0)
+            yield
+        finally:
+            self._progress_task = None
+            task.finalize(True)
+
+    def _step(self, done):
+        """Move the progress bar to `done` (0..1) and let QGIS paint it."""
+        task = self._progress_task
+        if task is None:
+            return
+        task.setProxyProgress(100 * done)
+        QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+
     def _sync(self):
         theme = QgsApplication.themeName()
         studio = self._studio_themes()
@@ -3357,6 +3453,7 @@ class QgisStudioThemesPlugin:
         if not self._build(studio[theme][0]):
             self._deactivate()
             return
+        self._step(BUILD_SHARE)
         app = QApplication.instance()
         full = self.theme_target(studio[theme][0]) / FULL_STYLE
         sheet = full.read_text(encoding="utf-8")
@@ -3372,6 +3469,7 @@ class QgisStudioThemesPlugin:
                 self._prepare(theme)
             app.setStyleSheet(sheet)
             self._select_style(theme)
+        self._step(STYLE_SHARE)
         self._active = theme
         set_popup_shadows(False)
         name = studio[theme][0]
@@ -3638,6 +3736,10 @@ class QgisStudioThemesPlugin:
         return set(self.THEMES) | {old.removeprefix("Studio ") for old in self.RENAMED}
 
     def preview_scheme(self, raw):
+        with self._busy(tr("Applying colours…", "scheme")):
+            return self._preview_scheme(raw)
+
+    def _preview_scheme(self, raw):
         """Show the active theme with the unresolved tokens `raw` (base.qss,
         its variables and the colours tried) without saving or building it:
         palette, stylesheet (its widget glyphs written to PREVIEW_FOLDER),
@@ -3668,8 +3770,10 @@ class QgisStudioThemesPlugin:
             write_if_changed(glyphs / template.name, svg, written)
         self._tokens = tokens
         self._set_color_scheme("Dark" if is_dark(tokens["@bg_window"]) else "Light")
+        self._step(BUILD_SHARE)
         QApplication.setPalette(make_palette(tokens))
         QApplication.instance().setStyleSheet(style)
+        self._step(STYLE_SHARE)
         colors = tuple({role: qcolor(value) for role, value in state.items()} for state in icon_colors(tokens))
         scale = studio_icons.COMPACT_SCALE if self._compact else studio_icons.SCALE
         self._icons.apply(
@@ -3687,11 +3791,16 @@ class QgisStudioThemesPlugin:
             return
         self._active = None
         self._prepared = None
-        self._sync()
+        with self._busy(tr("Applying the theme…", "scheme")):
+            self._sync()
 
     def add_user_theme(self, name, folder):
         """Register the new theme of one's own `name` (studio_scheme folder
         key `folder`), build it and switch QGIS to it. False if it failed."""
+        with self._busy(tr("Building the theme…", "scheme")):
+            return self._add_user_theme(name, folder)
+
+    def _add_user_theme(self, name, folder):
         self.THEMES[name] = folder
         self._locks.setdefault(name, threading.Lock())
         if not self._build(name):

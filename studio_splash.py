@@ -54,6 +54,38 @@ BAND_LIGHTNESS = 0.16
 BAND_CHROMA = 14
 
 
+# The image chosen in Settings (Splash screen > Choose…), copied here as
+# PNG; used for every theme unless a theme has its own `<folder>.png`.
+CUSTOM_NAME = "custom.png"
+CUSTOM_SOURCE_SETTING = "studio_themes/themeSplashSource"
+
+
+def custom_source():
+    """The file chosen as the splash (as it was named), or "" when none."""
+    if not (splash_dir() / CUSTOM_NAME).is_file():
+        return ""
+    return QgsSettings().value(CUSTOM_SOURCE_SETTING, "", type=str) or CUSTOM_NAME
+
+
+def set_custom(source):
+    """Copy the image `source` (any format Qt reads) into the splash
+    folder as PNG; an empty source removes it. Returns an error text or ""."""
+    target = splash_dir() / CUSTOM_NAME
+    settings = QgsSettings()
+    if not source:
+        target.unlink(missing_ok=True)
+        settings.remove(CUSTOM_SOURCE_SETTING)
+        return ""
+    image = QImage(str(source))
+    if image.isNull():
+        return f"Not an image QGIS can read: {source}"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not image.save(str(target), "PNG"):
+        return f"Could not write {target}"
+    settings.setValue(CUSTOM_SOURCE_SETTING, str(source))
+    return ""
+
+
 def _settings_dir():
     return Path(QgsApplication.qgisSettingsDirPath())
 
@@ -212,6 +244,8 @@ def _write_image(folder, tokens, theme_name, theme_folder):
     DRAW_VERSION or the own file's size and time)."""
     target = folder / "splash.png"
     own = folder / f"{theme_folder}.png"
+    if not own.is_file():
+        own = folder / CUSTOM_NAME
     if own.is_file():
         info = own.stat()
         stamp = f"own|{own.name}|{info.st_size}|{info.st_mtime_ns}"
