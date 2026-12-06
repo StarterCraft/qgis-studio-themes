@@ -1449,4 +1449,523 @@
         <translation type="unfinished"></translation>
     </message>
 </context>
+<context>
+    <name>scheme</name>
+    <message>
+        <source>Apply</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show these colours in QGIS now, without saving them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save to Theme</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save as New Theme…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Make a theme of your own with these colours and switch to it. The current theme keeps its colours.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close without saving; QGIS shows the theme&apos;s saved colours again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reset All</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All shades</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show every colour of the theme, not only the main ones.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Preview while editing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Apply each change to QGIS as you make it. Restyling QGIS takes a moment, so it waits until you stop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hover over a colour to see what it paints. Click it to choose another one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Color Scheme</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No Studio theme is active.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose a Studio theme in Settings &gt; Options &gt; General &gt; UI Theme, then open this window again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Back to the colours last saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Back to the theme&apos;s colour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>These colours could not be shown (see the Studio Themes log).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>My {theme}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save as New Theme</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name of the new theme (listed as &quot;Studio &lt;name&gt;&quot;):</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The theme was saved but could not be shown (see the Studio Themes log).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Discard the colours you have not saved?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The theme was changed: showing its colours.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep these colours in {theme}. Your colours are stored in the profile; the theme&apos;s own file is not changed, and Reset All then Save gives its colours back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep these colours in {theme}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Back to the colours {theme} comes with (Save to keep them).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The theme&apos;s colours could not be read: {error}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Set by you.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not save: {error}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Follows: {names}, until you set it yourself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Accent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The theme&apos;s main colour: checked check boxes and radio buttons, the default button, the focused field&apos;s edge, the current tab&apos;s mark, progress bars, sliders, the ribbon&apos;s first tab, the selection rectangle. Selected rows, hovered menu items and active tools are tinted with it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Accent under the pointer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The default button, checked boxes, slider handles and the ribbon&apos;s first tab under the pointer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Accent pressed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The default button while pressed, the ribbon&apos;s first tab while open, visited links.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Accent unavailable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Checked boxes and progress bars that cannot be used.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Partly checked</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Check boxes of groups with only some items on.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selection rectangle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The translucent fill of the rectangle drawn while selecting.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text on the accent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text and check marks on the accent: the default button, the ribbon&apos;s first tab, the tick in check boxes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Surfaces</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The main window, dialogs, toolbars, the ribbon&apos;s tab row, menu bar and status bar, tab pages. Lines, hover and pressed tints are mixed from it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Panels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Panels (Layers, Browser, Processing Toolbox…), their title bars and toolbars.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fields and lists</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Input fields, combo boxes, spin boxes, check boxes, colour buttons, the attribute table&apos;s headers and the code editors&apos; paper.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Menus and tooltips</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Menus, drop-down lists, tooltips and the message bar.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ribbon page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The ribbon&apos;s page under the tabs and its current tab.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Table headers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Column and row headers of tables and lists, alternate rows.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Splash band</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The band at the bottom of the theme&apos;s splash screen (dark themes).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Labels, values, menu items, panels&apos; text, tooltips. Icons, lines and hover tints are mixed from it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selected text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Text of selected rows, current tabs, checked tool buttons and hovered menu items; icons in selected rows.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Secondary text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The status bar, table headers, tabs not chosen, menu sections, the ribbon&apos;s captions and notes, toolbar names.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Panel titles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The title bars of panels.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unavailable text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Menu items, buttons and fields that cannot be used.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hints in fields</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The grey hint in an empty field.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lines</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Structural lines</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The lines under the menu bar and the rows of toolbars, between toolbars, around the ribbon and its groups, panel splitters.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Frames</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Frames of lists, group boxes, tab pages and the code editor; toolbar separators; the status bar&apos;s top line.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stronger frames</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edges of buttons and check boxes that cannot be used, the attribute table&apos;s headers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Field edges</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edges of input fields, combo boxes and colour buttons.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Field edges under the pointer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edges of fields under the pointer and of check boxes and radio buttons.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Popup edges</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The edge around menus, drop-down lists and tooltips.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Table grid</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The grid lines of tables.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>States</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tool under the pointer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tool buttons, menu bar items and small buttons under the pointer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Active tool</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tools that are on (Pan, Identify…) and checked buttons.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Buttons</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Push buttons and the trough of progress bars.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Buttons under the pointer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Push buttons and slider grooves under the pointer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Menu item under the pointer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hovered items of menus and drop-down lists.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selected rows in panels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selected rows of Layers, Browser and the Processing Toolbox.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selected rows</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selected rows of tables and lists.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scroll bars</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The handles of scroll bars.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Icons</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Monochrome icons (Colourful icons keep their own colours; the window colour still sets their light or dark look).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Icon badges</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Accent marks in icons: badges and the active-state dot.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Icons in selected rows</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Icons of selected rows in page lists, Browser and the Processing Toolbox.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unavailable icons</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Icons of commands that cannot be used.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Information</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The stripe of information messages in the message bar.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Success</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The stripe of success messages in the message bar.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The stripe of warnings in the message bar.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The stripe of errors in the message bar and red badges in icons (remove, delete).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter a name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The name is too long.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The name cannot contain \ / : * ? &quot; &lt; &gt; |</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A theme with this name already exists.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Color Scheme…</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
 </TS>

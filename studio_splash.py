@@ -22,6 +22,7 @@ folder>.png` (leaf.png, premium.png, ...) is used instead of drawing.
 Nothing is redrawn or rewritten when it is already in place.
 """
 
+import hashlib
 import shutil
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -215,7 +216,9 @@ def _write_image(folder, tokens, theme_name, theme_folder):
         info = own.stat()
         stamp = f"own|{own.name}|{info.st_size}|{info.st_mtime_ns}"
     else:
-        stamp = f"drawn|{theme_folder}|{Qgis.version()}|{DRAW_VERSION}"
+        # The colours too: Color Scheme… can change them under the same folder.
+        colours = hashlib.sha1(repr(sorted(tokens.items())).encode()).hexdigest()[:12]
+        stamp = f"drawn|{theme_folder}|{colours}|{Qgis.version()}|{DRAW_VERSION}"
     settings = QgsSettings()
     if target.is_file() and settings.value(SPLASH_STAMP_SETTING, "", type=str) == stamp:
         return True

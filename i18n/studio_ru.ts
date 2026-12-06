@@ -1449,4 +1449,523 @@
         <translation>{title} — обычный текст, {id} — objectName</translation>
     </message>
 </context>
+<context>
+    <name>scheme</name>
+    <message>
+        <source>Apply</source>
+        <translation>Применить</translation>
+    </message>
+    <message>
+        <source>Show these colours in QGIS now, without saving them.</source>
+        <translation>Показать эти цвета в QGIS сейчас, не сохраняя их.</translation>
+    </message>
+    <message>
+        <source>Save to Theme</source>
+        <translation>Сохранить в тему</translation>
+    </message>
+    <message>
+        <source>Save as New Theme…</source>
+        <translation>Сохранить как новую тему…</translation>
+    </message>
+    <message>
+        <source>Make a theme of your own with these colours and switch to it. The current theme keeps its colours.</source>
+        <translation>Создать свою тему с этими цветами и переключиться на неё. Текущая тема сохранит свои цвета.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Close without saving; QGIS shows the theme&apos;s saved colours again.</source>
+        <translation>Закрыть без сохранения; QGIS снова покажет сохранённые цвета темы.</translation>
+    </message>
+    <message>
+        <source>Reset All</source>
+        <translation>Сбросить всё</translation>
+    </message>
+    <message>
+        <source>All shades</source>
+        <translation>Все оттенки</translation>
+    </message>
+    <message>
+        <source>Show every colour of the theme, not only the main ones.</source>
+        <translation>Показать все цвета темы, а не только основные.</translation>
+    </message>
+    <message>
+        <source>Preview while editing</source>
+        <translation>Просматривать сразу</translation>
+    </message>
+    <message>
+        <source>Apply each change to QGIS as you make it. Restyling QGIS takes a moment, so it waits until you stop.</source>
+        <translation>Применять каждое изменение к QGIS сразу. Перерисовка QGIS занимает время, поэтому она ждёт паузы в правках.</translation>
+    </message>
+    <message>
+        <source>Hover over a colour to see what it paints. Click it to choose another one.</source>
+        <translation>Наведите указатель на цвет, чтобы узнать, что он окрашивает. Щёлкните, чтобы выбрать другой.</translation>
+    </message>
+    <message>
+        <source>Color Scheme</source>
+        <translation>Цветовая схема</translation>
+    </message>
+    <message>
+        <source>No Studio theme is active.</source>
+        <translation>Тема Studio не включена.</translation>
+    </message>
+    <message>
+        <source>Choose a Studio theme in Settings &gt; Options &gt; General &gt; UI Theme, then open this window again.</source>
+        <translation>Выберите тему Studio в меню Настройки &gt; Параметры &gt; Общие &gt; Тема интерфейса и откройте это окно снова.</translation>
+    </message>
+    <message>
+        <source>Back to the colours last saved.</source>
+        <translation>Вернуть последние сохранённые цвета.</translation>
+    </message>
+    <message>
+        <source>Back to the theme&apos;s colour</source>
+        <translation>Вернуть цвет темы</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <source>These colours could not be shown (see the Studio Themes log).</source>
+        <translation>Не удалось показать эти цвета (см. журнал Studio Themes).</translation>
+    </message>
+    <message>
+        <source>My {theme}</source>
+        <translation>Моя {theme}</translation>
+    </message>
+    <message>
+        <source>Save as New Theme</source>
+        <translation>Сохранить как новую тему</translation>
+    </message>
+    <message>
+        <source>Name of the new theme (listed as &quot;Studio &lt;name&gt;&quot;):</source>
+        <translation>Название новой темы (в списке — «Studio &lt;название&gt;»):</translation>
+    </message>
+    <message>
+        <source>The theme was saved but could not be shown (see the Studio Themes log).</source>
+        <translation>Тема сохранена, но показать её не удалось (см. журнал Studio Themes).</translation>
+    </message>
+    <message>
+        <source>Discard the colours you have not saved?</source>
+        <translation>Отбросить несохранённые цвета?</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Сбросить</translation>
+    </message>
+    <message>
+        <source>The theme was changed: showing its colours.</source>
+        <translation>Тема сменилась — показаны её цвета.</translation>
+    </message>
+    <message>
+        <source>Keep these colours in {theme}. Your colours are stored in the profile; the theme&apos;s own file is not changed, and Reset All then Save gives its colours back.</source>
+        <translation>Сохранить эти цвета в теме {theme}. Ваши цвета хранятся в профиле; собственный файл темы не меняется, а «Сбросить всё» и «Сохранить» вернут её цвета.</translation>
+    </message>
+    <message>
+        <source>Keep these colours in {theme}.</source>
+        <translation>Сохранить эти цвета в теме {theme}.</translation>
+    </message>
+    <message>
+        <source>Back to the colours {theme} comes with (Save to keep them).</source>
+        <translation>Вернуть исходные цвета темы {theme} (сохраните, чтобы оставить их).</translation>
+    </message>
+    <message>
+        <source>The theme&apos;s colours could not be read: {error}</source>
+        <translation>Не удалось прочитать цвета темы: {error}</translation>
+    </message>
+    <message>
+        <source>Set by you.</source>
+        <translation>Задан вами.</translation>
+    </message>
+    <message>
+        <source>Could not save: {error}</source>
+        <translation>Не удалось сохранить: {error}</translation>
+    </message>
+    <message>
+        <source>Follows: {names}, until you set it yourself.</source>
+        <translation>Следует за цветом «{names}», пока вы не зададите его сами.</translation>
+    </message>
+    <message>
+        <source>Accent</source>
+        <translation>Акцент</translation>
+    </message>
+    <message>
+        <source>The theme&apos;s main colour: checked check boxes and radio buttons, the default button, the focused field&apos;s edge, the current tab&apos;s mark, progress bars, sliders, the ribbon&apos;s first tab, the selection rectangle. Selected rows, hovered menu items and active tools are tinted with it.</source>
+        <translation>Основной цвет темы: отмеченные флажки и переключатели, кнопка по умолчанию, рамка поля в фокусе, метка текущей вкладки, индикаторы выполнения, ползунки, первая вкладка ленты, рамка выделения. Им подкрашены выбранные строки, пункты меню под указателем и включённые инструменты.</translation>
+    </message>
+    <message>
+        <source>Accent under the pointer</source>
+        <translation>Акцент под указателем</translation>
+    </message>
+    <message>
+        <source>The default button, checked boxes, slider handles and the ribbon&apos;s first tab under the pointer.</source>
+        <translation>Кнопка по умолчанию, отмеченные флажки, ручки ползунков и первая вкладка ленты под указателем.</translation>
+    </message>
+    <message>
+        <source>Accent pressed</source>
+        <translation>Акцент при нажатии</translation>
+    </message>
+    <message>
+        <source>The default button while pressed, the ribbon&apos;s first tab while open, visited links.</source>
+        <translation>Нажатая кнопка по умолчанию, открытая первая вкладка ленты, посещённые ссылки.</translation>
+    </message>
+    <message>
+        <source>Accent unavailable</source>
+        <translation>Недоступный акцент</translation>
+    </message>
+    <message>
+        <source>Checked boxes and progress bars that cannot be used.</source>
+        <translation>Отмеченные флажки и индикаторы выполнения, которые недоступны.</translation>
+    </message>
+    <message>
+        <source>Partly checked</source>
+        <translation>Частично отмечено</translation>
+    </message>
+    <message>
+        <source>Check boxes of groups with only some items on.</source>
+        <translation>Флажки групп, в которых включена только часть элементов.</translation>
+    </message>
+    <message>
+        <source>Selection rectangle</source>
+        <translation>Рамка выделения</translation>
+    </message>
+    <message>
+        <source>The translucent fill of the rectangle drawn while selecting.</source>
+        <translation>Полупрозрачная заливка прямоугольника, который рисуется при выделении.</translation>
+    </message>
+    <message>
+        <source>Text on the accent</source>
+        <translation>Текст на акценте</translation>
+    </message>
+    <message>
+        <source>Text and check marks on the accent: the default button, the ribbon&apos;s first tab, the tick in check boxes.</source>
+        <translation>Текст и галочки на акцентном цвете: кнопка по умолчанию, первая вкладка ленты, галочка во флажках.</translation>
+    </message>
+    <message>
+        <source>Surfaces</source>
+        <translation>Поверхности</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>Окно</translation>
+    </message>
+    <message>
+        <source>The main window, dialogs, toolbars, the ribbon&apos;s tab row, menu bar and status bar, tab pages. Lines, hover and pressed tints are mixed from it.</source>
+        <translation>Главное окно, диалоги, панели инструментов, ряд вкладок ленты, строка меню и строка состояния, страницы вкладок. Из него смешиваются линии и оттенки наведения и нажатия.</translation>
+    </message>
+    <message>
+        <source>Panels</source>
+        <translation>Панели</translation>
+    </message>
+    <message>
+        <source>Panels (Layers, Browser, Processing Toolbox…), their title bars and toolbars.</source>
+        <translation>Панели (Слои, Браузер, Панель инструментов анализа…), их заголовки и панели инструментов.</translation>
+    </message>
+    <message>
+        <source>Fields and lists</source>
+        <translation>Поля и списки</translation>
+    </message>
+    <message>
+        <source>Input fields, combo boxes, spin boxes, check boxes, colour buttons, the attribute table&apos;s headers and the code editors&apos; paper.</source>
+        <translation>Поля ввода, выпадающие списки, счётчики, флажки, кнопки выбора цвета, заголовки таблицы атрибутов и фон редакторов кода.</translation>
+    </message>
+    <message>
+        <source>Menus and tooltips</source>
+        <translation>Меню и подсказки</translation>
+    </message>
+    <message>
+        <source>Menus, drop-down lists, tooltips and the message bar.</source>
+        <translation>Меню, выпадающие списки, всплывающие подсказки и панель сообщений.</translation>
+    </message>
+    <message>
+        <source>Ribbon page</source>
+        <translation>Страница ленты</translation>
+    </message>
+    <message>
+        <source>The ribbon&apos;s page under the tabs and its current tab.</source>
+        <translation>Страница ленты под вкладками и её текущая вкладка.</translation>
+    </message>
+    <message>
+        <source>Table headers</source>
+        <translation>Заголовки таблиц</translation>
+    </message>
+    <message>
+        <source>Column and row headers of tables and lists, alternate rows.</source>
+        <translation>Заголовки столбцов и строк таблиц и списков, чередующиеся строки.</translation>
+    </message>
+    <message>
+        <source>Splash band</source>
+        <translation>Полоса заставки</translation>
+    </message>
+    <message>
+        <source>The band at the bottom of the theme&apos;s splash screen (dark themes).</source>
+        <translation>Полоса внизу заставки темы (тёмные темы).</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Текст</translation>
+    </message>
+    <message>
+        <source>Labels, values, menu items, panels&apos; text, tooltips. Icons, lines and hover tints are mixed from it.</source>
+        <translation>Подписи, значения, пункты меню, текст панелей, подсказки. Из него смешиваются значки, линии и оттенки наведения.</translation>
+    </message>
+    <message>
+        <source>Selected text</source>
+        <translation>Текст выделения</translation>
+    </message>
+    <message>
+        <source>Text of selected rows, current tabs, checked tool buttons and hovered menu items; icons in selected rows.</source>
+        <translation>Текст выбранных строк, текущих вкладок, включённых инструментов и пунктов меню под указателем; значки в выбранных строках.</translation>
+    </message>
+    <message>
+        <source>Secondary text</source>
+        <translation>Второстепенный текст</translation>
+    </message>
+    <message>
+        <source>The status bar, table headers, tabs not chosen, menu sections, the ribbon&apos;s captions and notes, toolbar names.</source>
+        <translation>Строка состояния, заголовки таблиц, невыбранные вкладки, разделы меню, подписи и примечания ленты, названия панелей инструментов.</translation>
+    </message>
+    <message>
+        <source>Panel titles</source>
+        <translation>Заголовки панелей</translation>
+    </message>
+    <message>
+        <source>The title bars of panels.</source>
+        <translation>Заголовки панелей.</translation>
+    </message>
+    <message>
+        <source>Unavailable text</source>
+        <translation>Недоступный текст</translation>
+    </message>
+    <message>
+        <source>Menu items, buttons and fields that cannot be used.</source>
+        <translation>Недоступные пункты меню, кнопки и поля.</translation>
+    </message>
+    <message>
+        <source>Hints in fields</source>
+        <translation>Подсказки в полях</translation>
+    </message>
+    <message>
+        <source>The grey hint in an empty field.</source>
+        <translation>Серая подсказка в пустом поле.</translation>
+    </message>
+    <message>
+        <source>Lines</source>
+        <translation>Линии</translation>
+    </message>
+    <message>
+        <source>Structural lines</source>
+        <translation>Основные линии</translation>
+    </message>
+    <message>
+        <source>The lines under the menu bar and the rows of toolbars, between toolbars, around the ribbon and its groups, panel splitters.</source>
+        <translation>Линии под строкой меню и рядами панелей инструментов, между панелями инструментов, вокруг ленты и её групп, разделители панелей.</translation>
+    </message>
+    <message>
+        <source>Frames</source>
+        <translation>Рамки</translation>
+    </message>
+    <message>
+        <source>Frames of lists, group boxes, tab pages and the code editor; toolbar separators; the status bar&apos;s top line.</source>
+        <translation>Рамки списков, групп, страниц вкладок и редактора кода; разделители на панелях инструментов; верхняя линия строки состояния.</translation>
+    </message>
+    <message>
+        <source>Stronger frames</source>
+        <translation>Плотные рамки</translation>
+    </message>
+    <message>
+        <source>Edges of buttons and check boxes that cannot be used, the attribute table&apos;s headers.</source>
+        <translation>Края недоступных кнопок и флажков, заголовки таблицы атрибутов.</translation>
+    </message>
+    <message>
+        <source>Field edges</source>
+        <translation>Края полей</translation>
+    </message>
+    <message>
+        <source>Edges of input fields, combo boxes and colour buttons.</source>
+        <translation>Края полей ввода, выпадающих списков и кнопок выбора цвета.</translation>
+    </message>
+    <message>
+        <source>Field edges under the pointer</source>
+        <translation>Края полей под указателем</translation>
+    </message>
+    <message>
+        <source>Edges of fields under the pointer and of check boxes and radio buttons.</source>
+        <translation>Края полей под указателем, а также флажков и переключателей.</translation>
+    </message>
+    <message>
+        <source>Popup edges</source>
+        <translation>Края всплывающих окон</translation>
+    </message>
+    <message>
+        <source>The edge around menus, drop-down lists and tooltips.</source>
+        <translation>Край вокруг меню, выпадающих списков и подсказок.</translation>
+    </message>
+    <message>
+        <source>Table grid</source>
+        <translation>Сетка таблиц</translation>
+    </message>
+    <message>
+        <source>The grid lines of tables.</source>
+        <translation>Линии сетки таблиц.</translation>
+    </message>
+    <message>
+        <source>States</source>
+        <translation>Состояния</translation>
+    </message>
+    <message>
+        <source>Tool under the pointer</source>
+        <translation>Инструмент под указателем</translation>
+    </message>
+    <message>
+        <source>Tool buttons, menu bar items and small buttons under the pointer.</source>
+        <translation>Кнопки инструментов, пункты строки меню и малые кнопки под указателем.</translation>
+    </message>
+    <message>
+        <source>Active tool</source>
+        <translation>Включённый инструмент</translation>
+    </message>
+    <message>
+        <source>Tools that are on (Pan, Identify…) and checked buttons.</source>
+        <translation>Включённые инструменты (Панорамирование, Определить…) и нажатые кнопки.</translation>
+    </message>
+    <message>
+        <source>Buttons</source>
+        <translation>Кнопки</translation>
+    </message>
+    <message>
+        <source>Push buttons and the trough of progress bars.</source>
+        <translation>Обычные кнопки и подложка индикаторов выполнения.</translation>
+    </message>
+    <message>
+        <source>Buttons under the pointer</source>
+        <translation>Кнопки под указателем</translation>
+    </message>
+    <message>
+        <source>Push buttons and slider grooves under the pointer.</source>
+        <translation>Кнопки и желоба ползунков под указателем.</translation>
+    </message>
+    <message>
+        <source>Menu item under the pointer</source>
+        <translation>Пункт меню под указателем</translation>
+    </message>
+    <message>
+        <source>Hovered items of menus and drop-down lists.</source>
+        <translation>Пункты меню и выпадающих списков под указателем.</translation>
+    </message>
+    <message>
+        <source>Selected rows in panels</source>
+        <translation>Выбранные строки на панелях</translation>
+    </message>
+    <message>
+        <source>Selected rows of Layers, Browser and the Processing Toolbox.</source>
+        <translation>Выбранные строки панелей Слои, Браузер и Панели инструментов анализа.</translation>
+    </message>
+    <message>
+        <source>Selected rows</source>
+        <translation>Выбранные строки</translation>
+    </message>
+    <message>
+        <source>Selected rows of tables and lists.</source>
+        <translation>Выбранные строки таблиц и списков.</translation>
+    </message>
+    <message>
+        <source>Scroll bars</source>
+        <translation>Полосы прокрутки</translation>
+    </message>
+    <message>
+        <source>The handles of scroll bars.</source>
+        <translation>Ползунки полос прокрутки.</translation>
+    </message>
+    <message>
+        <source>Icons</source>
+        <translation>Значки</translation>
+    </message>
+    <message>
+        <source>Monochrome icons (Colourful icons keep their own colours; the window colour still sets their light or dark look).</source>
+        <translation>Монохромные значки (цветные значки сохраняют свои цвета; от цвета окна зависит лишь их светлый или тёмный вариант).</translation>
+    </message>
+    <message>
+        <source>Icon badges</source>
+        <translation>Метки значков</translation>
+    </message>
+    <message>
+        <source>Accent marks in icons: badges and the active-state dot.</source>
+        <translation>Акцентные метки на значках: значки-бейджи и точка включённого состояния.</translation>
+    </message>
+    <message>
+        <source>Icons in selected rows</source>
+        <translation>Значки в выбранных строках</translation>
+    </message>
+    <message>
+        <source>Icons of selected rows in page lists, Browser and the Processing Toolbox.</source>
+        <translation>Значки выбранных строк в списках страниц, Браузере и Панели инструментов анализа.</translation>
+    </message>
+    <message>
+        <source>Unavailable icons</source>
+        <translation>Недоступные значки</translation>
+    </message>
+    <message>
+        <source>Icons of commands that cannot be used.</source>
+        <translation>Значки недоступных команд.</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Сообщения</translation>
+    </message>
+    <message>
+        <source>Information</source>
+        <translation>Сведения</translation>
+    </message>
+    <message>
+        <source>The stripe of information messages in the message bar.</source>
+        <translation>Полоса информационных сообщений на панели сообщений.</translation>
+    </message>
+    <message>
+        <source>Success</source>
+        <translation>Успех</translation>
+    </message>
+    <message>
+        <source>The stripe of success messages in the message bar.</source>
+        <translation>Полоса сообщений об успехе на панели сообщений.</translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>Предупреждение</translation>
+    </message>
+    <message>
+        <source>The stripe of warnings in the message bar.</source>
+        <translation>Полоса предупреждений на панели сообщений.</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Ошибка</translation>
+    </message>
+    <message>
+        <source>The stripe of errors in the message bar and red badges in icons (remove, delete).</source>
+        <translation>Полоса ошибок на панели сообщений и красные метки на значках (убрать, удалить).</translation>
+    </message>
+    <message>
+        <source>Enter a name.</source>
+        <translation>Введите название.</translation>
+    </message>
+    <message>
+        <source>The name is too long.</source>
+        <translation>Слишком длинное название.</translation>
+    </message>
+    <message>
+        <source>The name cannot contain \ / : * ? &quot; &lt; &gt; |</source>
+        <translation>Название не может содержать \ / : * ? &quot; &lt; &gt; |</translation>
+    </message>
+    <message>
+        <source>A theme with this name already exists.</source>
+        <translation>Тема с таким названием уже есть.</translation>
+    </message>
+    <message>
+        <source>Color Scheme…</source>
+        <translation>Цветовая схема…</translation>
+    </message>
+</context>
 </TS>

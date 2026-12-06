@@ -18,6 +18,7 @@ icon=icon.png
 changelog=
 
      ** v1.7 (29.11.2026):
+          - Plugins > QGIS Studio Themes > Color Scheme… (also in Settings): change the active theme's colours, each with a tooltip on what it paints; try them on QGIS with Apply (or while editing), then keep them in the theme or save them as a new theme of your own. Shades follow the colours they come from.
           - Colourful Pro: every outline 1 px (outer outlines a darker shade of the icon's colour, inner lines, line icons, letters and the few thicker details: magnifier handles, the lock's shackle, the hidden-eye slash), for sharper icons on large screens; the inner shadow a touch lighter.
           - Colourful Pro: curved icons sharper (firmer outer edges), white and pale shapes with a clearer outline; styling icons (Style Manager, Symbology, Layer Styling, colours) are a brush instead of a palette; the Browser's properties button a details list.
           - Colourful Pro: lines inside a shape stop at its edge (none sticks out).

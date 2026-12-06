@@ -41,11 +41,13 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from . import studio_icons, studio_pro, studio_splash, studio_toolbars, studio_welcome
+from . import studio_icons, studio_pro, studio_scheme, studio_splash, studio_toolbars, studio_welcome
 from .studio_events import EventHub, menu_of
+from .studio_i18n import tr
 from .studio_layers import LayersPanel
 from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, StudioRibbon, sticky_faces
 from .studio_ribbon_editor import RibbonEditorDialog
+from .studio_scheme_editor import ColorSchemeWindow
 from .studio_toolbars import NAME_STYLES, POSITIONS, TITLE_SIZE, TITLE_SIZES, WEIGHTS, ToolbarLabels, name_rules
 from .studio_tokens import code_editor_ini, format_color, is_dark, parse_color, parse_tokens, render, resolve_tokens
 
@@ -57,6 +59,9 @@ WIDGET_GLYPHS = THEMES_DIR / "icons"
 FONTS_DIR = PLUGIN_DIR / "fonts"
 METADATA = PLUGIN_DIR / "metadata.txt"
 STAMP = ".studio-build"
+# Color Scheme… > Apply: the widget glyphs of the colours tried, beside the
+# built themes (no style.qss in it, so QGIS lists no theme for it).
+PREVIEW_FOLDER = ".studio-preview"
 # Bump when the layout of a built theme changes, so old builds are redone.
 BUILD_FORMAT = "33"
 FULL_STYLE = "style.full.qss"
@@ -602,10 +607,10 @@ def build_stamp(sources):
 
 
 def load_tokens(folder):
-    return resolve_tokens(parse_tokens(
-        SHARED_TOKENS.read_text(encoding="utf-8"),
-        (THEMES_DIR / folder / "variables.qss").read_text(encoding="utf-8"),
-    ))
+    """A theme's resolved tokens: base.qss, its variables.qss and the
+    colours set for it with Color Scheme… (studio_scheme.variables_files;
+    themes of one's own live in the profile)."""
+    return resolve_tokens(studio_scheme.theme_raw(folder))
 
 
 def prerender_masks(folders, sizes, scale, stop, outline=studio_icons.DEFAULT_OUTLINE):
@@ -644,7 +649,7 @@ def build_theme(folder, target, shared_stamp, active, extra_tokens=None,
     startup costs only a few stat() calls; a rebuild rewrites only the
     files whose content changed. Thread-safe (no GUI calls). Returns True
     when it (re)built the theme. `shared_stamp` must name the icon style."""
-    stamp = build_stamp([THEMES_DIR / folder / "variables.qss"]) + shared_stamp
+    stamp = build_stamp(studio_scheme.variables_files(folder)) + shared_stamp
     stamp_file = target / STAMP
     if stamp_file.exists() and stamp_file.read_text(encoding="utf-8") == stamp:
         return False
@@ -2713,6 +2718,14 @@ class SettingsDialog(QDialog):
         form.addRow("Interface", self._interface)
         form.addRow("Icons", self._icon_style)
         form.addRow("Panel icons", self._panel_icons)
+        self._edit_colors = QPushButton("Color Scheme…")
+        self._edit_colors.setObjectName("studioSettingsColorScheme")
+        self._edit_colors.setToolTip(
+            "Change the active Studio theme's colours, try them on QGIS and keep them in the theme "
+            "or as a new theme."
+        )
+        self._edit_colors.clicked.connect(plugin.show_color_scheme)
+        form.addRow("Colours", self._edit_colors)
         form.addRow("Ribbon size", self._ribbon_size)
         form.addRow("Ribbon density", self._density)
         self._edit_ribbon = QPushButton("Edit Ribbon…")
@@ -2891,6 +2904,9 @@ class QgisStudioThemesPlugin:
 
     def __init__(self, iface):
         self.iface = iface
+        # The plugin's themes and those of one's own (Color Scheme… > Save
+        # as New Theme, studio_scheme), by display name.
+        self.THEMES = {**self.THEMES, **self._user_themes()}  # pylint: disable=invalid-name
         self._connected = False
         self._welcome = studio_welcome.WelcomeScreenBlocker()
         self._active = None
@@ -2942,6 +2958,9 @@ class QgisStudioThemesPlugin:
         # Plugins > QGIS Studio Themes > Ribbon Editor… (studio_ribbon_editor).
         self._ribbon_editor_action = None
         self._ribbon_editor = None
+        # Plugins > QGIS Studio Themes > Color Scheme… (studio_scheme_editor).
+        self._scheme_action = None
+        self._scheme_window = None
         self._compact = False
         self._extra_tokens = {}
         # Themes (re)built by this plugin load, i.e. new or updated.
@@ -2959,7 +2978,7 @@ class QgisStudioThemesPlugin:
         if isinstance(palette, QPalette) and isinstance(font, QFont):
             return QPalette(palette), QFont(font)
         palette, font = QPalette(QApplication.palette()), QFont(QApplication.font())
-        studio = {f"Studio {name}" for name in cls.THEMES} | set(cls.RENAMED)
+        studio = {f"Studio {name}" for name in {**cls.THEMES, **cls._user_themes()}} | set(cls.RENAMED)
         if QgsApplication.themeName() in studio:
             # Already themed (by a release that did not keep them): the
             # style's own palette, and the system font unless the user
@@ -2970,6 +2989,15 @@ class QgisStudioThemesPlugin:
         app.setProperty(ORIGINAL_PALETTE, palette)
         app.setProperty(ORIGINAL_FONT, font)
         return QPalette(palette), QFont(font)
+
+    @classmethod
+    def _user_themes(cls):
+        """Themes of one's own whose names do not clash with the plugin's."""
+        try:
+            found = studio_scheme.user_themes()
+        except OSError:
+            return {}
+        return {name: folder for name, folder in found.items() if name not in cls.THEMES}
 
     @staticmethod
     def theme_target(name):
@@ -3037,6 +3065,13 @@ class QgisStudioThemesPlugin:
         self._ribbon_editor_action.setObjectName("studioThemesRibbonEditor")
         self._ribbon_editor_action.triggered.connect(self.show_ribbon_editor)
         self.iface.addPluginToMenu(MENU_NAME, self._ribbon_editor_action)
+        self._scheme_action = QAction(
+            QgsApplication.getThemeIcon("mActionStyleManager.svg"), tr("Color Scheme…", "scheme"),
+            self.iface.mainWindow(),
+        )
+        self._scheme_action.setObjectName("studioThemesColorScheme")
+        self._scheme_action.triggered.connect(self.show_color_scheme)
+        self.iface.addPluginToMenu(MENU_NAME, self._scheme_action)
         self._hook_sizes()
         self._compact = self._compact_sizes()
         # The main menu is one point larger than the UI font, so it reads as
@@ -3204,6 +3239,16 @@ class QgisStudioThemesPlugin:
             self.iface.removePluginMenu(MENU_NAME, self._ribbon_editor_action)
             self._ribbon_editor_action.deleteLater()
             self._ribbon_editor_action = None
+        if self._scheme_action is not None:
+            self.iface.removePluginMenu(MENU_NAME, self._scheme_action)
+            self._scheme_action.deleteLater()
+            self._scheme_action = None
+        if self._scheme_window is not None:
+            if not sip.isdeleted(self._scheme_window):
+                self._scheme_window.disconnect_signals()
+                self._scheme_window.hide()
+                self._scheme_window.deleteLater()
+            self._scheme_window = None
         if self._ribbon_editor is not None:
             if not sip.isdeleted(self._ribbon_editor):
                 self._ribbon_editor.hide()
@@ -3563,6 +3608,102 @@ class QgisStudioThemesPlugin:
         editor.show()
         editor.raise_()
         editor.activateWindow()
+
+    # ---- Color Scheme… (studio_scheme_editor) -----------------------------
+
+    def show_color_scheme(self):
+        """The Color Scheme window, on the active theme's saved colours
+        when it opens."""
+        window = self._scheme_window
+        if window is None or sip.isdeleted(window):
+            window = self._scheme_window = ColorSchemeWindow(self, self.iface.mainWindow())
+        elif not window.isVisible():
+            window.load()
+        else:
+            window.follow_active()
+        window.show()
+        window.raise_()
+        window.activateWindow()
+
+    def active_theme(self):
+        """(registered name, display name, folder) of the Studio theme shown,
+        None if none is."""
+        if self._active is None:
+            return None
+        name, folder = self._studio_themes()[self._active]
+        return self._active, name, folder
+
+    def theme_names(self):
+        """Display names in use (without "Studio ")."""
+        return set(self.THEMES) | {old.removeprefix("Studio ") for old in self.RENAMED}
+
+    def preview_scheme(self, raw):
+        """Show the active theme with the unresolved tokens `raw` (base.qss,
+        its variables and the colours tried) without saving or building it:
+        palette, stylesheet (its widget glyphs written to PREVIEW_FOLDER),
+        icons, toolbar names and the message bar. What QGIS reads from the
+        theme folder later (icons of dialogs opened meanwhile, code editor
+        colours, the splash) shows the saved colours until they are saved.
+        False if the colours do not resolve."""
+        if self._active is None:
+            return False
+        theme = self._active
+        name = self._studio_themes()[theme][0]
+        try:
+            tokens = resolve_tokens(raw)
+            qcolor(tokens["@bg_window"])
+        except (KeyError, ValueError) as error:
+            QgsMessageLog.logMessage(f"Color Scheme: {error}", LOG_TAG, Qgis.MessageLevel.Warning)
+            return False
+        target = Path(QgsApplication.userThemesFolder()) / PREVIEW_FOLDER
+        full = dict(tokens)
+        full["@theme_path"] = target.as_posix()
+        full.update(self._extra_tokens)
+        style, _unknown = render(SHARED_STYLE.read_text(encoding="utf-8"), full)
+        glyphs = target / "icons" / "studio"
+        glyphs.mkdir(parents=True, exist_ok=True)
+        written = set()
+        for template in WIDGET_GLYPHS.glob("*.svg"):
+            svg, _missing = render(template.read_text(encoding="utf-8"), full)
+            write_if_changed(glyphs / template.name, svg, written)
+        self._tokens = tokens
+        self._set_color_scheme("Dark" if is_dark(tokens["@bg_window"]) else "Light")
+        QApplication.setPalette(make_palette(tokens))
+        QApplication.instance().setStyleSheet(style)
+        colors = tuple({role: qcolor(value) for role, value in state.items()} for state in icon_colors(tokens))
+        scale = studio_icons.COMPACT_SCALE if self._compact else studio_icons.SCALE
+        self._icons.apply(
+            theme, self.theme_target(name) / "icons", self.iface.mainWindow(), colors, scale, compact=self._compact
+        )
+        self._style_message_bar()
+        QTimer.singleShot(0, self._recolor_status_message)
+        self._apply_labels()
+        return True
+
+    def refresh_theme(self):
+        """Show the active theme as saved again: rebuilt if its colours
+        changed (Color Scheme… > Save), else only applied (after Apply)."""
+        if self._active is None:
+            return
+        self._active = None
+        self._prepared = None
+        self._sync()
+
+    def add_user_theme(self, name, folder):
+        """Register the new theme of one's own `name` (studio_scheme folder
+        key `folder`), build it and switch QGIS to it. False if it failed."""
+        self.THEMES[name] = folder
+        self._locks.setdefault(name, threading.Lock())
+        if not self._build(name):
+            del self.THEMES[name]
+            return False
+        theme = f"Studio {name}"
+        QgsApplication.applicationThemeRegistry().addTheme(theme, self.theme_target(name).as_posix())
+        QgsSettings().setValue("UI/UITheme", theme)
+        QgsApplication.setUITheme(theme)
+        # In case QGIS does not report the switch (themeChanged).
+        self._sync()
+        return self._active == theme
 
     def set_sticky_ribbon_faces(self, on):
         """Tools chosen from ribbon drop-downs stay on their buttons (`on`)."""
