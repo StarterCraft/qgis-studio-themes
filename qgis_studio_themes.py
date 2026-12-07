@@ -661,7 +661,10 @@ def build_theme(folder, target, shared_stamp, active, extra_tokens=None,
     given, is called in the calling thread with the share done, 0..1).
     Returns True
     when it (re)built the theme. `shared_stamp` must name the icon style."""
-    stamp = build_stamp(studio_scheme.variables_files(folder)) + shared_stamp
+    # The folder itself is in the stamp: the stylesheet holds absolute
+    # url() paths, so a theme copied with its profile (a new profile made
+    # from another) must be rebuilt, or its glyphs point at the old one.
+    stamp = build_stamp(studio_scheme.variables_files(folder)) + shared_stamp + "|" + target.as_posix()
     stamp_file = target / STAMP
     if stamp_file.exists() and stamp_file.read_text(encoding="utf-8") == stamp:
         return False
@@ -2986,8 +2989,7 @@ class QgisStudioThemesPlugin:
         self._fonts_loaded = False
         self._shared_stamp = None
         self._stamp_base = None
-        # One lock per theme serialises its build (background builder vs.
-        # a runtime switch) and its style.qss.
+        # One lock per theme serialises its build and its style.qss.
         self._locks = {name: threading.Lock() for name in self.THEMES}
         self._stop = threading.Event()
         self._threads = []
@@ -3177,10 +3179,9 @@ class QgisStudioThemesPlugin:
         )
         self._shared_stamp = self._icons_stamp(self.icon_style())
         # Only the configured theme is built now; the others only need a
-        # placeholder style.qss to be registered and are built in the
-        # background (or on demand, if selected first).
+        # placeholder style.qss to be registered and are built when first
+        # selected (_sync), so the profile holds no theme nobody uses.
         registered = []
-        pending = []
         for name in self.THEMES:
             if f"Studio {name}" == configured:
                 if self._build(name, active=True):
@@ -3191,7 +3192,6 @@ class QgisStudioThemesPlugin:
                 style.parent.mkdir(parents=True, exist_ok=True)
                 style.write_bytes(STUB_STYLE)
             registered.append(name)
-            pending.append(name)
         # Before registering: QGIS loads the configured theme's style.qss
         # as soon as that theme is registered.
         self._select_style(configured)
@@ -3217,7 +3217,6 @@ class QgisStudioThemesPlugin:
                 "Studio Themes", "Updated. Restart QGIS once so every icon shows the new version.",
                 Qgis.MessageLevel.Info, 30,
             )
-        QTimer.singleShot(2000, lambda: self._start(self._build_pending, pending))
 
     def _build(self, name, active=False):
         """Build one theme (no-op when up to date); False if it failed."""
@@ -3240,15 +3239,9 @@ class QgisStudioThemesPlugin:
                 return False
         return True
 
-    def _build_pending(self, names):
-        for name in names:
-            if self._stop.is_set():
-                return
-            self._build(name)
-
     def _start(self, target, *args):
-        """Queue `target` for the single background worker: theme builds
-        and PNG pre-rendering run one after another, never in parallel, so
+        """Queue `target` for the single background worker: jobs such as
+        PNG pre-rendering run one after another, never in parallel, so
         they compete less with the GUI thread for Python's lock."""
         if self._stop.is_set():
             return
@@ -3360,8 +3353,8 @@ class QgisStudioThemesPlugin:
         for name in self.THEMES:
             is_active = f"Studio {name}" == active
             lock = self._locks[name]
-            # A theme being built in the background gets the placeholder
-            # from its build; the active one must not be skipped.
+            # A theme being built elsewhere gets the placeholder from its
+            # build; the active one must not be skipped.
             if not lock.acquire(blocking=is_active):
                 continue
             try:

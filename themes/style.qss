@@ -51,8 +51,8 @@ QDockWidget {
     /* Qt draws the title buttons' icons at 10 px whatever the stylesheet
      * says; these glyphs are drawn for that size and fill it (the 16 px
      * tab close glyph shrank to two faint dots). */
-    titlebar-close-icon: url(@theme_path/icons/studio/dock-close.svg);
-    titlebar-normal-icon: url(@theme_path/icons/studio/dock-float.svg);
+    titlebar-close-icon: url("@theme_path/icons/studio/dock-close.svg");
+    titlebar-normal-icon: url("@theme_path/icons/studio/dock-float.svg");
 }
 /* Panel titles: one point larger (compact sizes: same size), semibold
  * in a softer text colour, so panels are easy to find without shouting.
@@ -231,7 +231,7 @@ QLabel#studioRibbonNote {
  * are shown at here, with straight edges on whole pixels: keep a glyph's
  * width/height in sync with its file when changing either. */
 QMenu::right-arrow {
-    image: url(@theme_path/icons/studio/chevron-right.svg);
+    image: url("@theme_path/icons/studio/chevron-right.svg");
     width: 12px;
     height: 12px;
     margin-right: 3px;
@@ -245,10 +245,10 @@ QMenu::indicator {
 /* Checked menu items: the mark alone, in the accent colour, not a filled
  * box: a column of filled boxes (View > Panels) read as heavy. */
 QMenu::indicator:non-exclusive:checked {
-    image: url(@theme_path/icons/studio/menu-check.svg);
+    image: url("@theme_path/icons/studio/menu-check.svg");
 }
 QMenu::indicator:exclusive:checked {
-    image: url(@theme_path/icons/studio/menu-dot.svg);
+    image: url("@theme_path/icons/studio/menu-dot.svg");
 }
 
 QToolBar {
@@ -343,7 +343,7 @@ QgsExpressionTreeView::branch:closed:has-children:has-siblings,
 QTreeView#mOptionsTreeView::branch:has-children:!has-siblings:closed,
 QTreeView#mOptionsTreeView::branch:closed:has-children:has-siblings {
     border-image: none;
-    image: url(@theme_path/icons/studio/branch-closed.svg);
+    image: url("@theme_path/icons/studio/branch-closed.svg");
 }
 QgsBrowserTreeView::branch:open:has-children:!has-siblings,
 QgsBrowserTreeView::branch:open:has-children:has-siblings,
@@ -360,7 +360,7 @@ QgsExpressionTreeView::branch:open:has-children:has-siblings,
 QTreeView#mOptionsTreeView::branch:open:has-children:!has-siblings,
 QTreeView#mOptionsTreeView::branch:open:has-children:has-siblings {
     border-image: none;
-    image: url(@theme_path/icons/studio/branch-open.svg);
+    image: url("@theme_path/icons/studio/branch-open.svg");
 }
 /* Expression builder: QGIS paints its group rows (Aggregates, Arrays...)
  * with a fixed grey block; the rows read as headers by their arrows. */
@@ -384,12 +384,12 @@ QAbstractItemView::indicator:hover {
 QAbstractItemView::indicator:checked {
     background-color: @accent;
     border-color: @accent;
-    image: url(@theme_path/icons/studio/checkbox-check.svg);
+    image: url("@theme_path/icons/studio/checkbox-check.svg");
 }
 QAbstractItemView::indicator:indeterminate {
     background-color: @accent_indeterminate;
     border-color: @accent_indeterminate;
-    image: url(@theme_path/icons/studio/checkbox-indeterminate.svg);
+    image: url("@theme_path/icons/studio/checkbox-indeterminate.svg");
 }
 QAbstractItemView::indicator:disabled {
     background-color: @bg_window;
@@ -402,13 +402,13 @@ QTreeWidget#studioSourceTree::indicator:checked,
 QgsLayerTreeView::indicator:checked {
     background-color: @bg_base;
     border-color: @field_border_hover;
-    image: url(@theme_path/icons/studio/checkbox-check-ink.svg);
+    image: url("@theme_path/icons/studio/checkbox-check-ink.svg");
 }
 QTreeWidget#studioSourceTree::indicator:indeterminate,
 QgsLayerTreeView::indicator:indeterminate {
     background-color: @bg_base;
     border-color: @field_border_hover;
-    image: url(@theme_path/icons/studio/checkbox-indeterminate-ink.svg);
+    image: url("@theme_path/icons/studio/checkbox-indeterminate-ink.svg");
 }
 QTreeWidget#studioSourceTree::indicator:hover,
 QgsLayerTreeView::indicator:hover {
@@ -467,7 +467,7 @@ QLabel#studioToolbarRowLine {
 QToolBar::extension-button,
 QToolButton#qt_toolbar_ext_button {
     qproperty-icon: url();
-    image: url(@theme_path/icons/studio/toolbar-more.svg);
+    image: url("@theme_path/icons/studio/toolbar-more.svg");
     background: transparent;
     border: none;
     border-radius: @radius_sm;
@@ -667,7 +667,7 @@ QToolButton[studioRibbon="icon"][studioDensity="compact"] {
 }
 QToolButton#studioRibbonCollapse {
     qproperty-icon: url();
-    image: url(@theme_path/icons/studio/chevron-up.svg);
+    image: url("@theme_path/icons/studio/chevron-up.svg");
     padding: 4px;
 }
 QToolButton#studioRibbonCollapse:checked {
@@ -677,13 +677,13 @@ QToolButton#studioRibbonCollapse:hover {
     background-color: @tool_hover;
 }
 QToolButton#studioRibbonCollapse[collapsed="true"] {
-    image: url(@theme_path/icons/studio/chevron-down.svg);
+    image: url("@theme_path/icons/studio/chevron-down.svg");
 }
 QToolButton#studioRibbonCollapse[density="compact"] {
     padding: 1px;
 }
 QToolBar[studioLabel="handle"] > QToolButton#qt_toolbar_ext_button {
-    image: url(@theme_path/icons/studio/toolbar-more-down.svg);
+    image: url("@theme_path/icons/studio/toolbar-more-down.svg");
 }
 
 /* =========================================================================
@@ -731,7 +731,7 @@ QToolButton::menu-button:hover {
  * button's hover and checked fill (not hanging below the icon). */
 QToolButton::menu-indicator,
 QToolButton::menu-arrow {
-    image: url(@theme_path/icons/studio/chevron-down-small.svg);
+    image: url("@theme_path/icons/studio/chevron-down-small.svg");
     width: 10px;
     height: 10px;
     subcontrol-origin: padding;
@@ -739,7 +739,7 @@ QToolButton::menu-arrow {
 }
 QToolButton::menu-indicator:disabled,
 QToolButton::menu-arrow:disabled {
-    image: url(@theme_path/icons/studio/chevron-down-small-disabled.svg);
+    image: url("@theme_path/icons/studio/chevron-down-small-disabled.svg");
 }
 
 /* Push buttons, fields and combo boxes share one height (the padding is
@@ -798,7 +798,7 @@ QPushButton:disabled {
 }
 /* Inside the button, in its right padding (not on its border). */
 QPushButton::menu-indicator {
-    image: url(@theme_path/icons/studio/chevron-down-small.svg);
+    image: url("@theme_path/icons/studio/chevron-down-small.svg");
     width: 10px;
     height: 10px;
     subcontrol-position: right center;
@@ -916,22 +916,22 @@ QAbstractSpinBox::down-button:pressed {
 }
 /* Outline chevrons, like the combo boxes' and menus' arrows. */
 QAbstractSpinBox::up-arrow {
-    image: url(@theme_path/icons/studio/arrow-up.svg);
+    image: url("@theme_path/icons/studio/arrow-up.svg");
     width: 8px;
     height: 8px;
 }
 QAbstractSpinBox::down-arrow {
-    image: url(@theme_path/icons/studio/arrow-down.svg);
+    image: url("@theme_path/icons/studio/arrow-down.svg");
     width: 8px;
     height: 8px;
 }
 QAbstractSpinBox::up-arrow:disabled,
 QAbstractSpinBox::up-arrow:off {
-    image: url(@theme_path/icons/studio/arrow-up-disabled.svg);
+    image: url("@theme_path/icons/studio/arrow-up-disabled.svg");
 }
 QAbstractSpinBox::down-arrow:disabled,
 QAbstractSpinBox::down-arrow:off {
-    image: url(@theme_path/icons/studio/arrow-down-disabled.svg);
+    image: url("@theme_path/icons/studio/arrow-down-disabled.svg");
 }
 
 /* combobox-popup: 0 opens the list below the field (not shifted so the
@@ -951,12 +951,12 @@ QComboBox::drop-down {
     subcontrol-position: center right;
 }
 QComboBox::down-arrow {
-    image: url(@theme_path/icons/studio/chevron-down.svg);
+    image: url("@theme_path/icons/studio/chevron-down.svg");
     width: 12px;
     height: 12px;
 }
 QComboBox::down-arrow:disabled {
-    image: url(@theme_path/icons/studio/chevron-down-disabled.svg);
+    image: url("@theme_path/icons/studio/chevron-down-disabled.svg");
 }
 /* The popup's frame and its list (also when the list is not the frame's
  * direct child): the menu colour and a border, so it never reads as part of
@@ -1107,12 +1107,12 @@ QgsAttributeTableView QAbstractSpinBox:focus {
     padding-right: 10px;
 }
 QHeaderView::up-arrow {
-    image: url(@theme_path/icons/studio/arrow-up.svg);
+    image: url("@theme_path/icons/studio/arrow-up.svg");
     width: 8px;
     height: 8px;
 }
 QHeaderView::down-arrow {
-    image: url(@theme_path/icons/studio/arrow-down.svg);
+    image: url("@theme_path/icons/studio/arrow-down.svg");
     width: 8px;
     height: 8px;
 }
@@ -1179,7 +1179,7 @@ QTabWidget#mOptionsTab > QTabBar::tab:top {
     margin: 0;
 }
 QTabWidget#mOptionsTab > QTabBar::tab:top:!last {
-    background-image: url(@theme_path/icons/studio/tab-separator.svg);
+    background-image: url("@theme_path/icons/studio/tab-separator.svg");
     background-position: right center;
     background-repeat: no-repeat;
 }
@@ -1223,7 +1223,7 @@ QMainWindow > QTabBar::tab:top:selected {
     border-bottom-color: @accent;
 }
 QTabBar::close-button {
-    image: url(@theme_path/icons/studio/close.svg);
+    image: url("@theme_path/icons/studio/close.svg");
     subcontrol-position: right;
     border-radius: @radius_sm;
 }
@@ -1329,12 +1329,12 @@ QCheckBox::indicator:checked,
 QGroupBox::indicator:checked {
     background-color: @accent;
     border-color: @accent;
-    image: url(@theme_path/icons/studio/checkbox-check.svg);
+    image: url("@theme_path/icons/studio/checkbox-check.svg");
 }
 QRadioButton::indicator:checked {
     background-color: @accent;
     border-color: @accent;
-    image: url(@theme_path/icons/studio/radio-dot.svg);
+    image: url("@theme_path/icons/studio/radio-dot.svg");
 }
 QCheckBox::indicator:checked:hover,
 QRadioButton::indicator:checked:hover,
@@ -1346,7 +1346,7 @@ QCheckBox::indicator:indeterminate,
 QGroupBox::indicator:indeterminate {
     background-color: @accent_indeterminate;
     border-color: @accent_indeterminate;
-    image: url(@theme_path/icons/studio/checkbox-indeterminate.svg);
+    image: url("@theme_path/icons/studio/checkbox-indeterminate.svg");
 }
 QCheckBox::indicator:disabled,
 QRadioButton::indicator:disabled,
