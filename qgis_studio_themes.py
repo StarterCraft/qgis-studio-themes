@@ -2946,6 +2946,7 @@ class QgisStudioThemesPlugin:
         "Slate Light": "slate",
         "Coral Light": "coral",
         "Plum Dark": "plum",
+        "Plum Light": "plum_light",
         "Leaf Light": "leaf",
         "Lime Dark": "lime",
         "Magenta Light": "magenta",

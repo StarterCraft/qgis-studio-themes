@@ -1,0 +1,50 @@
+/* =========================================================================
+ * QGIS Studio Plum Light - Color Variables
+ * Palette: Purple row #8E4787 #B77CA9 #D19AB7 #EDD6E2
+ * Format: QGIS variables.qss, `@name: value;` per line.
+ * ========================================================================= */
+
+@accent:                  #8E4787;
+@accent_hover:            #A0549A;
+@accent_pressed:          #763A70;
+@icon_accent:             #803F7A;
+@accent_checked_border:   #803F7A;
+@accent_disabled:         #E6CCDD;
+@accent_indeterminate:    #B77CA9;
+@accent_translucent:      rgba(142, 71, 135, 0.16);
+@bg_window:               #F8F0F5;
+@bg_base:                 #FDFAFC;
+@bg_alt:                  #FAF4F8;
+@bg_dock:                 #F5ECF2;
+@bg_statusbar:            #E8D3E1;
+@bg_menu:                 #FCF8FB;
+@bg_disabled:             #F1E8EE;
+@bg_btn_status_hover:     #EEDCE7;
+@bg_pressed:              #D19AB7;
+@bg_hover:                #F0E0EA;
+@bg_hover_raised:         #EBD6E3;
+@bg_indicator:            #FFFFFF;
+@bg_btn_hover:            #E9D1E0;
+@bg_selected:             #EDD6E2;
+@bg_selected_active:      #E2BFD2;
+@bg_selected_inactive:    #EAE2E7;
+@bg_plugin_inactive:      #EACFDF;
+@bg_plugin_sel_hover:     #C894B8;
+@border:                  #DDC2D5;
+@border_subtle:           #EEDDE8;
+@border_darker:           #CFAAC4;
+@border_dim:              #E5CFDE;
+@border_btn:              #D9BAD0;
+@border_hover:            #8E4787;
+@border_indicator:        #B77CA9;
+@border_list_item:        #F0E2EB;
+@separator_bg:            #E3CBDB;
+@text:                    #282629;
+@text_bright:             #151316;
+@text_dim:                #5C575D;
+@text_disabled:           #827C83;
+@text_light:              #3E3A3F;
+@text_header:             #4A2846;
+@text_placeholder:        #898389;
+@text_dark:               #FFFFFF;
+@scrollbar_handle_hover:  #B77CA9;
