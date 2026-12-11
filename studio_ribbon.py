@@ -621,6 +621,12 @@ LABELS_BY_NAME = {
 # Widgets QGIS puts on toolbars that the ribbon leaves out: the snapping
 # widget's own container (its buttons and fields are on the ribbon).
 SKIPPED_WIDGETS = ("QgsSnappingWidget",)
+# Actions QGIS hides and shows itself as a setting changes, disabling them
+# while hidden: the snapping toolbar's type, tolerance and units (hidden in
+# Advanced Configuration mode) and its Edit Advanced Configuration (shown
+# only there). The ribbon keeps them in place, greyed while hidden, so
+# switching the mode does not rebuild the page and move its buttons.
+STEADY = frozenset(("mTypeAction", "mToleranceAction", "mUnitAction", "mEditAdvancedConfigAction"))
 
 
 def label_for(key, own, override=True):
@@ -1165,6 +1171,8 @@ class StudioRibbon(QObject):
         self._label_of = {}
         # Widgets borrowed from toolbars: [(widget, toolbar, action)].
         self._borrowed = []
+        # The ribbon's widgets for STEADY actions, by C++ object.
+        self._steady = {}
         # Action visibility as last seen, by C++ object (ActionChanged is
         # frequent; only a visibility change changes a page). Python ids
         # are no keys: QGIS's objects get a new wrapper on each access.
@@ -1540,6 +1548,12 @@ class StudioRibbon(QObject):
             action = event.action()
             visible = action.isVisible()
             key = sip.unwrapinstance(action)
+            if _key(action) in STEADY:
+                # After Qt's own handling of the change, which enables a
+                # borrowed widget again.
+                self._visible[key] = visible
+                QTimer.singleShot(0, lambda action=action: None if sip.isdeleted(action) else self._sync_steady(action))
+                return
             if self._visible.get(key) is visible:
                 return
             self._visible[key] = visible
@@ -1683,7 +1697,7 @@ class StudioRibbon(QObject):
                 for action in actions:
                     by_name.setdefault(action.objectName(), action)
                 found += [(by_name[n], toolbar) for n in names if n in by_name]
-        return [(a, t) for a, t in found if a.isVisible()]
+        return [(a, t) for a, t in found if a.isVisible() or _key(a) in STEADY]
 
     def _group(self, parent, spec, toolbars, seen):
         title, sources, large_names, layout_kind, rows, labelled_names = spec
@@ -1828,9 +1842,22 @@ class StudioRibbon(QObject):
         self._shorts_taken.add(short)
         return short
 
+    def _sync_steady(self, action):
+        """A STEADY action's widgets: shown, enabled as the action (QGIS
+        disables it while it hides it)."""
+        widgets = self._steady.get(sip.unwrapinstance(action), [])
+        widgets[:] = [w for w in widgets if not sip.isdeleted(w)]
+        for widget in widgets:
+            widget.setEnabled(action.isEnabled())
+            if widget.parent() is not None and not isinstance(widget.parent(), QToolBar):
+                widget.show()
+
     def _widget(self, parent, action, toolbar, kind):
         """_make_widget, with the icon ribbon.yaml's icons: give it."""
         widget = self._make_widget(parent, action, toolbar, kind)
+        if widget is not None and _key(action) in STEADY:
+            self._steady.setdefault(sip.unwrapinstance(action), []).append(widget)
+            self._sync_steady(action)
         spec = ICON_OVERRIDES.get(_key(action)) if isinstance(widget, _Button) else None
         if spec:
             icon = icon_from_spec(spec, self._find, self._icons.themed_icon if self._icons is not None else None)

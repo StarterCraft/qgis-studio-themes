@@ -201,6 +201,14 @@ QMenu::item:disabled {
 QMenu::icon {
     padding-left: 4px;
 }
+/* A checked item with an icon (the snapping type menu, Vertex / Segment /
+ * Area…): a stylesheet draws the icon in place of the indicator, never
+ * both, so the icon itself is what shows it is on. */
+QMenu::icon:checked {
+    background-color: @tool_checked;
+    border: 1px solid @accent;
+    border-radius: @radius_sm;
+}
 QMenu::separator {
     height: 1px;
     background-color: @menu_border;

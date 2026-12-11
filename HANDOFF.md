@@ -61,6 +61,7 @@ Ask the user before building any of them.
 - **Swapper identification:** by `QIcon.cacheKey()` first, else by serialized data vs. a fingerprint table of built-in icons (cached on disk per QGIS build: `.studio-icon-digests.json` in the user themes folder). Widgets are scanned once (on ChildPolished / focus / stacked page change); later changes need a hook.
 - Almost every theme-icon name QGIS 4 references is already in `ICON_MAP` (checked by scanning the QGIS DLLs); missed icons are nearly always a **runtime swapping gap**, not a missing map entry.
 - Icons left unswapped by design: those in hidden dialogs/menus until they are shown, the dock float/close buttons, cursors (`NOT_REPLACED`).
+- **Snapping toolbar (QGIS 4.4, probed):** only `mTypeAction`, `mToleranceAction`, `mUnitAction` (hidden in Advanced Configuration mode) and `mEditAdvancedConfigAction` (shown only there) change visibility; QGIS disables them while hidden. The ribbon keeps these (`STEADY` in studio_ribbon) in place, greyed (`_sync_steady`, deferred: Qt re-enables a borrowed widget after the change), instead of rebuilding the page. Menu items with an icon show "checked" through `QMenu::icon:checked` (style.qss): a stylesheet draws the icon in place of the indicator, never both.
 
 ## 5. Testing
 - The plugin cannot be imported in plain Python here (qgis.core DLL mismatch); `OSGeo4W\bin\python-qgis-qt6.bat` works for `qgis.PyQt` + QtSvg rendering only.
