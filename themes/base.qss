@@ -10,7 +10,7 @@
  */
 
 /* ---- Typography --------------------------------------------------------- */
-@font_family:            Inter;
+@font_family:            Segoe UI;
 
 /* ---- Geometry ----------------------------------------------------------- */
 /* One corner scale for every theme, chosen by role, never by widget. Each
