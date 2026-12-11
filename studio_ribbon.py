@@ -1123,7 +1123,8 @@ class StudioRibbon(QObject):
     WINDOW_EVENTS = (QEvent.Type.ChildPolished,)
     MENU_BAR_EVENTS = (QEvent.Type.StyleChange, QEvent.Type.ActionAdded, QEvent.Type.ActionRemoved)
     MENU_EVENTS = (QEvent.Type.ActionAdded, QEvent.Type.ActionRemoved)
-    TOOLBAR_EVENTS = (QEvent.Type.ActionAdded, QEvent.Type.ActionRemoved, QEvent.Type.ActionChanged)
+    TOOLBAR_EVENTS = (QEvent.Type.ActionAdded, QEvent.Type.ActionRemoved, QEvent.Type.ActionChanged,
+                      QEvent.Type.Show, QEvent.Type.Hide)
 
     def __init__(self, iface, hub, icons=None):
         super().__init__()
@@ -1173,6 +1174,11 @@ class StudioRibbon(QObject):
         self._borrowed = []
         # The ribbon's widgets for STEADY actions, by C++ object.
         self._steady = {}
+        # Toolbars shown by the user while the ribbon shows (by C++
+        # object): their widgets stay theirs, not borrowed. And a toolbar
+        # whose action is being put back (its events are the ribbon's own).
+        self._shown = {}
+        self._putting_back = None
         # Action visibility as last seen, by C++ object (ActionChanged is
         # frequent; only a visibility change changes a page). Python ids
         # are no keys: QGIS's objects get a new wrapper on each access.
@@ -1479,6 +1485,7 @@ class StudioRibbon(QObject):
             return
         self._watched.append(toolbar)
         self._hub.watch(toolbar, self, self.TOOLBAR_EVENTS, self._toolbar_event)
+        self._shown[sip.unwrapinstance(toolbar)] = not toolbar.isHidden()
         for action in toolbar.actions():
             self._visible[sip.unwrapinstance(action)] = action.isVisible()
 
@@ -1544,6 +1551,11 @@ class StudioRibbon(QObject):
             toolbar.hide()
 
     def _toolbar_event(self, watched, event):
+        if watched is self._putting_back:
+            return
+        if event.type() in (QEvent.Type.Show, QEvent.Type.Hide):
+            self._toolbar_shown(watched)
+            return
         if event.type() == QEvent.Type.ActionChanged:
             action = event.action()
             visible = action.isVisible()
@@ -1560,6 +1572,29 @@ class StudioRibbon(QObject):
         elif event.type() == QEvent.Type.ActionAdded:
             self._visible[sip.unwrapinstance(event.action())] = event.action().isVisible()
         self._changed(watched)
+
+    def _toolbar_shown(self, toolbar):
+        """A toolbar shown or hidden (by the user, View > Toolbars, or by the
+        ribbon itself): shown, the widgets borrowed from it go back to it
+        and its tabs are built without them; hidden, they are borrowed
+        again. Show and Hide also come when the window is shown or
+        minimized: only a change of the toolbar's own state counts."""
+        key = sip.unwrapinstance(toolbar)
+        shown = not toolbar.isHidden()
+        if self._shown.get(key) is shown:
+            return
+        self._shown[key] = shown
+        if shown:
+            if any(t is toolbar for _w, t, _a in self._borrowed):
+                self._give_back(toolbar=toolbar)
+                self._changed(toolbar)
+        elif any(self._borrowable(toolbar, a) for a in toolbar.actions()):
+            self._changed(toolbar)
+
+    @staticmethod
+    def _borrowable(toolbar, action):
+        widget = toolbar.widgetForAction(action)
+        return widget is not None and not isinstance(widget, QToolButton)
 
     def _changed(self, toolbar):
         """A toolbar's actions changed: its tabs are built again, once the
@@ -1888,7 +1923,8 @@ class StudioRibbon(QObject):
         if isinstance(shown, QToolButton) and shown.defaultAction() is not action:
             return self._clone(parent, action, shown, kind)
         if shown is not None and not isinstance(shown, QToolButton):
-            return self._borrow(parent, action, toolbar, shown)
+            # Not from a toolbar the user shows: it stays there.
+            return None if not toolbar.isHidden() else self._borrow(parent, action, toolbar, shown)
         if isinstance(action, QWidgetAction) and shown is None and toolbar is not None:
             return None
         button = _Button(kind, parent=parent)
@@ -2271,22 +2307,58 @@ class StudioRibbon(QObject):
         widget.show()
         return widget
 
-    def _give_back(self, page=None):
-        """Widgets borrowed (on `page`, or all) go back to their toolbars."""
-        keep = []
-        for widget, toolbar, action in self._borrowed:
-            if sip.isdeleted(widget) or sip.isdeleted(toolbar):
+    def _give_back(self, page=None, toolbar=None):
+        """Widgets borrowed (on `page`, from `toolbar`, or all) go back to
+        their toolbars."""
+        keep, back = [], []
+        for widget, source, action in self._borrowed:
+            if sip.isdeleted(widget) or sip.isdeleted(source) or sip.isdeleted(action):
                 continue
-            if page is not None and not page.isAncestorOf(widget):
-                keep.append((widget, toolbar, action))
+            if (page is not None and not page.isAncestorOf(widget)) or (toolbar is not None and source is not toolbar):
+                keep.append((widget, source, action))
                 continue
-            widget.setParent(toolbar)
-            widget.setMinimumHeight(0)
-            widget.setMaximumHeight(16777215)
-            widget.setVisible(action.isVisible())
-            if toolbar.layout() is not None:
-                toolbar.layout().invalidate()
+            back.append((widget, source, action))
         self._borrowed = keep
+
+        def place(entry):
+            actions = entry[1].actions()
+            return actions.index(entry[2]) if entry[2] in actions else -1
+
+        # Last first: each goes in before the one after it, already back.
+        for widget, source, action in sorted(back, key=place, reverse=True):
+            widget.setMinimumHeight(0)
+            widget.setMaximumHeight(QWIDGETSIZE_MAX)
+            self._put_back(widget, source, action)
+
+    def _put_back(self, widget, toolbar, action):
+        """A borrowed widget into its toolbar's layout again. Taking it
+        dropped it from the layout (which released it from its
+        QWidgetAction): the action, inserted again in its place, makes the
+        toolbar ask for its widget and lay it out. The widget goes to the
+        toolbar at once, never to no parent: PyQt would then own it and
+        delete it with its wrapper (at the latest when Python ends on QGIS's
+        exit, before QGIS's snapping widget is done with it)."""
+        if not isinstance(action, QWidgetAction) or action.defaultWidget() is not widget:
+            widget.setParent(toolbar)
+            widget.setVisible(action.isVisible())
+            return
+        actions = toolbar.actions()
+        if action not in actions:
+            widget.setParent(toolbar)
+            widget.hide()
+            return
+        # Before the next action the layout holds: one whose widget is
+        # borrowed too has no place there, and Qt puts an action inserted
+        # before it first.
+        before = next((a for a in actions[actions.index(action) + 1:] if toolbar.widgetForAction(a) is not None), None)
+        widget.setParent(toolbar)
+        self._putting_back = toolbar
+        try:
+            # insertAction moves an action already there: removed, then
+            # inserted, the widget asked for anew.
+            toolbar.insertAction(before, action)
+        finally:
+            self._putting_back = None
 
     @staticmethod
     def _style(button, kind, label):
