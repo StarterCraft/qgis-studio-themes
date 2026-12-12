@@ -39,7 +39,8 @@ import os
 import re
 
 import yaml
-from qgis.core import QgsSettings
+from qgis.core import Qgis, QgsApplication, QgsSettings, QgsStringUtils
+from qgis.gui import QgsGui
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer
 from qgis.PyQt.QtGui import QFont, QFontInfo, QFontMetrics, QIcon, QIconEngine, QPainter, QPalette, QPixmap
@@ -47,6 +48,7 @@ from qgis.PyQt.QtWidgets import (
     QAction, QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu, QScrollArea, QSizePolicy, QStackedWidget, QTabBar,
     QToolBar, QToolButton, QVBoxLayout, QWidget, QWidgetAction,
 )
+from qgis.utils import plugins
 
 from . import studio_toolbars
 from .studio_events import menu_of
@@ -707,6 +709,53 @@ def _key(action):
     return menu.objectName() if menu is not None else ""
 
 
+def _menu_bar_action(menu_bar, name):
+    """The action named `name` in `menu_bar`'s menus or their submenus, or
+    None. Some actions are children of no widget below the main window,
+    only items of a menu (QGIS 4's Processing algorithms, owned by a
+    parentless QgsAppProcessingUtils): findChild cannot reach them."""
+    if menu_bar is None or not name:
+        return None
+    pending = [menu_of(a) for a in menu_bar.actions()]
+    seen = set()
+    while pending:
+        menu = pending.pop()
+        if menu is None or sip.isdeleted(menu) or sip.unwrapinstance(menu) in seen:
+            continue
+        seen.add(sip.unwrapinstance(menu))
+        for action in menu.actions():
+            if action.objectName() == name:
+                return action
+            pending.append(menu_of(action))
+    return None
+
+
+# The objectNames QGIS gives its menus' Processing algorithms: this and the
+# algorithm's id ("mProcessingUserMenu_native:buffer").
+ALGORITHM_PREFIX = "mProcessingUserMenu_"
+
+
+def algorithm_action(name, parent=None):
+    """An action of our own for the Processing algorithm `name` stands for
+    (ALGORITHM_PREFIX and its id), or None when no provider has it. QGIS
+    makes actions only for the algorithms in its menus or on its toolbar;
+    this one has the same name, text and icon. It does nothing when clicked
+    until connected (StudioRibbon._algorithm_action)."""
+    if not name.startswith(ALGORITHM_PREFIX):
+        return None
+    algorithm = QgsApplication.processingRegistry().algorithmById(name[len(ALGORITHM_PREFIX):])
+    if algorithm is None:
+        return None
+    text = algorithm.displayName()
+    if (QgsGui.higFlags() & QgsGui.HigFlag.HigMenuTextIsTitleCase
+            and not algorithm.flags() & Qgis.ProcessingAlgorithmFlag.DisplayNameIsLiteral):
+        text = QgsStringUtils.capitalize(text, Qgis.Capitalization.TitleCase)
+    action = QAction(algorithm.icon(), text + "…", parent)
+    action.setObjectName(name)
+    action.setToolTip(action.text())
+    return action
+
+
 class _GapEngine(QIconEngine):
     """An icon with an empty strip right of it (`under` False) or under it,
     so Qt leaves that much more room between a button's icon and label."""
@@ -1170,6 +1219,9 @@ class StudioRibbon(QObject):
         # the spec of each, by C++ object.
         self._labels = {}
         self._label_of = {}
+        # Our own actions for Processing algorithms QGIS has none for, by
+        # objectName (see _algorithm_action).
+        self._algorithms = {}
         # Widgets borrowed from toolbars: [(widget, toolbar, action)].
         self._borrowed = []
         # The ribbon's widgets for STEADY actions, by C++ object.
@@ -1340,6 +1392,9 @@ class StudioRibbon(QObject):
         # or the ribbon's own size, in the density set.
         set_sizes(self._toolbar_size(), self._density, self._label_height())
         window.iconSizeChanged.connect(self._icon_size_changed)
+        registry = QgsApplication.processingRegistry()
+        registry.providerAdded.connect(self._provider_changed)
+        registry.providerRemoved.connect(self._provider_changed)
         self._hidden = []
         hidden_before = QgsSettings().value(HIDDEN_SETTING, [], type=list) or []
         for toolbar in self._toolbars():
@@ -1419,6 +1474,12 @@ class StudioRibbon(QObject):
         self._tab_timer.stop()
         self._save_tab()
         window = self._window
+        registry = QgsApplication.processingRegistry()
+        for signal in (registry.providerAdded, registry.providerRemoved):
+            try:
+                signal.disconnect(self._provider_changed)
+            except (TypeError, RuntimeError):
+                pass
         self._give_back()
         if not sip.isdeleted(window):
             try:
@@ -1540,6 +1601,22 @@ class StudioRibbon(QObject):
     def _menu_event(self, menu, _event):
         """A command added to or removed from a menu groups show."""
         self._mark(self._menu_tabs.get(menu.objectName(), set()))
+
+    def _provider_changed(self, provider_id):
+        """A Processing provider (a plugin's) came or went: the tabs naming
+        its algorithms are built again."""
+        prefix = f"{ALGORITHM_PREFIX}{provider_id}:"
+        indexes = set()
+        for index, (_title, groups) in enumerate(TABS):
+            for group in groups:
+                for source, names in group[1]:
+                    if source == DROPDOWN:
+                        names = (names[0],) + tuple(names[2])
+                    elif source != "@":
+                        continue
+                    if any(isinstance(n, str) and n.startswith(prefix) for n in names):
+                        indexes.add(index)
+        self._mark(indexes)
 
     def _fold_again(self, menu_bar):
         if self._ribbon is not None and not sip.isdeleted(menu_bar):
@@ -1690,10 +1767,7 @@ class StudioRibbon(QObject):
         for name, names in sources:
             if name == "@":
                 for action_name in names:
-                    action = self._window.findChild(QAction, action_name)
-                    if action is None:
-                        menu = self._window.findChild(QMenu, action_name)
-                        action = menu.menuAction() if menu is not None else None
+                    action = self._find(action_name)
                     if action is not None:
                         found.append((action, None))
                 continue
@@ -1944,8 +2018,9 @@ class StudioRibbon(QObject):
         return button
 
     def _find(self, name):
-        """The main window's action named `name`, or a menu's own action;
-        None when there is none (yet)."""
+        """The main window's action named `name` (its child, a toolbar's or
+        a menu's item), or a menu's own action, or one of our own for a
+        Processing algorithm; None when there is none (yet)."""
         window = self._window
         action = window.findChild(QAction, name)
         if action is not None:
@@ -1959,7 +2034,34 @@ class StudioRibbon(QObject):
             for action in toolbar.actions():
                 if _key(action) == name:
                     return action
-        return None
+        return _menu_bar_action(window.menuBar(), name) or self._algorithm_action(name)
+
+    def _algorithm_action(self, name):
+        """Our own action for the Processing algorithm `name` stands for, or
+        None. Kept while the plugin runs; not the main window's child, so
+        _find prefers QGIS's own once there is one."""
+        if not name.startswith(ALGORITHM_PREFIX):
+            return None
+        algorithm_id = name[len(ALGORITHM_PREFIX):]
+        action = self._algorithms.get(name)
+        if action is not None and not sip.isdeleted(action):
+            # Its provider may be gone since.
+            known = QgsApplication.processingRegistry().algorithmById(algorithm_id) is not None
+            return action if known else None
+        action = algorithm_action(name, self)
+        if action is not None:
+            action.triggered.connect(lambda _checked=False: self._run_algorithm(algorithm_id))
+            self._algorithms[name] = action
+        return action
+
+    def _run_algorithm(self, algorithm_id):
+        """Open an algorithm's dialog, as the Processing Toolbox does."""
+        processing = plugins.get("processing")
+        if processing is None:
+            self._iface.messageBar().pushWarning(
+                tr("Ribbon"), tr("Turn on the Processing plugin to run this command."))
+            return
+        processing.executeAlgorithm(algorithm_id, self._iface.mainWindow())
 
     def _dropdown_action(self, spec):
         """The action standing for dropdown `spec` (action, title, items):

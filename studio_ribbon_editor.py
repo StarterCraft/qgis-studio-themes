@@ -370,6 +370,13 @@ class Catalog:
         if action is None:
             menu = self._window.findChild(QMenu, name)
             action = menu.menuAction() if menu is not None else None
+        if action is None:
+            # A menu's item owned by no widget below the window (QGIS 4's
+            # Processing algorithms).
+            action = studio_ribbon._menu_bar_action(self._window.menuBar(), name)  # pylint: disable=protected-access
+        if action is None:
+            # An algorithm in no menu: the ribbon makes its own action.
+            action = studio_ribbon.algorithm_action(name)
         if action is not None:
             self.actions[name] = action
         return action
