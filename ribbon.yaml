@@ -22,7 +22,8 @@
 #                                    # list, between lines (e.g. "mRecentProjectsMenu/*");
 #                                    # "<menu objectName>/*:title": the same under the menu's
 #                                    # name, a caption that is not clicked; caption: or note:
-#                                    # (below) as items too
+#                                    # (below) as items too. Commands the ribbon has elsewhere are
+#                                    # left out of "/*" (Settings > Ribbon menus), never a plugin's
 #     - caption: {text: <text>, for: <objectName>}   # a text in the rows, never clicked
 #     - note: {text: <text>, for: <objectName>}      # the same, plain (caption: semibold)
 #         text: optional (default "{title}"); {title} is the label of the command or menu

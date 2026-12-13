@@ -46,7 +46,7 @@ from . import studio_icons, studio_pro, studio_scheme, studio_splash, studio_too
 from .studio_events import EventHub, menu_of
 from .studio_i18n import tr
 from .studio_layers import LayersPanel
-from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, StudioRibbon, sticky_faces
+from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, StudioRibbon, skip_placed, sticky_faces
 from .studio_ribbon_editor import RibbonEditorDialog
 from .studio_scheme_editor import ColorSchemeWindow
 from .studio_toolbars import NAME_STYLES, POSITIONS, TITLE_SIZE, TITLE_SIZES, WEIGHTS, ToolbarLabels, name_rules
@@ -2761,6 +2761,14 @@ class SettingsDialog(QDialog):
         )
         self._sticky.toggled.connect(plugin.set_sticky_ribbon_faces)
         form.addRow("Ribbon drop-downs", self._sticky)
+        self._skip_placed = QCheckBox("Leave out commands already on the ribbon")
+        self._skip_placed.setChecked(skip_placed())
+        self._skip_placed.setToolTip(
+            "QGIS's menus shown on the ribbon (such as All Tools) list only the commands the ribbon has "
+            "nowhere else. Plugins' menus always show whole."
+        )
+        self._skip_placed.toggled.connect(plugin.set_ribbon_skip_placed)
+        form.addRow("Ribbon menus", self._skip_placed)
         form.addRow("Toolbar name position", self._position)
         form.addRow("Toolbar name", self._names)
         form.addRow("Font size", self._size)
@@ -3811,6 +3819,10 @@ class QgisStudioThemesPlugin:
     def set_sticky_ribbon_faces(self, on):
         """Tools chosen from ribbon drop-downs stay on their buttons (`on`)."""
         self._ribbon.set_sticky_faces(on)
+
+    def set_ribbon_skip_placed(self, on):
+        """Menus on the ribbon leave out what it has already (`on`)."""
+        self._ribbon.set_skip_placed(on)
 
     def set_hide_welcome(self, on):
         """QGIS's welcome screen kept hidden (`on`), or left to QGIS."""
