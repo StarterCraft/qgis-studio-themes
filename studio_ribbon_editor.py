@@ -31,15 +31,17 @@ import os
 import re
 
 import yaml
+from qgis.gui import QgsCodeEditor, QgsCodeEditorColorScheme
 from qgis.PyQt import sip
+from qgis.PyQt.Qsci import QsciLexerCustom, QsciScintilla
 from qgis.PyQt.QtCore import (
-    QDir, QDirIterator, QItemSelectionModel, QMimeData, QProcess, QRegularExpression, QSize, Qt, QTimer, QUrl,
+    QDir, QDirIterator, QItemSelectionModel, QMimeData, QProcess, QSize, Qt, QTimer, QUrl,
     pyqtSignal,
 )
-from qgis.PyQt.QtGui import QBrush, QColor, QDesktopServices, QFont, QFontDatabase, QIcon, QPalette, QPixmap, QSyntaxHighlighter, QTextCharFormat, QTextCursor
+from qgis.PyQt.QtGui import QBrush, QDesktopServices, QIcon, QPalette, QPixmap
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView, QAction, QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel,
-    QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy, QSplitter, QTabWidget, QToolBar,
+    QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QSizePolicy, QSplitter, QTabWidget, QToolBar,
     QTreeWidget, QTreeWidgetItem, QTreeWidgetItemIterator, QVBoxLayout, QWidget, QWidgetAction,
 )
 
@@ -405,30 +407,123 @@ class Catalog:
 
 # ---- The YAML view ----------------------------------------------------------
 
-class _YamlHighlighter(QSyntaxHighlighter):
-    """Comments, keys and quoted names of ribbon.yaml in colours of their own."""
+class _YamlLexer(QsciLexerCustom):
+    """Comments, keys, quoted names and anchors of ribbon.yaml in the colours
+    of QGIS's code editors (QScintilla's own YAML lexer leaves quoted names
+    plain)."""
 
-    def __init__(self, document, palette):
-        super().__init__(document)
-        dark = palette.color(QPalette.ColorRole.Base).lightness() < 128
-        self._rules = []
-        for pattern, color, bold in (
-                (r'"(?:[^"\\]|\\.)*"', "#8fc97a" if dark else "#3b7d23", False),
-                (r"^\s*(?:-\s+)?[A-Za-z_]+(?=:)", "#7fb4ff" if dark else "#1f5fbf", True),
-                (r"[&*][A-Za-z_]\w*", "#e0a050" if dark else "#a0581b", False),
-                (r"#.*$", palette.color(QPalette.ColorRole.PlaceholderText).name(), False)):
-            text_format = QTextCharFormat()
-            text_format.setForeground(QColor(color))
-            if bold:
-                text_format.setFontWeight(QFont.Weight.DemiBold)
-            self._rules.append((QRegularExpression(pattern), text_format))
+    _Role = QgsCodeEditorColorScheme.ColorRole
+    # Style number -> (name, colour role).
+    STYLES = (
+        ("Default", _Role.Default),
+        ("Comment", _Role.Comment),
+        ("Key", _Role.Class),
+        ("String", _Role.DoubleQuote),
+        ("Anchor", _Role.Keyword),
+    )
+    DEFAULT, COMMENT, KEY, STRING, ANCHOR = range(5)
+    # A quoted name comes before a comment: it may hold a "#".
+    TOKENS = re.compile(
+        r"""(?P<string>"(?:[^"\\]|\\.)*"|'(?:[^']|'')*')"""
+        r"""|(?P<comment>(?:^|(?<=\s))\#.*)"""
+        r"""|(?P<key>(?<![^\s{,])[A-Za-z_]\w*(?=:(?:\s|$)))"""
+        r"""|(?P<anchor>(?<![\w/])[&*][A-Za-z_]\w*)""")
+    GROUPS = {"string": STRING, "comment": COMMENT, "key": KEY, "anchor": ANCHOR}
 
-    def highlightBlock(self, text):  # pylint: disable=invalid-name
-        for expression, text_format in self._rules:
-            matches = expression.globalMatch(text)
-            while matches.hasNext():
-                match = matches.next()
-                self.setFormat(match.capturedStart(), match.capturedLength(), text_format)
+    def language(self):
+        return "YAML"
+
+    def description(self, style):
+        return self.STYLES[style][0] if 0 <= style < len(self.STYLES) else ""
+
+    def styleText(self, start, end):  # pylint: disable=invalid-name
+        editor = self.editor()
+        if editor is None:
+            return
+        # Whole lines: the patterns look at a line's start. Scintilla counts
+        # in UTF-8 bytes.
+        first = editor.SendScintilla(QsciScintilla.SCI_LINEFROMPOSITION, start)
+        start = editor.SendScintilla(QsciScintilla.SCI_POSITIONFROMLINE, first)
+        text = editor.text().encode("utf-8")[start:end].decode("utf-8", "replace")
+        self.startStyling(start)
+        for line in text.splitlines(keepends=True):
+            done = 0
+            for match in self.TOKENS.finditer(line):
+                self._style(line[done:match.start()], self.DEFAULT)
+                self._style(match.group(), self.GROUPS[match.lastgroup])
+                done = match.end()
+            self._style(line[done:], self.DEFAULT)
+
+    def _style(self, text, style):
+        if text:
+            self.setStyling(len(text.encode("utf-8")), style)
+
+
+class _YamlEditor(QgsCodeEditor):
+    """ribbon.yaml's text in a code editor of QGIS: its font and colours are
+    those of the Python console and the expression editor, so the theme's
+    (its qscintilla.ini) or the ones chosen in Settings > Options."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._styling = False
+        # The file has Unix line ends on every system.
+        self.setEolMode(QsciScintilla.EolMode.EolUnix)
+        self.setLineNumbersVisible(True)
+        self.setFoldingVisible(False)
+        self.setWrapMode(QsciScintilla.WrapMode.WrapNone)
+        self.setIndentationsUseTabs(False)
+        self.setTabWidth(2)
+        self.setAutoIndent(True)
+        self.initializeLexer()
+
+    def initializeLexer(self):  # pylint: disable=invalid-name
+        role = QgsCodeEditorColorScheme.ColorRole
+        font = self.lexerFont()
+        lexer = _YamlLexer(self)
+        lexer.setDefaultFont(font)
+        lexer.setDefaultColor(self.lexerColor(role.Default))
+        lexer.setDefaultPaper(self.lexerColor(role.Background))
+        lexer.setFont(font, -1)
+        lexer.setPaper(self.lexerColor(role.Background), -1)
+        for style, (_name, color) in enumerate(lexer.STYLES):
+            lexer.setColor(self.lexerColor(color), style)
+        previous = self.lexer()
+        self.setLexer(lexer)
+        if previous is not None:
+            previous.deleteLater()
+        self.runPostLexerConfigurationTasks()
+        # The line numbers: QGIS leaves them Scintilla's light grey for a
+        # lexer made in Python.
+        self.setMarginsForegroundColor(self.lexerColor(role.MarginForeground))
+        self.setMarginsBackgroundColor(self.lexerColor(role.MarginBackground))
+
+    def changeEvent(self, event):  # pylint: disable=invalid-name
+        """Another theme while the window is open: its colours."""
+        super().changeEvent(event)
+        if event.type() in (event.Type.PaletteChange, event.Type.StyleChange) and not getattr(self, "_styling", True):
+            # Once for a theme's many events, and after QGIS knows its name.
+            self._styling = True
+            QTimer.singleShot(0, self._restyle)
+
+    def _restyle(self):
+        if sip.isdeleted(self):
+            return
+        self.initializeLexer()
+        self._styling = False
+
+    def load(self, text):
+        """Show `text`, with nothing to undo."""
+        self.setText(text)
+        self.SendScintilla(QsciScintilla.SCI_EMPTYUNDOBUFFER)
+
+    def content(self):
+        return self.text().replace("\r\n", "\n").replace("\r", "\n")
+
+    def show_line(self, line):
+        """Put the cursor at the start of `line` (from 0), mid-view."""
+        self.setCursorPosition(line, 0)
+        self.SendScintilla(QsciScintilla.SCI_VERTICALCENTRECARET)
 
 
 # ---- The visual view ------------------------------------------------------
@@ -1175,12 +1270,7 @@ class RibbonEditorDialog(QDialog):
     def _yaml_view(self):
         widget = QWidget()
         layout = QVBoxLayout(widget)
-        self._text = QPlainTextEdit()
-        font = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
-        self._text.setFont(font)
-        self._text.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-        self._text.setTabChangesFocus(False)
-        self._highlighter = _YamlHighlighter(self._text.document(), self._text.palette())
+        self._text = _YamlEditor()
         self._text.textChanged.connect(self._text_changed)
         check = QPushButton(_t("Check"))
         check.clicked.connect(self._check_text)
@@ -2085,11 +2175,11 @@ class RibbonEditorDialog(QDialog):
 
     def _set_text(self, text):
         self._syncing = True
-        self._text.setPlainText(text)
+        self._text.load(text)
         self._syncing = False
 
     def _check_text(self):
-        problem = check_text(self._text.toPlainText())
+        problem = check_text(self._text.content())
         self._show_problem(problem)
         return problem is None
 
@@ -2100,10 +2190,7 @@ class RibbonEditorDialog(QDialog):
         message, line = problem
         self._text_status.setText(f"<span style='color:#d04040'>✖ {_html(message)}</span>")
         if line is not None:
-            block = self._text.document().findBlockByNumber(line)
-            cursor = QTextCursor(block)
-            self._text.setTextCursor(cursor)
-            self._text.centerCursor()
+            self._text.show_line(line)
 
     def _view_changed(self, index):
         if index == 1 and self._tree_dirty:
@@ -2112,7 +2199,7 @@ class RibbonEditorDialog(QDialog):
             self._text_dirty = False
             self._text_status.setText("")
         elif index == 0 and self._text_dirty:
-            text = self._text.toPlainText()
+            text = self._text.content()
             problem = check_text(text)
             if problem is not None:
                 blocked = self._views.blockSignals(True)
@@ -2132,7 +2219,7 @@ class RibbonEditorDialog(QDialog):
         """The file as the views now hold it."""
         if self._tree_dirty:
             return self._tree_text()
-        return self._text.toPlainText()
+        return self._text.content()
 
     def _modified(self):
         """Whether the views differ from the file saved, by content (a
@@ -2197,7 +2284,7 @@ class RibbonEditorDialog(QDialog):
 
     def _save(self):
         if self._views.currentIndex() == 1 or not self._tree_dirty:
-            text = self._text.toPlainText()
+            text = self._text.content()
         else:
             text = self._tree_text()
         problem = check_text(text)
