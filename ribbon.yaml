@@ -46,6 +46,9 @@
 # hidden: (optional) toolbars and menus of plugins (objectName or title) the "Plugins" tab does
 #         not show by itself, and commands left out of "the others" of a toolbar or menu:
 #   hidden: ["myPluginToolBar", "myPluginMenu"]
+# setup_tab: (optional, false) true adds a last tab, "Ribbon Setup", with the menus and commands
+#         that are nowhere else on the ribbon, the hidden ones too; it fills by itself:
+#   setup_tab: true
 
 tabs:
   - title: "Project"

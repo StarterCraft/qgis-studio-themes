@@ -278,6 +278,9 @@ def dump(data, head=None):
     if data.get("hidden"):
         lines.append("")
         _names(lines, "", "hidden", data["hidden"])
+    if data.get("setup_tab"):
+        lines.append("")
+        lines.append("setup_tab: true")
     return "\n".join(lines) + "\n"
 
 
@@ -1039,12 +1042,21 @@ class RibbonEditorDialog(QDialog):
         tools.addStretch(1)
         moves.addStretch(1)
 
+        # ribbon.yaml setup_tab: (studio_ribbon.SETUP_TAB). Not in the tree:
+        # the ribbon fills that tab by itself.
+        self._setup_tab = QCheckBox(_t("Show the “{tab}” tab").format(tab=tr(studio_ribbon.SETUP_TAB, "title")))
+        self._setup_tab.setToolTip(_t(
+            "A last tab with the menus and commands that are nowhere else on the ribbon, also the hidden ones: "
+            "handy while setting the ribbon up. It fills by itself."))
+        self._setup_tab.toggled.connect(lambda _on: self._tree_changed(typing=True))
+
         left = QWidget()
         left_layout = QVBoxLayout(left)
         left_layout.setContentsMargins(0, 0, 0, 0)
         left_layout.addLayout(tools)
         left_layout.addLayout(moves)
         left_layout.addWidget(self._tree, 1)
+        left_layout.addWidget(self._setup_tab)
         left_layout.addWidget(self._properties_box())
 
         right = QWidget()
@@ -1515,6 +1527,9 @@ class RibbonEditorDialog(QDialog):
         self._overrides = dict(data.get("labels") or {})
         self._icon_overrides = dict(data.get("icons") or {})
         self._hidden_names = list(data.get("hidden") or ())
+        blocked = self._setup_tab.blockSignals(True)
+        self._setup_tab.setChecked(studio_ribbon.parse_setup_tab(data))
+        self._setup_tab.blockSignals(blocked)
         self._fill_tree(tabs_from_data(data))
 
     def _fill_tree(self, tabs):
@@ -1587,6 +1602,8 @@ class RibbonEditorDialog(QDialog):
             data["icons"] = dict(self._icon_overrides)
         if self._hidden_names:
             data["hidden"] = list(self._hidden_names)
+        if self._setup_tab.isChecked():
+            data["setup_tab"] = True
         return dump(data)
 
     def _all_groups(self):

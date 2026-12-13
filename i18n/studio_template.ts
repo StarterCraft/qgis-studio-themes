@@ -303,6 +303,10 @@
         <source>Plugin</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Ribbon Setup</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>label</name>
@@ -1009,6 +1013,10 @@
         <source>Collapse the ribbon to its tabs (double-click a tab)</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Every command is already on the ribbon.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>editor</name>
@@ -1446,6 +1454,14 @@
     </message>
     <message>
         <source>{title}: the usual text, {id}: the objectName</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show the “{tab}” tab</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A last tab with the menus and commands that are nowhere else on the ribbon, also the hidden ones: handy while setting the ribbon up. It fills by itself.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

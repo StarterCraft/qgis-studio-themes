@@ -303,6 +303,10 @@
         <source>Plugin</source>
         <translation>Модуль</translation>
     </message>
+    <message>
+        <source>Ribbon Setup</source>
+        <translation>Настройка ленты</translation>
+    </message>
 </context>
 <context>
     <name>label</name>
@@ -1009,6 +1013,10 @@
         <source>Collapse the ribbon to its tabs (double-click a tab)</source>
         <translation>Свернуть ленту до вкладок (двойной щелчок по вкладке)</translation>
     </message>
+    <message>
+        <source>Every command is already on the ribbon.</source>
+        <translation>Все команды уже есть на ленте.</translation>
+    </message>
 </context>
 <context>
     <name>editor</name>
@@ -1447,6 +1455,14 @@
     <message>
         <source>{title}: the usual text, {id}: the objectName</source>
         <translation>{title} — обычный текст, {id} — objectName</translation>
+    </message>
+    <message>
+        <source>Show the “{tab}” tab</source>
+        <translation>Показывать вкладку «{tab}»</translation>
+    </message>
+    <message>
+        <source>A last tab with the menus and commands that are nowhere else on the ribbon, also the hidden ones: handy while setting the ribbon up. It fills by itself.</source>
+        <translation>Последняя вкладка с меню и командами, которых больше нигде нет на ленте, в том числе скрытыми: пригодится при настройке ленты. Заполняется сама.</translation>
     </message>
 </context>
 <context>
