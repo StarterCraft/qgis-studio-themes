@@ -34,19 +34,20 @@ toolbars change, so startup builds one page and nothing runs while the
 ribbon simply shows; all styling comes from the theme's stylesheet
 (style.qss, object names and the studioRibbon property).
 """
+import html
 import json
 import os
 import re
 
 import yaml
 from qgis.core import Qgis, QgsApplication, QgsSettings, QgsStringUtils
-from qgis.gui import QgsGui
+from qgis.gui import QgsCodeEditor, QgsGui
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer
 from qgis.PyQt.QtGui import QFont, QFontInfo, QFontMetrics, QIcon, QIconEngine, QPainter, QPalette, QPixmap
 from qgis.PyQt.QtWidgets import (
     QAction, QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu, QScrollArea, QSizePolicy, QStackedWidget, QTabBar,
-    QToolBar, QToolButton, QVBoxLayout, QWidget, QWidgetAction,
+    QToolBar, QToolButton, QToolTip, QVBoxLayout, QWidget, QWidgetAction,
 )
 from qgis.utils import plugins
 
@@ -83,6 +84,30 @@ def skip_placed():
     dropdown's "<menu>/*") leave out commands the ribbon has elsewhere
     (default on). Plugins' menus always show whole."""
     return QgsSettings().value(SKIP_PLACED_SETTING, True, type=bool)
+
+
+# What the tooltips of the ribbon's buttons add to the action's own.
+TIP_ALIASES_SETTING = "studio_themes/ribbonTipAliases"
+TIP_NAMES_SETTING = "studio_themes/ribbonTipActionNames"
+
+
+def tip_aliases():
+    """Whether a button's tooltip shows the command's aliases in the Command
+    Line plugin, when it has any (default on)."""
+    return QgsSettings().value(TIP_ALIASES_SETTING, True, type=bool)
+
+
+def tip_names():
+    """Whether a button's tooltip shows its action's Qt name (default off)."""
+    return QgsSettings().value(TIP_NAMES_SETTING, False, type=bool)
+
+
+def set_tip_aliases(on):
+    QgsSettings().setValue(TIP_ALIASES_SETTING, bool(on))
+
+
+def set_tip_names(on):
+    QgsSettings().setValue(TIP_NAMES_SETTING, bool(on))
 
 
 # Qt's "no maximum" widget size.
@@ -777,6 +802,68 @@ def _key(action):
     return menu.objectName() if menu is not None else ""
 
 
+# The Command Line plugin (qgis-command-line): its folder's name, with "-"
+# or "_" depending on how it was installed.
+COMMAND_LINE_PLUGIN = "qgis_command_line"
+
+
+def command_aliases(action):
+    """The aliases that run `action` in the Command Line plugin, those in
+    QGIS's language first; none when it is not loaded. It names commands by
+    their action's objectName, Processing algorithms by their id, and
+    actions without a name by where it found them ("act:...")."""
+    registry = next((getattr(plugin, "registry", None) for name, plugin in plugins.items()
+                     if name.replace("-", "_") == COMMAND_LINE_PLUGIN), None)
+    if registry is None:
+        return []
+    try:
+        name = action.objectName()
+        if name.startswith(ALGORITHM_PREFIX):
+            return registry.ordered_aliases(name[len(ALGORITHM_PREFIX):])
+        if name and not name.startswith("qt_"):
+            return registry.ordered_aliases(name)
+        # Listing its commands takes a while: only when one can match.
+        if menu_of(action) is None and any(target.startswith("act:") for _alias, target in registry.aliases.items()):
+            wanted = sip.unwrapinstance(action)
+            for command in registry.all():
+                found = command.payload
+                if isinstance(found, QAction) and not sip.isdeleted(found) and sip.unwrapinstance(found) == wanted:
+                    return registry.ordered_aliases(command.id)
+    except Exception:  # pylint: disable=broad-except
+        # Another plugin's code, maybe of another version: no aliases then,
+        # never an error for hovering over a button.
+        pass
+    return []
+
+
+# Whether Qt shows a tooltip as rich text (PyQt6 has no Qt.mightBeRichText).
+_RICH_TEXT = re.compile(r"<(b|i|u|p|br|div|span|strong|em|html|qt|body|font|table|h[1-6]|ul|ol|img|a|code|pre)\b[^>]*>",
+                        re.IGNORECASE)
+
+
+def button_tip(tip, action, named=True):
+    """A ribbon button's tooltip: `tip`, its action's own, and under it the
+    command's aliases (tip_aliases) and `action`'s Qt name (tip_names), a
+    line each, told apart by the Command Line's monospaced font alone: no
+    captions, to keep the tooltip small. `named` False: `action` is the
+    ribbon's own and has neither."""
+    lines = []
+    if action is not None and named:
+        aliases = command_aliases(action) if tip_aliases() else []
+        if aliases:
+            lines.append(" ".join(aliases))
+        name = _key(action) if tip_names() else ""
+        if name:
+            lines.append(name)
+    if not lines:
+        return tip
+    if not _RICH_TEXT.search(tip):
+        tip = html.escape(tip).replace("\n", "<br>")
+    family = html.escape(QgsCodeEditor.getMonospaceFont().family(), quote=True)
+    return f"<div>{tip}</div>" * bool(tip) + "".join(
+        f"<div style=\"font-family: '{family}'; white-space: nowrap\">{html.escape(line)}</div>" for line in lines)
+
+
 def _menu_bar_action(menu_bar, name):
     """The action named `name` in `menu_bar`'s menus or their submenus, or
     None. Some actions are children of no widget below the main window,
@@ -880,6 +967,22 @@ class _Button(QToolButton):
             self.setProperty("studioDensity", "compact")
         self.setAutoRaise(True)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
+    def event(self, event):
+        """The tooltip is put together as it shows (button_tip), so it has
+        the aliases and settings of that moment and QGIS's actions keep
+        their own."""
+        if event.type() != QEvent.Type.ToolTip:
+            return super().event(event)
+        action = self.defaultAction()
+        # A dropdown without a command of its own shows the ribbon's action.
+        dropdown = getattr(self, "_dropdown", None)
+        named = dropdown is None or action is not dropdown[1]
+        tip = button_tip(self.toolTip(), action, named)
+        if not tip:
+            return super().event(event)
+        QToolTip.showText(event.globalPos(), tip, self, QRect(), self.toolTipDuration())
+        return True
 
     def actionEvent(self, event):  # pylint: disable=invalid-name
         super().actionEvent(event)

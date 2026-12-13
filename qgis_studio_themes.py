@@ -46,7 +46,7 @@ from . import studio_icons, studio_pro, studio_scheme, studio_splash, studio_too
 from .studio_events import EventHub, menu_of
 from .studio_i18n import tr
 from .studio_layers import LayersPanel
-from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, StudioRibbon, skip_placed, sticky_faces
+from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, StudioRibbon, set_tip_aliases, set_tip_names, skip_placed, sticky_faces, tip_aliases, tip_names
 from .studio_ribbon_editor import RibbonEditorDialog
 from .studio_scheme_editor import ColorSchemeWindow
 from .studio_toolbars import NAME_STYLES, POSITIONS, TITLE_SIZE, TITLE_SIZES, WEIGHTS, ToolbarLabels, name_rules
@@ -2769,6 +2769,22 @@ class SettingsDialog(QDialog):
         )
         self._skip_placed.toggled.connect(plugin.set_ribbon_skip_placed)
         form.addRow("Ribbon menus", self._skip_placed)
+        self._tip_aliases = QCheckBox("Show command line aliases")
+        self._tip_aliases.setChecked(tip_aliases())
+        self._tip_aliases.setToolTip(
+            "The tooltip of a ribbon button also shows the aliases that run its command in the Command "
+            "Line plugin, when it has any."
+        )
+        self._tip_aliases.toggled.connect(set_tip_aliases)
+        form.addRow("Ribbon tooltips", self._tip_aliases)
+        self._tip_names = QCheckBox("Show the action's Qt name")
+        self._tip_names.setChecked(tip_names())
+        self._tip_names.setToolTip(
+            "The tooltip of a ribbon button also shows its action's objectName (such as mActionPan), the "
+            "name used in ribbon.yaml, in command line aliases and in scripts."
+        )
+        self._tip_names.toggled.connect(set_tip_names)
+        form.addRow("", self._tip_names)
         form.addRow("Toolbar name position", self._position)
         form.addRow("Toolbar name", self._names)
         form.addRow("Font size", self._size)
