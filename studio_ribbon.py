@@ -59,7 +59,7 @@ from qgis.utils import plugins
 from . import studio_toolbars
 from .studio_events import menu_of
 from .studio_i18n import label as translated_label, tr
-from .studio_superribbon import TITLES as SUPER_TITLES, SuperStrip
+from .studio_superribbon import TITLES as SUPER_TITLES, PageSlide, SuperStrip
 
 HOST_NAME = "studioRibbonHost"
 # The tab shown, whether the ribbon is collapsed to its tabs, and the
@@ -114,6 +114,16 @@ def set_tip_aliases(on):
 
 def set_tip_names(on):
     QgsSettings().setValue(TIP_NAMES_SETTING, bool(on))
+
+
+# Whether the ribbon slides to the tab chosen (one page at a time, and as the
+# super ribbon), or shows it at once.
+ANIMATION_SETTING = "studio_themes/ribbonAnimation"
+
+
+def animated():
+    """Whether switching tabs is animated (default on)."""
+    return QgsSettings().value(ANIMATION_SETTING, True, type=bool)
 
 
 # The super ribbon (see the module docstring): off, in windows at least
@@ -1276,6 +1286,8 @@ class Ribbon(QWidget):
         self.strip.reached.connect(self._strip_reached)
         self._following = False
         self.pages.addWidget(self.strip)
+        self._slide = PageSlide(self.pages)
+        self.set_animated(animated())
         layout.addWidget(self.pages)
         self.tabs.currentChanged.connect(self._show_page)
         self.tabs.tabBarDoubleClicked.connect(lambda _index: self.collapse.toggle())
@@ -1307,8 +1319,19 @@ class Ribbon(QWidget):
                 self.strip.show_section(index)
             return
         self._ensure_built(index)
-        self.pages.setCurrentIndex(index)
+        shown = self.pages.currentIndex()
+        if (self._animated and shown != index and self.pages.isVisible()
+                and self.pages.currentWidget() is not self.strip):
+            self._slide.run(lambda: self.pages.setCurrentIndex(index), index > shown)
+        else:
+            self.pages.setCurrentIndex(index)
         self._fit_height()
+
+    def set_animated(self, on):
+        """Slide to the tab chosen (`on`), or show it at once."""
+        self._animated = self.strip.animated = on
+        if not on:
+            self._slide.stop()
 
     def _ensure_built(self, index):
         if index not in self._built:
@@ -1328,6 +1351,7 @@ class Ribbon(QWidget):
         if on == self.super_on:
             return
         self.super_on = on
+        self._slide.stop()
         self._built.clear()
         index = self.tabs.currentIndex()
         self.setUpdatesEnabled(False)
@@ -1366,6 +1390,8 @@ class Ribbon(QWidget):
     def resizeEvent(self, event):  # pylint: disable=invalid-name
         super().resizeEvent(event)
         if event.size().width() != event.oldSize().width():
+            # Its pictures are of the old width.
+            self._slide.stop()
             self.resized.emit()
 
     def prebuild_next(self):
@@ -2855,6 +2881,12 @@ class StudioRibbon(QObject):
         if menu is not None:
             menu.deleteLater()
         stand_in.deleteLater()
+
+    def set_animated(self, on):
+        """Switching tabs animated (`on`), or at once."""
+        QgsSettings().setValue(ANIMATION_SETTING, bool(on))
+        if self._ribbon is not None:
+            self._ribbon.set_animated(on)
 
     def set_skip_placed(self, on):
         """Menus on the ribbon leave out what it has already (`on`), or show

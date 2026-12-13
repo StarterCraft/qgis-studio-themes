@@ -9,7 +9,7 @@ left edge is the current one. With `snap`, the strip never rests between two
 sections: scrolled far enough (SNAP_DISTANCE) it goes on to the next one,
 else back.
 """
-from qgis.PyQt.QtCore import QAbstractAnimation, QEasingCurve, QEvent, QPropertyAnimation, QRect, QSize, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtCore import QAbstractAnimation, QEasingCurve, QEvent, QPropertyAnimation, QRect, QSize, Qt, QTimer, QVariantAnimation, pyqtSignal
 from qgis.PyQt.QtGui import QFont, QFontInfo, QPainter
 from qgis.PyQt.QtWidgets import QApplication, QFrame, QHBoxLayout, QScrollArea, QSizePolicy, QWidget
 
@@ -96,6 +96,56 @@ class _TabMark(QWidget):
         painter.end()
 
 
+class PageSlide(QWidget):
+    """The change from one tab's page to another's, one page at a time: over
+    the stack of pages, pictures of both slide sideways as the super ribbon
+    does. The new page is already there below, and gets the clicks."""
+
+    def __init__(self, pages):
+        super().__init__(pages)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.hide()
+        self._old = self._new = None
+        self._forward = True
+        self._motion = QVariantAnimation(self)
+        self._motion.setStartValue(0.0)
+        self._motion.setEndValue(1.0)
+        self._motion.setDuration(SCROLL_TIME)
+        self._motion.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._motion.valueChanged.connect(lambda _value: self.update())
+        self._motion.finished.connect(self.stop)
+
+    def run(self, change, forward):
+        """Call `change` (shows the new page) and slide to it, from the
+        right when `forward`. A slide still running goes on from what it
+        shows."""
+        pages = self.parentWidget()
+        old = pages.grab()
+        self.stop()
+        change()
+        self._old, self._new, self._forward = old, pages.grab(), forward
+        self.setGeometry(pages.rect())
+        self.raise_()
+        self.show()
+        self._motion.start()
+
+    def stop(self):
+        self._motion.stop()
+        self.hide()
+        self._old = self._new = None
+
+    def paintEvent(self, _event):  # pylint: disable=invalid-name
+        if self._old is None:
+            return
+        width = self.width()
+        moved = round(width * self._motion.currentValue())
+        sign = 1 if self._forward else -1
+        painter = QPainter(self)
+        painter.drawPixmap(-sign * moved, 0, self._old)
+        painter.drawPixmap(sign * (width - moved), 0, self._new)
+        painter.end()
+
+
 class SuperStrip(QScrollArea):
     """The sections, in the tabs' order (see the module docstring)."""
 
@@ -110,6 +160,8 @@ class SuperStrip(QScrollArea):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.snap = False
+        # Whether it glides to a tab, or is there at once.
+        self.animated = True
         self._titles = list(titles)
         self._content = QWidget()
         self._content.setObjectName("studioRibbonContent")
@@ -239,7 +291,7 @@ class SuperStrip(QScrollArea):
     def _go(self, x, index, animate=True):
         self._stop()
         bar = self.horizontalScrollBar()
-        if not animate or not self.isVisible() or bar.value() == x:
+        if not animate or not self.animated or not self.isVisible() or bar.value() == x:
             bar.setValue(x)
             self._anchor = (index, self._offset(index, x))
             return

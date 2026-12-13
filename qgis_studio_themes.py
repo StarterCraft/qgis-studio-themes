@@ -46,7 +46,7 @@ from . import studio_icons, studio_pro, studio_scheme, studio_splash, studio_too
 from .studio_events import EventHub, menu_of
 from .studio_i18n import tr
 from .studio_layers import LayersPanel
-from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, SUPER_WIDTH, StudioRibbon, save_super_style, set_tip_aliases, set_tip_names, skip_placed, sticky_faces, super_style, tip_aliases, tip_names
+from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, SUPER_WIDTH, StudioRibbon, animated, save_super_style, set_tip_aliases, set_tip_names, skip_placed, sticky_faces, super_style, tip_aliases, tip_names
 from .studio_ribbon_editor import RibbonEditorDialog
 from .studio_scheme_editor import ColorSchemeWindow
 from .studio_toolbars import NAME_STYLES, POSITIONS, TITLE_SIZE, TITLE_SIZES, WEIGHTS, ToolbarLabels, name_rules
@@ -2762,6 +2762,13 @@ class SettingsDialog(QDialog):
         self._edit_ribbon.setToolTip("Choose the ribbon's tabs, groups and buttons (shown from the next start).")
         self._edit_ribbon.clicked.connect(plugin.show_ribbon_editor)
         form.addRow("Ribbon layout", self._edit_ribbon)
+        self._animated = QCheckBox("Slide to the chosen tab")
+        self._animated.setChecked(animated())
+        self._animated.setToolTip(
+            "Switching tabs moves the ribbon sideways to the new one. Off: the new tab shows at once."
+        )
+        self._animated.toggled.connect(plugin.set_ribbon_animated)
+        form.addRow("Ribbon animation", self._animated)
         mode, titles, snap, unique = super_style()
         self._super_mode = self._combo(self.SUPER_MODES, mode)
         self._super_mode.setToolTip(
@@ -2980,6 +2987,7 @@ class SettingsDialog(QDialog):
         self._ribbon_size.setEnabled(ribbon)
         self._density.setEnabled(ribbon)
         self._edit_ribbon.setEnabled(ribbon)
+        self._animated.setEnabled(ribbon)
         self._super_mode.setEnabled(ribbon)
         for widget in (self._super_titles, self._super_snap, self._super_unique):
             widget.setEnabled(ribbon and self._super_mode.currentData() != "off")
@@ -3886,6 +3894,10 @@ class QgisStudioThemesPlugin:
     def set_ribbon_skip_placed(self, on):
         """Menus on the ribbon leave out what it has already (`on`)."""
         self._ribbon.set_skip_placed(on)
+
+    def set_ribbon_animated(self, on):
+        """Switching the ribbon's tabs animated (`on`)."""
+        self._ribbon.set_animated(on)
 
     def set_super_ribbon(self, mode, titles, snap, unique):
         """The super ribbon's settings (studio_ribbon.super_style), shown at
