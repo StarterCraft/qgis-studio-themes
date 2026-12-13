@@ -1085,6 +1085,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Find</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Find and replace in the text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Drag for a button opening this menu</source>
         <translation type="unfinished"></translation>
     </message>

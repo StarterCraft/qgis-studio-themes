@@ -17,7 +17,7 @@ Two views of the same file:
   group's rows or a dropdown's list, never clicked; {title} and {id} in
   them stand for the label and objectName of the command they are for.
 - YAML: the file as text (format in ribbon.yaml's header), checked before it
-  is used.
+  is used; Ctrl+F finds and Ctrl+H replaces in it (QGIS's own search bar).
 
 The tree's entries map onto ribbon.yaml's sources: a command of a toolbar
 ("toolbar:" with "actions:"), a command of the main window ("main:"), a
@@ -31,14 +31,14 @@ import os
 import re
 
 import yaml
-from qgis.gui import QgsCodeEditor, QgsCodeEditorColorScheme
+from qgis.gui import QgsCodeEditor, QgsCodeEditorColorScheme, QgsCodeEditorWidget
 from qgis.PyQt import sip
 from qgis.PyQt.Qsci import QsciLexerCustom, QsciScintilla
 from qgis.PyQt.QtCore import (
     QDir, QDirIterator, QItemSelectionModel, QMimeData, QProcess, QSize, Qt, QTimer, QUrl,
     pyqtSignal,
 )
-from qgis.PyQt.QtGui import QBrush, QDesktopServices, QIcon, QPalette, QPixmap
+from qgis.PyQt.QtGui import QBrush, QDesktopServices, QIcon, QKeySequence, QPalette, QPixmap
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView, QAction, QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel,
     QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QSizePolicy, QSplitter, QTabWidget, QToolBar,
@@ -1272,6 +1272,12 @@ class RibbonEditorDialog(QDialog):
         layout = QVBoxLayout(widget)
         self._text = _YamlEditor()
         self._text.textChanged.connect(self._text_changed)
+        # QGIS's search and replace bar over the text (Ctrl+F, Ctrl+H, F3).
+        self._searchable = QgsCodeEditorWidget(self._text)
+        find = QPushButton(_t("Find"))
+        shortcut = QKeySequence(QKeySequence.StandardKey.Find).toString(QKeySequence.SequenceFormat.NativeText)
+        find.setToolTip(f"{_t('Find and replace in the text')} ({shortcut})")
+        find.clicked.connect(self._searchable.triggerFind)
         check = QPushButton(_t("Check"))
         check.clicked.connect(self._check_text)
         self._text_status = QLabel()
@@ -1279,8 +1285,9 @@ class RibbonEditorDialog(QDialog):
         _free_width(self._text_status)
         row = QHBoxLayout()
         row.addWidget(self._text_status, 1)
+        row.addWidget(find)
         row.addWidget(check)
-        layout.addWidget(self._text, 1)
+        layout.addWidget(self._searchable, 1)
         layout.addLayout(row)
         return widget
 
@@ -2344,6 +2351,17 @@ class RibbonEditorDialog(QDialog):
         color = "#d04040" if error else self.palette().color(QPalette.ColorRole.WindowText).name()
         self._message.setText(f"<span style='color:{color}'>{_html(text)}</span>" if text else "")
         self._message.setVisible(bool(text))
+
+    def keyPressEvent(self, event):  # pylint: disable=invalid-name
+        """Enter in the search bar finds the next match, never saves (it
+        would go on to the default button); Ctrl+F opens the bar from
+        anywhere in the YAML view."""
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and self._searchable.isAncestorOf(self.focusWidget()):
+            return
+        if event.matches(QKeySequence.StandardKey.Find) and self._views.currentIndex() == 1:
+            self._searchable.triggerFind()
+            return
+        super().keyPressEvent(event)
 
     def reject(self):  # pylint: disable=invalid-name
         """Close (the button, Escape, the window's close): asks first when

@@ -1085,6 +1085,14 @@
         <translation>Проверить</translation>
     </message>
     <message>
+        <source>Find</source>
+        <translation>Найти</translation>
+    </message>
+    <message>
+        <source>Find and replace in the text</source>
+        <translation>Поиск и замена в тексте</translation>
+    </message>
+    <message>
         <source>Drag for a button opening this menu</source>
         <translation>Перетащите, чтобы получить кнопку, открывающую это меню</translation>
     </message>
