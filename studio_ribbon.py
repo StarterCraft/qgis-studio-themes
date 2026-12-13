@@ -2099,28 +2099,44 @@ class StudioRibbon(QObject):
                     for column, name in enumerate(names):
                         if by_name.get(name):
                             widget = by_name[name].pop(0)
-                            grid.addWidget(widget, row, column, Qt.AlignmentFlag.AlignLeft)
+                            self._add_to_grid(grid, widget, row, column)
                             placed.add(id(widget))
             rest = [w for _n, w in small if id(w) not in placed]
             start = grid.columnCount() if placed else 0
             # The labelled most used commands first, then the icons from a
             # column of their own.
             for i, widget in enumerate(labelled):
-                grid.addWidget(widget, i % ROWS, start + i // ROWS, Qt.AlignmentFlag.AlignLeft)
+                self._add_to_grid(grid, widget, i % ROWS, start + i // ROWS)
             if labelled:
                 start += -(-len(labelled) // ROWS)
             for i, widget in enumerate(rest):
-                grid.addWidget(widget, i % ROWS, start + i // ROWS, Qt.AlignmentFlag.AlignLeft)
+                self._add_to_grid(grid, widget, i % ROWS, start + i // ROWS)
             for row in range(ROWS):
                 grid.setRowMinimumHeight(row, ROW_HEIGHT)
             body.addLayout(grid)
-            body.setAlignment(grid, Qt.AlignmentFlag.AlignTop)
+            # Left too with labels: a group name wider than the buttons must
+            # not stretch them past the widest one.
+            labels = labelled or any(w.property("studioRibbon") == "small" for _n, w in small)
+            body.setAlignment(grid, Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft if labels
+                              else Qt.AlignmentFlag.AlignTop)
         if body.count() == 0:
             group.deleteLater()
             return None
         self._centre_large(group)
         self._lay_out_group(group, body, title)
         return group
+
+    @staticmethod
+    def _add_to_grid(grid, widget, row, column):
+        """A button with a label is as wide as its column's widest, so their
+        hover fills and drop-down arrows line up; others keep their width."""
+        if widget.property("studioRibbon") == "small":
+            policy = widget.sizePolicy()
+            policy.setHorizontalPolicy(QSizePolicy.Policy.Minimum)
+            widget.setSizePolicy(policy)
+            grid.addWidget(widget, row, column)
+        else:
+            grid.addWidget(widget, row, column, Qt.AlignmentFlag.AlignLeft)
 
     @staticmethod
     def _centre_large(group):
