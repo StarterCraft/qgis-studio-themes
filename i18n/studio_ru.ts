@@ -1472,6 +1472,18 @@
         <source>A last tab with the menus and commands that are nowhere else on the ribbon, also the hidden ones: handy while setting the ribbon up. It fills by itself.</source>
         <translation>Последняя вкладка с меню и командами, которых больше нигде нет на ленте, в том числе скрытыми: пригодится при настройке ленты. Заполняется сама.</translation>
     </message>
+    <message>
+        <source>Identifier</source>
+        <translation>Идентификатор</translation>
+    </message>
+    <message>
+        <source>Groups with the same identifier stand for each other: on the super ribbon (all tabs in one strip) only the first of them shows. Any text will do.</source>
+        <translation>Группы с одинаковым идентификатором заменяют друг друга: на суперленте (все вкладки подряд в одной полосе) видна только первая из них. Подойдёт любой текст.</translation>
+    </message>
+    <message>
+        <source>Super ribbon: shows {shown}, leaves out {others}</source>
+        <translation>Суперлента: видна {shown}, опущены {others}</translation>
+    </message>
 </context>
 <context>
     <name>scheme</name>

@@ -34,6 +34,8 @@
 #   layout:  labels | icons | auto   (auto: plugins' groups; large labelled buttons
 #            for up to 3 actions, else icons)
 #   rows:    explicit rows of small buttons, lists of objectNames (optional)
+#   id:      (optional) an identifier of one's own. Of groups with the same one only the first shows on
+#            the super ribbon (all tabs in one strip, Settings); one tab at a time, all of them show
 #
 # labels: (optional, after tabs:) texts of one's own for buttons, wherever they are:
 #   labels:
@@ -54,6 +56,7 @@ tabs:
   - title: "Project"
     groups:
       - title: "Project"
+        id: "project"
         sources:
           - main:
               - "mActionNewProject"
@@ -98,6 +101,7 @@ tabs:
   - title: "Home"
     groups:
       - title: "Project"
+        id: "project"
         sources:
           - toolbar: "mFileToolBar"
         large: ["mActionNewProject", "mActionOpenProject", "mActionSaveProject"]
@@ -121,6 +125,7 @@ tabs:
         labelled: ["mActionZoomIn", "mActionZoomOut", "mActionZoomFullExtent"]
         layout: icons
       - title: "Select"
+        id: "select"
         sources:
           - toolbar: "mSelectionToolBar"
             actions: ["ActionSelect", "ActionDeselection"]
@@ -211,6 +216,7 @@ tabs:
         layout: labels
       - &select
         title: "Select"
+        id: "select"
         sources:
           - toolbar: "mSelectionToolBar"
             actions: ["ActionSelect", "ActionDeselection"]

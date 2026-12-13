@@ -147,6 +147,7 @@ def tabs_from_data(data):
                 "title": group["title"], "layout": group.get("layout", studio_ribbon.LABELS),
                 "large": list(group.get("large") or ()), "labelled": list(group.get("labelled") or ()),
                 "rows": [list(r) for r in group.get("rows") or ()],
+                "id": group.get("id"),
                 "entries": entries,
             })
         tabs.append({"title": tab["title"], "groups": groups})
@@ -184,7 +185,10 @@ def data_from_tabs(tabs):
                     last["main"].append(entry["name"])
                 else:
                     sources.append({"main": [entry["name"]]})
-            item = {"title": group["title"], "sources": sources}
+            item = {"title": group["title"]}
+            if group.get("id"):
+                item["id"] = group["id"]
+            item["sources"] = sources
             if group.get("large"):
                 item["large"] = list(dict.fromkeys(group["large"]))
             if group.get("labelled"):
@@ -242,6 +246,8 @@ def dump(data, head=None):
         lines.append("    groups:")
         for group in tab["groups"]:
             lines.append(f"      - title: {_quoted(group['title'])}")
+            if group.get("id"):
+                lines.append(f"        id: {_quoted(group['id'])}")
             if not group["sources"]:
                 lines.append("        sources: []")
             else:
@@ -1222,6 +1228,13 @@ class RibbonEditorDialog(QDialog):
         for value, text in self.LAYOUTS:
             self._layout.addItem(_t(text), value)
         self._layout.currentIndexChanged.connect(self._layout_changed)
+        # Groups with the same one stand for each other (ribbon.yaml id:).
+        self._group_id = QLineEdit()
+        self._group_id.setPlaceholderText(_t("(none)"))
+        self._group_id.setToolTip(_t(
+            "Groups with the same identifier stand for each other: on the super ribbon (all tabs in one "
+            "strip) only the first of them shows. Any text will do."))
+        self._group_id.textEdited.connect(self._group_id_edited)
         self._command = QComboBox()
         self._command.setEditable(True)
         # Not as wide as its longest command.
@@ -1263,6 +1276,7 @@ class RibbonEditorDialog(QDialog):
         icon_layout.addWidget(self._icon_note, 1)
         form.addRow(_t("Icon"), self._icon_row)
         form.addRow(_t("Buttons"), self._layout)
+        form.addRow(_t("Identifier"), self._group_id)
         form.addRow(self._info)
         self._show_properties(None)
         return box
@@ -1674,7 +1688,8 @@ class RibbonEditorDialog(QDialog):
             tree.addTopLevelItem(tab_item)
             for group in tab["groups"]:
                 data = {"kind": "group", "layout": group["layout"], "large": list(group["large"]),
-                        "labelled": list(group.get("labelled") or ()), "rows": group["rows"]}
+                        "labelled": list(group.get("labelled") or ()), "rows": group["rows"],
+                        "id": group.get("id")}
                 group_item = self._make_container(group["title"], data)
                 tab_item.addChild(group_item)
                 for entry in group["entries"]:
@@ -1697,7 +1712,7 @@ class RibbonEditorDialog(QDialog):
                 large = [n for n in data["large"] if n in shown or not self._catalog.found(n)]
                 labelled = [n for n in data.get("labelled", ()) if n in shown or not self._catalog.found(n)]
                 groups.append({"title": group.text(0).strip(), "layout": data["layout"], "large": large,
-                               "labelled": labelled,
+                               "labelled": labelled, "id": data.get("id"),
                                "rows": data["rows"], "entries": [self._entry_of(c) for c in _children(group)]})
             tabs.append({"title": tab.text(0).strip(), "groups": groups})
         return tabs
@@ -1929,7 +1944,8 @@ class RibbonEditorDialog(QDialog):
                               (self._icon_row, (button and not listed) or (dropdown and bool(entry_key(item.data(0, ROLE))))),
                               (self._inline, depth == ITEM and self._is_menu_item(item)),
                               (self._titled, depth == ITEM and self._is_menu_item(item)),
-                              (self._layout, depth == GROUP)):
+                              (self._layout, depth == GROUP),
+                              (self._group_id, depth == GROUP)):
             form.setRowVisible(widget, shown)
         self._info.setText("")
         if depth is None:
@@ -1944,9 +1960,9 @@ class RibbonEditorDialog(QDialog):
             blocked = self._layout.blockSignals(True)
             self._layout.setCurrentIndex(max(0, self._layout.findData(data["layout"])))
             self._layout.blockSignals(blocked)
-            if data["rows"]:
-                rows = " | ".join(", ".join(r) for r in data["rows"])
-                self._info.setText(_t("Rows (YAML): {rows}").format(rows=rows))
+            if self._group_id.text().strip() != (data.get("id") or ""):
+                self._group_id.setText(data.get("id") or "")
+            self._show_group_info(item)
             return
         entry = item.data(0, ROLE)
         if (button and not listed) or dropdown:
@@ -2170,6 +2186,33 @@ class RibbonEditorDialog(QDialog):
         data["layout"] = self._layout.currentData()
         item.setData(0, ROLE, data)
         self._tree_changed()
+
+    def _group_id_edited(self, text):
+        item = self._tree.currentItem()
+        if item is None or _depth(item) != GROUP:
+            return
+        data = item.data(0, ROLE)
+        data["id"] = text.strip() or None
+        item.setData(0, ROLE, data)
+        self._show_group_info(item)
+        self._tree_changed(typing=True)
+
+    def _show_group_info(self, item):
+        """Under a group's properties: its rows, and the groups with its
+        identifier, first the one the super ribbon shows."""
+        data = item.data(0, ROLE)
+        lines = []
+        if data["rows"]:
+            rows = " | ".join(", ".join(r) for r in data["rows"])
+            lines.append(_t("Rows (YAML): {rows}").format(rows=rows))
+        if data.get("id"):
+            same = [f"{tr(tab.text(0), 'title')} > {tr(group.text(0), 'title')}"
+                    for tab in _children(self._tree.invisibleRootItem()) for group in _children(tab)
+                    if group.data(0, ROLE).get("id") == data["id"]]
+            if len(same) > 1:
+                lines.append(_t("Super ribbon: shows {shown}, leaves out {others}").format(
+                    shown=same[0], others=", ".join(same[1:])))
+        self._info.setText("\n".join(lines))
 
     # ---- The text -------------------------------------------------------------
 

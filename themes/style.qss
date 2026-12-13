@@ -623,6 +623,13 @@ QWidget#studioRibbonContent {
     background: transparent;
     border: none;
 }
+/* The super ribbon (studio_superribbon): a tab's name at the left of its
+ * groups, upright or across, on the tab row's surface. */
+QWidget#studioRibbonTabMark {
+    background-color: @ribbon_tab_hover;
+    border-right: 1px solid @line;
+    color: @text;
+}
 /* Groups are set apart by a line that stops short of the page's top and
  * bottom edges (a gradient border: transparent at both ends). */
 QFrame#studioRibbonGroup {

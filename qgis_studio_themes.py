@@ -46,7 +46,7 @@ from . import studio_icons, studio_pro, studio_scheme, studio_splash, studio_too
 from .studio_events import EventHub, menu_of
 from .studio_i18n import tr
 from .studio_layers import LayersPanel
-from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, StudioRibbon, set_tip_aliases, set_tip_names, skip_placed, sticky_faces, tip_aliases, tip_names
+from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, SUPER_WIDTH, StudioRibbon, save_super_style, set_tip_aliases, set_tip_names, skip_placed, sticky_faces, super_style, tip_aliases, tip_names
 from .studio_ribbon_editor import RibbonEditorDialog
 from .studio_scheme_editor import ColorSchemeWindow
 from .studio_toolbars import NAME_STYLES, POSITIONS, TITLE_SIZE, TITLE_SIZES, WEIGHTS, ToolbarLabels, name_rules
@@ -2666,6 +2666,16 @@ class SettingsDialog(QDialog):
         ("standard", "Standard"),
     )
 
+    SUPER_MODES = (
+        ("off", "Off"),
+        ("wide", f"In windows {SUPER_WIDTH} px wide or more"),
+        ("always", "Always"),
+    )
+    SUPER_TITLES = (
+        ("vertical", "Vertical"),
+        ("horizontal", "Horizontal"),
+    )
+
     POSITIONS = (
         ("off", "Off"),
         ("top", "Above the buttons"),
@@ -2752,6 +2762,30 @@ class SettingsDialog(QDialog):
         self._edit_ribbon.setToolTip("Choose the ribbon's tabs, groups and buttons (shown from the next start).")
         self._edit_ribbon.clicked.connect(plugin.show_ribbon_editor)
         form.addRow("Ribbon layout", self._edit_ribbon)
+        mode, titles, snap, unique = super_style()
+        self._super_mode = self._combo(self.SUPER_MODES, mode)
+        self._super_mode.setToolTip(
+            "All tabs one after another in one strip, scrolled with the mouse wheel; a click on a tab "
+            "brings it to the left edge."
+        )
+        self._super_titles = self._combo(self.SUPER_TITLES, titles)
+        self._super_titles.setToolTip("The tabs' names between their groups on the super ribbon.")
+        self._super_snap = QCheckBox("Snap to tabs when scrolling")
+        self._super_snap.setChecked(snap)
+        self._super_snap.setToolTip(
+            "Scrolled far enough, the super ribbon goes on until the next tab is at its left edge; "
+            "otherwise it goes back."
+        )
+        self._super_unique = QCheckBox("Leave out repeated groups")
+        self._super_unique.setChecked(unique)
+        self._super_unique.setToolTip(
+            "Of the groups with the same identifier, only the first is on the super ribbon. Edit Ribbon… "
+            "gives groups their identifiers."
+        )
+        form.addRow("Super ribbon", self._super_mode)
+        form.addRow("Super ribbon tab names", self._super_titles)
+        form.addRow("", self._super_snap)
+        form.addRow("", self._super_unique)
         self._sticky = QCheckBox("Keep the last chosen tool on its button")
         self._sticky.setChecked(sticky_faces())
         self._sticky.setToolTip(
@@ -2843,6 +2877,10 @@ class SettingsDialog(QDialog):
         self._fit_names()
         for combo in (self._position, self._names, self._size, self._weight, self._ribbon_size, self._density):
             combo.currentIndexChanged.connect(self._changed)
+        for combo in (self._super_mode, self._super_titles):
+            combo.currentIndexChanged.connect(self._super_changed)
+        for box in (self._super_snap, self._super_unique):
+            box.toggled.connect(self._super_changed)
         self._interface.currentIndexChanged.connect(self._interface_changed)
         self._icon_style.currentIndexChanged.connect(self._icon_style_changed)
         self._panel_icons.currentIndexChanged.connect(
@@ -2906,6 +2944,12 @@ class SettingsDialog(QDialog):
         self._load_names()
         self._changed()
 
+    def _super_changed(self, _value=None):
+        self._fit_names()
+        self._plugin.set_super_ribbon(
+            self._super_mode.currentData(), self._super_titles.currentData(),
+            self._super_snap.isChecked(), self._super_unique.isChecked())
+
     def _changed(self, _index=None):
         self._fit_names()
         position, names = self._position.currentData(), self._names.currentData()
@@ -2936,6 +2980,9 @@ class SettingsDialog(QDialog):
         self._ribbon_size.setEnabled(ribbon)
         self._density.setEnabled(ribbon)
         self._edit_ribbon.setEnabled(ribbon)
+        self._super_mode.setEnabled(ribbon)
+        for widget in (self._super_titles, self._super_snap, self._super_unique):
+            widget.setEnabled(ribbon and self._super_mode.currentData() != "off")
         self._names.setEnabled(position != "off")
         for combo in (self._size, self._weight):
             combo.setEnabled(position != "off")
@@ -3839,6 +3886,12 @@ class QgisStudioThemesPlugin:
     def set_ribbon_skip_placed(self, on):
         """Menus on the ribbon leave out what it has already (`on`)."""
         self._ribbon.set_skip_placed(on)
+
+    def set_super_ribbon(self, mode, titles, snap, unique):
+        """The super ribbon's settings (studio_ribbon.super_style), shown at
+        once."""
+        save_super_style(mode, titles, snap, unique)
+        self._ribbon.apply_super()
 
     def set_hide_welcome(self, on):
         """QGIS's welcome screen kept hidden (`on`), or left to QGIS."""

@@ -33,6 +33,11 @@ saves them hidden). Pages are built when first shown and again when their
 toolbars change, so startup builds one page and nothing runs while the
 ribbon simply shows; all styling comes from the theme's stylesheet
 (style.qss, object names and the studioRibbon property).
+
+The super ribbon (SUPER_SETTING, off by default): in a wide window, or
+always, the pages of all tabs one after another in one strip
+(studio_superribbon); of the groups given the same id: in ribbon.yaml only
+the first shows there (repeated_groups). All pages are built then.
 """
 import html
 import json
@@ -43,7 +48,7 @@ import yaml
 from qgis.core import Qgis, QgsApplication, QgsSettings, QgsStringUtils
 from qgis.gui import QgsCodeEditor, QgsGui
 from qgis.PyQt import sip
-from qgis.PyQt.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer
+from qgis.PyQt.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QFont, QFontInfo, QFontMetrics, QIcon, QIconEngine, QPainter, QPalette, QPixmap
 from qgis.PyQt.QtWidgets import (
     QAction, QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu, QScrollArea, QSizePolicy, QStackedWidget, QTabBar,
@@ -54,6 +59,7 @@ from qgis.utils import plugins
 from . import studio_toolbars
 from .studio_events import menu_of
 from .studio_i18n import label as translated_label, tr
+from .studio_superribbon import TITLES as SUPER_TITLES, SuperStrip
 
 HOST_NAME = "studioRibbonHost"
 # The tab shown, whether the ribbon is collapsed to its tabs, and the
@@ -108,6 +114,41 @@ def set_tip_aliases(on):
 
 def set_tip_names(on):
     QgsSettings().setValue(TIP_NAMES_SETTING, bool(on))
+
+
+# The super ribbon (see the module docstring): off, in windows at least
+# SUPER_WIDTH wide, or always; the tabs' names on it (SUPER_TITLES); whether
+# it snaps to tabs; whether groups with the id of one before them are left
+# out of it.
+SUPER_SETTING = "studio_themes/superRibbon"
+SUPER_TITLES_SETTING = "studio_themes/superRibbonTitles"
+SUPER_SNAP_SETTING = "studio_themes/superRibbonSnap"
+SUPER_UNIQUE_SETTING = "studio_themes/superRibbonSkipRepeated"
+SUPER_MODES = ("off", "wide", "always")
+SUPER_WIDTH = 1600
+# Once on, it stays until the window is this much narrower than SUPER_WIDTH,
+# so resizing around it does not switch back and forth.
+SUPER_SLACK = 40
+# Milliseconds the window's width must rest before the ribbon switches.
+SUPER_DELAY = 150
+
+
+def super_style():
+    """(mode, names, snap, leave out repeated groups) of the super ribbon."""
+    settings = QgsSettings()
+    mode = settings.value(SUPER_SETTING, "off", type=str)
+    titles = settings.value(SUPER_TITLES_SETTING, SUPER_TITLES[0], type=str)
+    return (mode if mode in SUPER_MODES else "off", titles if titles in SUPER_TITLES else SUPER_TITLES[0],
+            settings.value(SUPER_SNAP_SETTING, False, type=bool),
+            settings.value(SUPER_UNIQUE_SETTING, True, type=bool))
+
+
+def save_super_style(mode, titles, snap, unique):
+    settings = QgsSettings()
+    settings.setValue(SUPER_SETTING, mode)
+    settings.setValue(SUPER_TITLES_SETTING, titles)
+    settings.setValue(SUPER_SNAP_SETTING, bool(snap))
+    settings.setValue(SUPER_UNIQUE_SETTING, bool(unique))
 
 
 # Qt's "no maximum" widget size.
@@ -450,6 +491,7 @@ def parse_tabs(data):
     parse_labels(data)
     parse_icons(data)
     parse_hidden(data)
+    parse_group_ids(data)
     return tuple(tabs)
 
 
@@ -460,6 +502,36 @@ def parse_setup_tab(data):
     if not isinstance(shown, bool):
         raise ValueError("ribbon.yaml: setup_tab: expected true or false")
     return shown
+
+
+def parse_group_ids(data):
+    """The groups' id: in ribbon.yaml, as {(tab title, group's place in it):
+    id}. Groups given the same one stand for each other (repeated_groups)."""
+    found = {}
+    for tab in data["tabs"]:
+        for place, group in enumerate(tab.get("groups") or []):
+            name = group.get("id")
+            if name is None:
+                continue
+            if not isinstance(name, str) or not name:
+                raise ValueError(f"tab {tab['title']!r}, group {group['title']!r}: id: expected text")
+            found[tab["title"], place] = name
+    return found
+
+
+def repeated_groups():
+    """The groups with the id of a group before them, as {(tab index, place
+    in it)}: the super ribbon leaves them out."""
+    taken, repeated = set(), set()
+    for index, (title, groups) in enumerate(TABS):
+        for place in range(len(groups)):
+            name = GROUP_IDS.get((title, place))
+            if name is None:
+                continue
+            if name in taken:
+                repeated.add((index, place))
+            taken.add(name)
+    return repeated
 
 
 def parse_hidden(data):
@@ -533,9 +605,10 @@ def load_tabs(path=TABS_FILE):
 
 def _startup_tabs():
     """(tabs, file read, why the profile's file was not read or None);
-    LABEL_OVERRIDES, ICON_OVERRIDES and HIDDEN from the same file."""
-    global LABEL_OVERRIDES, ICON_OVERRIDES, HIDDEN  # pylint: disable=global-statement
-    LABEL_OVERRIDES, ICON_OVERRIDES, HIDDEN = {}, {}, frozenset()
+    LABEL_OVERRIDES, ICON_OVERRIDES, HIDDEN and GROUP_IDS from the same
+    file."""
+    global LABEL_OVERRIDES, ICON_OVERRIDES, HIDDEN, GROUP_IDS  # pylint: disable=global-statement
+    LABEL_OVERRIDES, ICON_OVERRIDES, HIDDEN, GROUP_IDS = {}, {}, frozenset(), {}
     try:
         path = user_tabs_file()
     except (ImportError, RuntimeError):
@@ -548,6 +621,7 @@ def _startup_tabs():
             LABEL_OVERRIDES = parse_labels(data)
             ICON_OVERRIDES = parse_icons(data)
             HIDDEN = parse_hidden(data)
+            GROUP_IDS = parse_group_ids(data)
             return tabs, path, None
         except (OSError, ValueError, yaml.YAMLError) as error:
             try:
@@ -557,8 +631,15 @@ def _startup_tabs():
                     Qgis.MessageLevel.Warning)
             except (ImportError, RuntimeError):
                 pass
+            GROUP_IDS = _default_group_ids()
             return load_tabs(), TABS_FILE, f"{error}"
+    GROUP_IDS = _default_group_ids()
     return load_tabs(), TABS_FILE, None
+
+
+def _default_group_ids():
+    with open(TABS_FILE, encoding="utf-8") as stream:
+        return parse_group_ids(yaml.safe_load(stream))
 
 
 # Buttons' texts of one's own (ribbon.yaml labels:), by objectName.
@@ -567,6 +648,8 @@ LABEL_OVERRIDES = {}
 ICON_OVERRIDES = {}
 # What the ribbon does not show by itself (ribbon.yaml hidden:).
 HIDDEN = frozenset()
+# The groups' identifiers (ribbon.yaml id:), by tab title and place in it.
+GROUP_IDS = {}
 
 
 # The tabs shown, the file they came from and the profile file's error.
@@ -575,7 +658,8 @@ TABS, TABS_SOURCE, TABS_ERROR = _startup_tabs()
 
 def reload_tabs_file():
     """Read ribbon.yaml again (the editor saved it): TABS, TABS_SOURCE,
-    TABS_ERROR, LABEL_OVERRIDES, ICON_OVERRIDES and HIDDEN as at startup."""
+    TABS_ERROR, LABEL_OVERRIDES, ICON_OVERRIDES, HIDDEN and GROUP_IDS as
+    at startup."""
     global TABS, TABS_SOURCE, TABS_ERROR  # pylint: disable=global-statement
     TABS, TABS_SOURCE, TABS_ERROR = _startup_tabs()
 # The tab shown when none was chosen yet.
@@ -1121,7 +1205,10 @@ class _Tabs(QTabBar):
 class Ribbon(QWidget):
     """The tabs and the current page (see the module docstring). Pages
     are built by `build(index, page)` when first shown and after
-    invalidate()."""
+    invalidate(). As the super ribbon (set_super) it shows them all in one
+    strip instead (studio_superribbon)."""
+
+    resized = pyqtSignal()
 
     def __init__(self, titles, build, corner, parent=None):
         super().__init__(parent)
@@ -1184,6 +1271,11 @@ class Ribbon(QWidget):
             page.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             page.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             self.pages.addWidget(page)
+        self.super_on = False
+        self.strip = SuperStrip(titles)
+        self.strip.reached.connect(self._strip_reached)
+        self._following = False
+        self.pages.addWidget(self.strip)
         layout.addWidget(self.pages)
         self.tabs.currentChanged.connect(self._show_page)
         self.tabs.tabBarDoubleClicked.connect(lambda _index: self.collapse.toggle())
@@ -1200,11 +1292,19 @@ class Ribbon(QWidget):
         """The page's toolbars changed: built again now if it shows, else
         when it is next shown."""
         self._built.discard(index)
-        if index == self.tabs.currentIndex():
+        if self.super_on:
+            self._ensure_built(index)
+            self._fit_strip()
+        elif index == self.tabs.currentIndex():
             self._show_page(index)
 
     def _show_page(self, index):
         if index < 0:
+            return
+        if self.super_on:
+            # Scrolled there already (_strip_reached).
+            if not self._following:
+                self.strip.show_section(index)
             return
         self._ensure_built(index)
         self.pages.setCurrentIndex(index)
@@ -1214,13 +1314,64 @@ class Ribbon(QWidget):
         if index not in self._built:
             self._built.add(index)
             page = self.pages.widget(index)
-            old = page.takeWidget()
-            page.setWidget(self._build(index, old))
+            # The page it replaces may be of the other kind of ribbon.
+            old = page.takeWidget() or self.strip.take_page(index)
+            new = self._build(index, old)
+            if self.super_on:
+                self.strip.set_page(index, new)
+            else:
+                page.setWidget(new)
+
+    def set_super(self, on):
+        """All tabs' pages in one strip (`on`), or one page at a time. Every
+        page is built anew: the strip leaves some groups out."""
+        if on == self.super_on:
+            return
+        self.super_on = on
+        self._built.clear()
+        index = self.tabs.currentIndex()
+        self.setUpdatesEnabled(False)
+        try:
+            if on:
+                for each in range(self.tabs.count()):
+                    self._ensure_built(each)
+                self.pages.setCurrentWidget(self.strip)
+                self._fit_height()
+                self._fit_strip()
+                self.strip.show_section(self.tabs.currentIndex(), animate=False)
+            else:
+                for each in range(self.tabs.count()):
+                    self.tabs.setTabVisible(each, True)
+                self._show_page(index)
+        finally:
+            self.setUpdatesEnabled(True)
+
+    def _fit_strip(self):
+        """The strip's sections changed: a tab whose groups are all left out
+        has none, and is not shown."""
+        for index in range(self.tabs.count()):
+            shown = self.strip.has_section(index)
+            if self.tabs.isTabVisible(index) != shown:
+                self.tabs.setTabVisible(index, shown)
+        self.strip.refit()
+
+    def _strip_reached(self, index):
+        """The strip was scrolled to tab `index`: the current one now."""
+        self._following = True
+        try:
+            self.tabs.setCurrentIndex(index)
+        finally:
+            self._following = False
+
+    def resizeEvent(self, event):  # pylint: disable=invalid-name
+        super().resizeEvent(event)
+        if event.size().width() != event.oldSize().width():
+            self.resized.emit()
 
     def prebuild_next(self):
         """Build one page not built yet (in idle time, so the first click
         on each tab shows it at once); False when every page is built."""
-        for index in range(self.pages.count()):
+        for index in range(self.tabs.count()):
             if index not in self._built:
                 self._ensure_built(index)
                 return True
@@ -1274,7 +1425,11 @@ class Ribbon(QWidget):
         self.tabs.update()
 
     def wheelEvent(self, event):  # pylint: disable=invalid-name
-        """The wheel scrolls a page wider than the window sideways."""
+        """The wheel scrolls a page wider than the window sideways (the
+        super ribbon's strip: SuperStrip.wheelEvent)."""
+        if self.super_on:
+            super().wheelEvent(event)
+            return
         page = self.pages.currentWidget()
         bar = page.horizontalScrollBar() if page is not None else None
         if bar is None or bar.maximum() <= 0:
@@ -1438,6 +1593,11 @@ class StudioRibbon(QObject):
         self._size_choice = "auto"
         self._density = DEFAULT_DENSITY
         self._corner = None
+        # The super ribbon: the wait for the window's width to rest.
+        self._super_timer = QTimer(self)
+        self._super_timer.setSingleShot(True)
+        self._super_timer.setInterval(SUPER_DELAY)
+        self._super_timer.timeout.connect(self._fit_super)
 
     def _index_tabs(self):
         """What TABS places, looked up while pages are built: the tabs of
@@ -1645,10 +1805,44 @@ class StudioRibbon(QObject):
         titles = [title for title, _groups in TABS]
         tab = settings.value(TAB_SETTING, DEFAULT_TAB, type=str)
         tab = tab if tab in titles else DEFAULT_TAB
+        self.apply_super(width=window.width())
         self._ribbon.show_tab(titles.index(tab) if tab in titles else 0)
         self._ribbon.tabs.currentChanged.connect(self._tab_changed)
+        self._ribbon.resized.connect(self._super_timer.start)
         self._ribbon.collapse.toggled.connect(lambda collapsed: QgsSettings().setValue(COLLAPSED_SETTING, collapsed))
         QTimer.singleShot(PREBUILD_DELAY, self._prebuild)
+
+    # ---- The super ribbon -------------------------------------------------
+
+    def apply_super(self, width=None):
+        """Show the ribbon as the super ribbon's settings say (changed in
+        the settings dialog); `width`: the window's, while the ribbon has
+        none yet."""
+        if self._ribbon is None:
+            return
+        _mode, titles, snap, unique = super_style()
+        self._ribbon.strip.snap = snap
+        if titles != getattr(self._ribbon, "_super_titles", None):
+            self._ribbon._super_titles = titles  # pylint: disable=protected-access
+            self._ribbon.strip.set_titles(titles)
+        if unique != getattr(self._ribbon, "_super_unique", unique) and self._ribbon.super_on:
+            self._mark({index for index, _place in repeated_groups()})
+        self._ribbon._super_unique = unique  # pylint: disable=protected-access
+        self._fit_super(width)
+
+    def _fit_super(self, width=None):
+        """The super ribbon on or off, by its setting and the width."""
+        if self._ribbon is None:
+            return
+        mode = super_style()[0]
+        width = self._ribbon.width() if width is None else width
+        needed = SUPER_WIDTH - (SUPER_SLACK if self._ribbon.super_on else 0)
+        on = mode == "always" or (mode == "wide" and width >= needed)
+        if on == self._ribbon.super_on:
+            return
+        self._ribbon.set_super(on)
+        if not on:
+            QTimer.singleShot(PREBUILD_DELAY, self._prebuild)
 
     def _tab_changed(self, index):
         # Saved once the tabs rest: writing QGIS's settings costs a few
@@ -1674,6 +1868,7 @@ class StudioRibbon(QObject):
         if self._ribbon is None:
             return
         self._tab_timer.stop()
+        self._super_timer.stop()
         self._save_tab()
         window = self._window
         registry = QgsApplication.processingRegistry()
@@ -1953,6 +2148,7 @@ class StudioRibbon(QObject):
         layout.setSpacing(0)
         title, groups = TABS[index]
         self._shorts_taken = set()
+        left_out = repeated_groups() if self._ribbon.super_on and super_style()[3] else ()
         all_toolbars = self._toolbars()
         toolbars = {t.objectName(): t for t in all_toolbars if t.objectName()}
         # What "menu" sources leave out: what the ribbon has or hides, and
@@ -1960,7 +2156,9 @@ class StudioRibbon(QObject):
         # already.
         self._covered = self._on_ribbon(all_toolbars) | set(SKIPPED_MENU_ITEMS)
         seen = set()
-        for group in groups:
+        for place, group in enumerate(groups):
+            if (index, place) in left_out:
+                continue
             # The group's name in QGIS's language (TABS names stay English:
             # they are keys).
             widget = self._group(content, (tr(group[0], "title"),) + tuple(group[1:]), toolbars, seen)
