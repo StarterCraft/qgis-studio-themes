@@ -275,6 +275,9 @@ def dump(data, head=None):
             lines.append("")
             lines.append(f"{section}:")
             lines += [f"  {_quoted(k)}: {_quoted(v)}" for k, v in data[section].items()]
+    if data.get("hidden"):
+        lines.append("")
+        _names(lines, "", "hidden", data["hidden"])
     return "\n".join(lines) + "\n"
 
 
@@ -947,6 +950,8 @@ class RibbonEditorDialog(QDialog):
         self._overrides = {}
         # Buttons' icons of one's own (ribbon.yaml icons:), by objectName.
         self._icon_overrides = {}
+        # ribbon.yaml hidden:, kept as it is when the tree is written.
+        self._hidden_names = []
         self._dim = self.palette().color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text)
 
         self._views = QTabWidget()
@@ -1505,9 +1510,11 @@ class RibbonEditorDialog(QDialog):
         item.setText(1, f"→ {shown}" if shown != title else "")
 
     def _fill_data(self, data):
-        """Show ribbon.yaml's parsed `data`: its tabs and its labels:."""
+        """Show ribbon.yaml's parsed `data`: its tabs, labels: and icons:
+        (hidden: is only kept, edited in the YAML view)."""
         self._overrides = dict(data.get("labels") or {})
         self._icon_overrides = dict(data.get("icons") or {})
+        self._hidden_names = list(data.get("hidden") or ())
         self._fill_tree(tabs_from_data(data))
 
     def _fill_tree(self, tabs):
@@ -1578,6 +1585,8 @@ class RibbonEditorDialog(QDialog):
             data["labels"] = dict(self._overrides)
         if self._icon_overrides:
             data["icons"] = dict(self._icon_overrides)
+        if self._hidden_names:
+            data["hidden"] = list(self._hidden_names)
         return dump(data)
 
     def _all_groups(self):

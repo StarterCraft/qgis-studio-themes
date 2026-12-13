@@ -1,7 +1,8 @@
 # The ribbon's tabs, in order (read by studio_ribbon.py at startup).
 # A profile's own copy (studio_themes/ribbon.yaml in the QGIS profile folder, saved by
 # Plugins > QGIS Studio Themes > Ribbon Editor) is read instead when there is one.
-# A tab titled "Plugins" is needed: plugins' own toolbars and menus go there.
+# A tab titled "Plugins" is needed: plugins' own toolbars and menus go there, those no group
+# names and hidden: (below) does not list. QGIS's own show only where a group names them.
 # Tab and group titles stay English; translations are in i18n/ by context "title".
 #
 # A group:
@@ -41,6 +42,9 @@
 #     mActionExit: "action:mActionCloseProject"              # another command's icon
 #     mActionOpenProject: ":/images/themes/default/mActionFileOpen.svg"   # QGIS's theme
 #     myPluginRun: "C:/icons/run.svg"                        # a file, or a Qt resource ":/..."
+# hidden: (optional) toolbars and menus of plugins (objectName or title) the "Plugins" tab does
+#         not show by itself, and commands left out of "the others" of a toolbar or menu:
+#   hidden: ["myPluginToolBar", "myPluginMenu"]
 
 tabs:
   - title: "Project"
@@ -456,7 +460,7 @@ tabs:
         layout: labels
       - title: "More"
         sources:
-          - menu: ["processing"]
+          - menu: ["mProcessingMenu", "processing"]
         layout: labels
   - title: "GPS"
     groups:

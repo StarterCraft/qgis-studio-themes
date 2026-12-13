@@ -9,14 +9,12 @@ label under it) and small ones (20 px icons, labelled or not) in rows,
 each group named in small capitals beneath. The sizes are ones the icons
 are pre-rendered at, so every icon is pixel-sharp.
 
-Every action of every main window toolbar is on the ribbon, by
-construction: TABS places QGIS's toolbars, a group listing no actions
-takes those of its toolbar no group names (so actions plugins add to
-QGIS's toolbars land there too), and any other toolbar (a plugin's, added
-at any time) gets a group of its own on the Plugins tab. So is every
-command of QGIS's menus: TABS places the ones on no toolbar, each menu's
-"More" group shows what else it holds (what plugins add, at any time),
-and menus plugins add to the menu bar get groups on the Plugins tab;
+TABS places QGIS's own toolbars and menus; those it does not place are not
+on the ribbon. A group listing no actions takes those of its toolbar no
+group names (so actions plugins add to QGIS's toolbars land there too), and
+each menu's "More" group shows what else the menu holds (what plugins add,
+at any time). Plugins' own toolbars and menus, added at any time, get
+groups on the Plugins tab, unless ribbon.yaml's hidden: lists them;
 commands QGIS gives no icon get one of the theme's (ICON_FALLBACKS). The
 menu bar itself is folded away. The buttons are
 the toolbars' own actions (QToolButton.setDefaultAction), so their icons
@@ -198,6 +196,20 @@ TABS_FILE = os.path.join(os.path.dirname(__file__), "ribbon.yaml")
 LAYOUTS = (LABELS, ICONS, AUTO)
 # The tab plugins' toolbars and menus get groups on: every ribbon.yaml has it.
 PLUGIN_TAB = "Plugins"
+# QGIS's own toolbars and menus (Processing's is "processing" where the
+# Python plugin makes it, as in QGIS 3.44), by objectName: on the ribbon
+# only where ribbon.yaml places them, never on PLUGIN_TAB by themselves.
+QGIS_TOOLBARS = frozenset((
+    "mFileToolBar", "mLayerToolBar", "mDataSourceManagerToolBar", "mDigitizeToolBar", "mAdvancedDigitizeToolBar",
+    "mShapeDigitizeToolBar", "mMeshToolBar", "mSnappingToolBar", "mMapNavToolBar", "mAttributesToolBar",
+    "mSelectionToolBar", "mLabelToolBar", "mAnnotationsToolBar", "mPluginToolBar", "mHelpToolBar", "mRasterToolBar",
+    "mVectorToolBar", "mDatabaseToolBar", "mWebToolBar", "mGpsToolBar",
+))
+QGIS_MENUS = frozenset((
+    "mProjectMenu", "mEditMenu", "mViewMenu", "mLayerMenu", "mSettingsMenu", "mPluginMenu", "mVectorMenu",
+    "mRasterMenu", "mDatabaseMenu", "mWebMenu", "mMeshMenu", "mHelpMenu", "mWindowMenu",
+    "mProcessingMenu", "processing",
+))
 # A dropdown source: a button opening a list of commands and menus (a
 # command of its own on its face, if it has one); SEPARATOR in its items
 # draws a line.
@@ -376,7 +388,16 @@ def parse_tabs(data):
         raise ValueError(f"ribbon.yaml: a tab titled {PLUGIN_TAB!r} is needed (plugins' toolbars go there)")
     parse_labels(data)
     parse_icons(data)
+    parse_hidden(data)
     return tuple(tabs)
+
+
+def parse_hidden(data):
+    """ribbon.yaml's hidden: names of toolbars, menus and commands the
+    ribbon does not show by itself (a plugin's toolbar or menu on
+    PLUGIN_TAB, a command among a toolbar's or menu's others); what a group
+    names shows all the same."""
+    return frozenset(_names(data.get("hidden") or [], "ribbon.yaml: hidden"))
 
 
 def parse_icons(data):
@@ -442,8 +463,9 @@ def load_tabs(path=TABS_FILE):
 
 def _startup_tabs():
     """(tabs, file read, why the profile's file was not read or None);
-    LABEL_OVERRIDES from the same file."""
-    global LABEL_OVERRIDES, ICON_OVERRIDES  # pylint: disable=global-statement
+    LABEL_OVERRIDES, ICON_OVERRIDES and HIDDEN from the same file."""
+    global LABEL_OVERRIDES, ICON_OVERRIDES, HIDDEN  # pylint: disable=global-statement
+    LABEL_OVERRIDES, ICON_OVERRIDES, HIDDEN = {}, {}, frozenset()
     try:
         path = user_tabs_file()
     except (ImportError, RuntimeError):
@@ -455,6 +477,7 @@ def _startup_tabs():
                 data = yaml.safe_load(stream)
             LABEL_OVERRIDES = parse_labels(data)
             ICON_OVERRIDES = parse_icons(data)
+            HIDDEN = parse_hidden(data)
             return tabs, path, None
         except (OSError, ValueError, yaml.YAMLError) as error:
             try:
@@ -464,8 +487,6 @@ def _startup_tabs():
                     Qgis.MessageLevel.Warning)
             except (ImportError, RuntimeError):
                 pass
-            LABEL_OVERRIDES = {}
-            ICON_OVERRIDES = {}
             return load_tabs(), TABS_FILE, f"{error}"
     return load_tabs(), TABS_FILE, None
 
@@ -474,6 +495,8 @@ def _startup_tabs():
 LABEL_OVERRIDES = {}
 # Buttons' icons of one's own (ribbon.yaml icons:), by objectName.
 ICON_OVERRIDES = {}
+# What the ribbon does not show by itself (ribbon.yaml hidden:).
+HIDDEN = frozenset()
 
 
 # The tabs shown, the file they came from and the profile file's error.
@@ -482,7 +505,7 @@ TABS, TABS_SOURCE, TABS_ERROR = _startup_tabs()
 
 def reload_tabs_file():
     """Read ribbon.yaml again (the editor saved it): TABS, TABS_SOURCE,
-    TABS_ERROR, LABEL_OVERRIDES and ICON_OVERRIDES as at startup."""
+    TABS_ERROR, LABEL_OVERRIDES, ICON_OVERRIDES and HIDDEN as at startup."""
     global TABS, TABS_SOURCE, TABS_ERROR  # pylint: disable=global-statement
     TABS, TABS_SOURCE, TABS_ERROR = _startup_tabs()
 # The tab shown when none was chosen yet.
@@ -1682,7 +1705,8 @@ class StudioRibbon(QObject):
         if name == CORNER_TOOLBAR:
             indexes = {-1}
         else:
-            indexes = self._tab_of.get(name) or {self._tab_index(PLUGIN_TAB)}
+            indexes = self._tab_of.get(name) or (
+                {self._tab_index(PLUGIN_TAB)} if self._on_plugin_tab(toolbar) else set())
         self._mark(indexes)
 
     def _mark(self, indexes):
@@ -1708,12 +1732,27 @@ class StudioRibbon(QObject):
     def _tab_index(title):
         return next((i for i, (name, _groups) in enumerate(TABS) if name == title), len(TABS) - 1)
 
+    def _on_plugin_tab(self, toolbar):
+        """Whether `toolbar` gets a group of its own on PLUGIN_TAB: a
+        plugin's, not placed by TABS nor hidden."""
+        name = toolbar.objectName()
+        return not (name in self._tab_of or name in QGIS_TOOLBARS or name in HIDDEN
+                    or toolbar.windowTitle() in HIDDEN)
+
+    def _menu_on_plugin_tab(self, menu):
+        """The same of a menu of the menu bar; placed in any way: its
+        commands in a group, or the menu itself a button or in a
+        dropdown."""
+        name = menu.objectName()
+        return not (name in self._menu_tabs or name in self._placed_names or name in QGIS_MENUS
+                    or name in HIDDEN or menu.title().replace("&", "") in HIDDEN)
+
     # ---- Building pages ---------------------------------------------------
 
     def _build_page(self, index, old):
         """The page of tab `index`: its groups, and on PLUGIN_TAB a group
-        per toolbar TABS does not place and one for the menus plugins add to
-        the menu bar. `old`, the page it replaces, gives back the widgets it
+        per toolbar of a plugin's TABS does not place and one for the menus
+        plugins add to the menu bar. `old`, the page it replaces, gives back the widgets it
         borrowed."""
         if old is not None:
             self._give_back(old)
@@ -1727,11 +1766,13 @@ class StudioRibbon(QObject):
         self._shorts_taken = set()
         all_toolbars = self._toolbars()
         toolbars = {t.objectName(): t for t in all_toolbars if t.objectName()}
-        # What "menu" sources leave out: what TABS places, every toolbar's
-        # actions (on some tab) and SKIPPED_MENU_ITEMS; and, by C++ object,
-        # what this page shows already.
-        self._covered = self._placed_names | set(SKIPPED_MENU_ITEMS) | {
-            a.objectName() for t in all_toolbars for a in t.actions() if a.objectName()}
+        # What "menu" sources leave out: what TABS places or hides, the
+        # actions of the toolbars on the ribbon and SKIPPED_MENU_ITEMS; and,
+        # by C++ object, what this page shows already.
+        self._covered = self._placed_names | HIDDEN | set(SKIPPED_MENU_ITEMS) | {
+            a.objectName() for t in all_toolbars
+            if t.objectName() in self._tab_of or t.objectName() == CORNER_TOOLBAR or self._on_plugin_tab(t)
+            for a in t.actions() if a.objectName()}
         seen = set()
         for group in groups:
             # The group's name in QGIS's language (TABS names stay English:
@@ -1741,17 +1782,16 @@ class StudioRibbon(QObject):
                 layout.addWidget(widget)
         if title == PLUGIN_TAB:
             for toolbar in all_toolbars:
-                name = toolbar.objectName()
-                if name in self._tab_of or name == CORNER_TOOLBAR:
+                if not self._on_plugin_tab(toolbar):
                     continue
-                spec = (toolbar.windowTitle() or name or tr("Plugin", "title"), ((toolbar, None),), (), AUTO, None, frozenset())
+                spec = (toolbar.windowTitle() or toolbar.objectName() or tr("Plugin", "title"), ((toolbar, None),), (), AUTO, None, frozenset())
                 widget = self._group(content, spec, toolbars, seen)
                 if widget is not None:
                     layout.addWidget(widget)
             menu_bar = self._window.menuBar()
             extra = [] if menu_bar is None else [
                 a for a in menu_bar.actions()
-                if menu_of(a) is not None and menu_of(a).objectName() not in self._menu_tabs]
+                if menu_of(a) is not None and self._menu_on_plugin_tab(menu_of(a))]
             widget = self._group(content, (tr("Menus", "title"), (("actions", extra),), (), LABELS, None, frozenset()), toolbars, seen)
             if widget is not None:
                 layout.addWidget(widget)
@@ -1799,7 +1839,7 @@ class StudioRibbon(QObject):
             actions = [a for a in toolbar.actions() if not a.isSeparator()]
             if names is None:
                 named = self._named.get(toolbar.objectName(), set()) if toolbar.objectName() else set()
-                named = named | self._dropdown_names
+                named = named | self._dropdown_names | HIDDEN
                 found += [(a, toolbar) for a in actions if a.objectName() not in named or not a.objectName()]
             else:
                 by_name = {}
