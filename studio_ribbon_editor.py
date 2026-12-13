@@ -28,6 +28,7 @@ the visual view writes the file in ribbon.yaml's own layout.
 """
 import json
 import os
+import re
 
 import yaml
 from qgis.PyQt import sip
@@ -38,7 +39,7 @@ from qgis.PyQt.QtCore import (
 from qgis.PyQt.QtGui import QBrush, QColor, QDesktopServices, QFont, QFontDatabase, QIcon, QPalette, QPixmap, QSyntaxHighlighter, QTextCharFormat, QTextCursor
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView, QAction, QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel,
-    QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSplitter, QTabWidget, QToolBar,
+    QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy, QSplitter, QTabWidget, QToolBar,
     QTreeWidget, QTreeWidgetItem, QTreeWidgetItemIterator, QVBoxLayout, QWidget, QWidgetAction,
 )
 
@@ -925,6 +926,38 @@ def _resources(root):
     return sorted(found, key=str.lower)
 
 
+def _free_width(label):
+    """`label` takes the width it is given: one long word (a path, an
+    objectName) would otherwise be its least width and widen the window."""
+    policy = label.sizePolicy()
+    policy.setHorizontalPolicy(QSizePolicy.Policy.Ignored)
+    label.setSizePolicy(policy)
+
+
+class _ElidedLabel(QLabel):
+    """One line of text, shortened in the middle to the width it is given
+    (a path keeps its file name), whole in the tooltip."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._whole = ""
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        _free_width(self)
+
+    def set_whole(self, text):
+        self._whole = text
+        self.setToolTip(text)
+        self._elide()
+
+    def resizeEvent(self, event):  # pylint: disable=invalid-name
+        super().resizeEvent(event)
+        self._elide()
+
+    def _elide(self):
+        self.setText(self.fontMetrics().elidedText(
+            self._whole, Qt.TextElideMode.ElideMiddle, self.contentsRect().width()))
+
+
 class RibbonEditorDialog(QDialog):
     """See the module docstring."""
 
@@ -964,6 +997,7 @@ class RibbonEditorDialog(QDialog):
 
         self._message = QLabel()
         self._message.setWordWrap(True)
+        _free_width(self._message)
         self._message.setTextFormat(Qt.TextFormat.RichText)
         # The window's title says whether there are changes, checked once
         # edits rest (writing the tree out on every keystroke lags).
@@ -999,13 +1033,13 @@ class RibbonEditorDialog(QDialog):
         self._load()
 
     def _fit_screen(self, parent):
-        """At most 1180 x 760, and no more than nine tenths of the screen's
+        """At most 860 x 600, and no more than nine tenths of the screen's
         free width and four fifths of its height (the window's title and the
         taskbar stay clear), centred on it."""
         screen = (parent.screen() if parent is not None else None) or QApplication.primaryScreen()
         free = screen.availableGeometry()
-        width = min(1180, int(free.width() * 0.9))
-        height = min(760, int(free.height() * 0.8))
+        width = min(860, int(free.width() * 0.9))
+        height = min(600, int(free.height() * 0.8))
         self.resize(width, height)
         self.move(free.x() + (free.width() - width) // 2, free.y() + (free.height() - height) // 2)
 
@@ -1070,13 +1104,10 @@ class RibbonEditorDialog(QDialog):
         self._unplaced.toggled.connect(self._filter_palette)
         add = QPushButton(_t("Add to Group →"))
         add.clicked.connect(self._add_chosen)
-        row = QHBoxLayout()
-        row.addWidget(self._unplaced)
-        row.addStretch(1)
-        row.addWidget(add)
         right_layout.addWidget(self._search)
-        right_layout.addLayout(row)
+        right_layout.addWidget(self._unplaced)
         right_layout.addWidget(self._palette, 1)
+        right_layout.addWidget(add)
         self._fill_palette()
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
@@ -1098,6 +1129,9 @@ class RibbonEditorDialog(QDialog):
         self._layout.currentIndexChanged.connect(self._layout_changed)
         self._command = QComboBox()
         self._command.setEditable(True)
+        # Not as wide as its longest command.
+        self._command.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self._command.setMinimumContentsLength(20)
         self._command.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         self._command.addItem(_t("(none)"), "")
         for name in sorted(self._catalog.actions, key=lambda n: self._catalog.label(n)[0].lower()):
@@ -1108,6 +1142,7 @@ class RibbonEditorDialog(QDialog):
         self._command.lineEdit().editingFinished.connect(self._command_changed)
         self._info = QLabel()
         self._info.setWordWrap(True)
+        _free_width(self._info)
         self._info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         form.addRow(_t("Title"), self._title)
         form.addRow(_t("Button command"), self._command)
@@ -1126,7 +1161,7 @@ class RibbonEditorDialog(QDialog):
         choose_icon.clicked.connect(self._choose_icon)
         self._reset_icon = QPushButton(_t("Usual Icon"))
         self._reset_icon.clicked.connect(lambda: self._set_icon_override(self._current_key(), None))
-        self._icon_note = QLabel()
+        self._icon_note = _ElidedLabel()
         icon_layout.addWidget(self._icon_preview)
         icon_layout.addWidget(choose_icon)
         icon_layout.addWidget(self._reset_icon)
@@ -1151,6 +1186,7 @@ class RibbonEditorDialog(QDialog):
         check.clicked.connect(self._check_text)
         self._text_status = QLabel()
         self._text_status.setWordWrap(True)
+        _free_width(self._text_status)
         row = QHBoxLayout()
         row.addWidget(self._text_status, 1)
         row.addWidget(check)
@@ -1854,6 +1890,7 @@ class RibbonEditorDialog(QDialog):
             self._command.setCurrentIndex(index)
         else:
             self._command.setEditText(name)
+        self._command.lineEdit().setCursorPosition(0)  # a long name from its start
         self._command.blockSignals(blocked)
 
     @staticmethod
@@ -1920,8 +1957,7 @@ class RibbonEditorDialog(QDialog):
         self._icon_preview.setPixmap(icon.pixmap(24, 24) if icon is not None and not icon.isNull() else QPixmap())
         spec = self._icon_overrides.get(key)
         self._reset_icon.setEnabled(bool(spec))
-        self._icon_note.setText(spec or "")
-        self._icon_note.setToolTip(spec or "")
+        self._icon_note.set_whole(spec or "")
 
     def _choose_icon(self):
         key = self._current_key()
@@ -2237,4 +2273,7 @@ class RibbonEditorDialog(QDialog):
 
 
 def _html(text):
-    return (text or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>")
+    """`text` for a rich label. Paths may wrap after a slash, names after
+    an underscore (a zero-width space)."""
+    text = re.sub(r"([\\/_])", "\\1\u200b", text or "")
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>")
