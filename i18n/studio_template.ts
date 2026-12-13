@@ -2016,4 +2016,391 @@
         <translation type="unfinished"></translation>
     </message>
 </context>
+<context>
+    <name>settings</name>
+    <message>
+        <source>Settings…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ribbon Editor…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>QGIS Studio Themes Settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ribbon</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Toolbar names</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Group names</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Interface</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Icons</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Panel icons</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Colours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>At startup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Density</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Super ribbon</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tab names</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Behaviour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Position</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Font size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Font weight</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Toolbars</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Monochrome</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Colourful Pro</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>QGIS classic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Follow QGIS icon size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Small</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Large</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Compact (default)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Standard</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In windows {width} px wide or more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Above the buttons</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Below the buttons, in the line</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Left of the buttons</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Left of the buttons, vertical</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Below the buttons</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Auto (short where the full one does not fit)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Full</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Short (up to four letters)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>QGIS&apos;s icon size (default)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Auto (by monitor size)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>At least 24 px</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>At least 28 px</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>At least 32 px</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Bold</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Regular</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{size} px</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>(default)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ribbon: all toolbar buttons in tabs; double-click a tab to hide or show the ribbon. Toolbars: names show on toolbars docked in rows; hover over a toolbar to see its full name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Small screen (e.g. a 14&quot; laptop at 100% scaling)? Set the icon size to 24 in Settings &gt; Options &gt; General.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Monochrome: the theme&apos;s single-colour icons. Colourful Pro: the same icons in their objects&apos; own soft colours, outlines in each object&apos;s colour and a flat shadow. QGIS classic: QGIS&apos;s own icons.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The ribbon&apos;s icons and rows: as QGIS&apos;s toolbar icon size (Options &gt; General) would make them, or a size of their own.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The icons of the Browser, Layers and Processing Toolbox panels and of the panels&apos; toolbars. On a large monitor (big pixels), a larger size reads sharper and clearer. Auto: 20 px, 24 on large monitors, larger with QGIS&apos;s icon size.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Compact keeps the icons&apos; sizes and leaves less room around them, so the ribbon takes less of the window&apos;s height.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Color Scheme…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change the active Studio theme&apos;s colours, try them on QGIS and keep them in the theme or as a new theme.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Edit Ribbon…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose the ribbon&apos;s tabs, groups and buttons (shown from the next start).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Slide to the chosen tab</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Switching tabs moves the ribbon sideways to the new one. Off: the new tab shows at once.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All tabs one after another in one strip, scrolled with the mouse wheel; a click on a tab brings it to the left edge.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The tabs&apos; names between their groups on the super ribbon.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Snap to tabs when scrolling</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scrolled far enough, the super ribbon goes on until the next tab is at its left edge; otherwise it goes back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Leave out repeated groups</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Of the groups with the same identifier, only the first is on the super ribbon. Edit Ribbon… gives groups their identifiers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep the last chosen tool on its button</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A tool chosen from a ribbon button&apos;s list takes that button&apos;s place while it is active. On: it stays there afterwards (also after a restart). Off: the button goes back to the ribbon layout&apos;s command once the tool is no longer active.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Menus without commands already on the ribbon</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>QGIS&apos;s menus shown on the ribbon (such as All Tools) list only the commands the ribbon has nowhere else. Plugins&apos; menus always show whole.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Command line aliases in tooltips</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The tooltip of a ribbon button also shows the aliases that run its command in the Command Line plugin, when it has any.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Qt names in tooltips</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The tooltip of a ribbon button also shows its action&apos;s objectName (such as mActionPan), the name used in ribbon.yaml, in command line aliases and in scripts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Studio splash screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>QGIS&apos;s startup screen drawn in the Studio theme&apos;s colours (shown from the next start). Written into the profile&apos;s interface customization file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Drawn in the theme&apos;s colours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>An image of your own shown at QGIS&apos;s start instead of the drawn one (best at 1977 × 946 or the same 2:1 shape). A copy is kept in the profile, so the original may be moved or deleted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide QGIS&apos;s welcome screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The dark page with news, recent projects and templates that QGIS lays over the map (at startup and after closing a project). Recent projects stay in Project &gt; Open Recent.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Toolbar names and the ribbon show while a Studio theme is in use.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Splash Image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not an image QGIS can read: {path}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not write {path}</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
 </TS>

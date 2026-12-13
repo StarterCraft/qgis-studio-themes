@@ -37,7 +37,7 @@ from qgis.PyQt.QtWidgets import (
     QAbstractButton, QAbstractItemView, QAbstractSpinBox, QApplication, QCheckBox, QComboBox, QDialog,
     QDialogButtonBox, QDockWidget, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QMessageBox, QListWidget, QMenu, QMenuBar, QStackedWidget,
     QStyle, QStyledItemDelegate, QVBoxLayout,
-    QLineEdit, QProgressBar, QPushButton, QSizePolicy, QStyleOptionViewItem, QTabBar, QToolBar, QToolButton, QTreeView,
+    QLineEdit, QProgressBar, QPushButton, QSizePolicy, QStyleOptionViewItem, QTabBar, QTabWidget, QToolBar, QToolButton, QTreeView,
     QTreeWidget,
     QWidget,
 )
@@ -2637,6 +2637,11 @@ class _Relay(QObject):
     pngs_ready = pyqtSignal(object)
 
 
+def _t(text):
+    """The settings' texts in QGIS's language (studio_i18n, context "settings")."""
+    return tr(text, "settings") if text else text
+
+
 class SettingsDialog(QDialog):
     """Plugins > QGIS Studio Themes > Settings: the interface (toolbars or
     the ribbon), the icon style, the ribbon's size and density, and where
@@ -2644,7 +2649,9 @@ class SettingsDialog(QDialog):
     toolbars' names, or in ribbon mode its groups' names (each interface
     keeps its own position and name; the font is shared). Only what
     applies to the interface chosen can be changed. Every change shows at
-    once, so the dialog only has Close."""
+    once, so the dialog only has Close. Three tabs: General, Ribbon (only
+    with the ribbon) and Names; explanations are tooltips. The texts are
+    English here and shown through _t (i18n, context "settings")."""
 
     INTERFACES = (
         ("toolbars", "Toolbars"),
@@ -2668,7 +2675,7 @@ class SettingsDialog(QDialog):
 
     SUPER_MODES = (
         ("off", "Off"),
-        ("wide", f"In windows {SUPER_WIDTH} px wide or more"),
+        ("wide", "In windows {width} px wide or more"),
         ("always", "Always"),
     )
     SUPER_TITLES = (
@@ -2686,13 +2693,13 @@ class SettingsDialog(QDialog):
     # The ribbon's groups have no line to put a name in.
     RIBBON_BOTTOM = "Below the buttons"
     NAMES = (
-        ("auto", "Auto: full where it fits, short otherwise"),
+        ("auto", "Auto (short where the full one does not fit)"),
         ("full", "Full"),
         ("short", "Short (up to four letters)"),
     )
     PANEL_ICONS = (
-        ("qgis", "QGIS's icon size (Settings > Options > General) (default)"),
-        ("auto", "Auto: 20 px, 24 on large monitors, larger with QGIS's icon size"),
+        ("qgis", "QGIS's icon size (default)"),
+        ("auto", "Auto (by monitor size)"),
         ("24", "At least 24 px"),
         ("28", "At least 28 px"),
         ("32", "At least 32 px"),
@@ -2702,6 +2709,10 @@ class SettingsDialog(QDialog):
         ("regular", "Regular"),
         ("light", "Light"),
     )
+    INTERFACE_TIP = (
+        "Ribbon: all toolbar buttons in tabs; double-click a tab to hide or show the ribbon. "
+        "Toolbars: names show on toolbars docked in rows; hover over a toolbar to see its full name."
+    )
     SMALL_SCREEN_TIP = (
         "Small screen (e.g. a 14\" laptop at 100% scaling)? Set the icon size to 24 in "
         "Settings > Options > General."
@@ -2710,175 +2721,180 @@ class SettingsDialog(QDialog):
     def __init__(self, plugin, parent=None):
         super().__init__(parent)
         self._plugin = plugin
-        self.setWindowTitle("QGIS Studio Themes Settings")
+        self.setWindowTitle(_t("QGIS Studio Themes Settings"))
         self.setMinimumWidth(460)
         _position, _names, size, weight = plugin.label_style()
         _position, _names, _size, _weight, ribbon_size, density = plugin.ribbon_style()
         self._interface = self._combo(self.INTERFACES, plugin.interface())
+        self._interface.setToolTip(f"{_t(self.INTERFACE_TIP)}\n\n{_t(self.SMALL_SCREEN_TIP)}")
         self._icon_style = self._combo(self.ICON_STYLES, plugin.icon_style())
-        self._icon_style.setToolTip(
+        self._icon_style.setToolTip(_t(
             "Monochrome: the theme's single-colour icons. Colourful Pro: the same icons in their "
             "objects' own soft colours, outlines in each object's colour and a flat shadow. "
             "QGIS classic: QGIS's own icons."
-        )
+        ))
         self._ribbon_size = self._combo(self.RIBBON_SIZES, ribbon_size)
-        self._ribbon_size.setToolTip(
+        self._ribbon_size.setToolTip(_t(
             "The ribbon's icons and rows: as QGIS's toolbar icon size (Options > General) would make "
             "them, or a size of their own."
-        )
+        ))
         self._density = self._combo(self.DENSITIES, density)
         self._panel_icons = self._combo(
             self.PANEL_ICONS, panel_icon_setting())
-        self._panel_icons.setToolTip(
+        self._panel_icons.setToolTip(_t(
             "The icons of the Browser, Layers and Processing Toolbox panels and of the panels' "
-            "toolbars. On a large monitor (big pixels), a larger size reads sharper and clearer."
-        )
-        self._density.setToolTip(
+            "toolbars. On a large monitor (big pixels), a larger size reads sharper and clearer. Auto: "
+            "20 px, 24 on large monitors, larger with QGIS's icon size."
+        ))
+        self._density.setToolTip(_t(
             "Compact keeps the icons' sizes and leaves less room around them, so the ribbon takes "
             "less of the window's height."
-        )
+        ))
         self._position = self._combo(self.POSITIONS, None)
         self._names = self._combo(self.NAMES, None)
         self._size = QComboBox()
         for value in TITLE_SIZES:
-            self._size.addItem(f"{value} px" + (" (default)" if value == TITLE_SIZE else ""), value)
+            self._size.addItem(_t("{size} px").format(size=value) + (f" {_t('(default)')}" if value == TITLE_SIZE else ""), value)
         self._size.setCurrentIndex(max(0, self._size.findData(size)))
         self._weight = self._combo(self.WEIGHTS, weight)
-        self._form = form = QFormLayout()
-        form.addRow("Interface", self._interface)
-        form.addRow("Icons", self._icon_style)
-        form.addRow("Panel icons", self._panel_icons)
-        self._edit_colors = QPushButton("Color Scheme…")
+        self._edit_colors = QPushButton(_t("Color Scheme…"))
         self._edit_colors.setObjectName("studioSettingsColorScheme")
-        self._edit_colors.setToolTip(
+        self._edit_colors.setToolTip(_t(
             "Change the active Studio theme's colours, try them on QGIS and keep them in the theme "
             "or as a new theme."
-        )
+        ))
         self._edit_colors.clicked.connect(plugin.show_color_scheme)
-        form.addRow("Colours", self._edit_colors)
-        form.addRow("Ribbon size", self._ribbon_size)
-        form.addRow("Ribbon density", self._density)
-        self._edit_ribbon = QPushButton("Edit Ribbon…")
-        self._edit_ribbon.setToolTip("Choose the ribbon's tabs, groups and buttons (shown from the next start).")
+        self._edit_ribbon = QPushButton(_t("Edit Ribbon…"))
+        self._edit_ribbon.setToolTip(_t("Choose the ribbon's tabs, groups and buttons (shown from the next start)."))
         self._edit_ribbon.clicked.connect(plugin.show_ribbon_editor)
-        form.addRow("Ribbon layout", self._edit_ribbon)
-        self._animated = QCheckBox("Slide to the chosen tab")
+        self._animated = QCheckBox(_t("Slide to the chosen tab"))
         self._animated.setChecked(animated())
-        self._animated.setToolTip(
+        self._animated.setToolTip(_t(
             "Switching tabs moves the ribbon sideways to the new one. Off: the new tab shows at once."
-        )
+        ))
         self._animated.toggled.connect(plugin.set_ribbon_animated)
-        form.addRow("Ribbon animation", self._animated)
         mode, titles, snap, unique = super_style()
         self._super_mode = self._combo(self.SUPER_MODES, mode)
-        self._super_mode.setToolTip(
+        self._super_mode.setToolTip(_t(
             "All tabs one after another in one strip, scrolled with the mouse wheel; a click on a tab "
             "brings it to the left edge."
-        )
+        ))
         self._super_titles = self._combo(self.SUPER_TITLES, titles)
-        self._super_titles.setToolTip("The tabs' names between their groups on the super ribbon.")
-        self._super_snap = QCheckBox("Snap to tabs when scrolling")
+        self._super_titles.setToolTip(_t("The tabs' names between their groups on the super ribbon."))
+        self._super_snap = QCheckBox(_t("Snap to tabs when scrolling"))
         self._super_snap.setChecked(snap)
-        self._super_snap.setToolTip(
+        self._super_snap.setToolTip(_t(
             "Scrolled far enough, the super ribbon goes on until the next tab is at its left edge; "
             "otherwise it goes back."
-        )
-        self._super_unique = QCheckBox("Leave out repeated groups")
+        ))
+        self._super_unique = QCheckBox(_t("Leave out repeated groups"))
         self._super_unique.setChecked(unique)
-        self._super_unique.setToolTip(
+        self._super_unique.setToolTip(_t(
             "Of the groups with the same identifier, only the first is on the super ribbon. Edit Ribbon… "
             "gives groups their identifiers."
-        )
-        form.addRow("Super ribbon", self._super_mode)
-        form.addRow("Super ribbon tab names", self._super_titles)
-        form.addRow("", self._super_snap)
-        form.addRow("", self._super_unique)
-        self._sticky = QCheckBox("Keep the last chosen tool on its button")
+        ))
+        self._sticky = QCheckBox(_t("Keep the last chosen tool on its button"))
         self._sticky.setChecked(sticky_faces())
-        self._sticky.setToolTip(
+        self._sticky.setToolTip(_t(
             "A tool chosen from a ribbon button's list takes that button's place while it is active. "
             "On: it stays there afterwards (also after a restart). Off: the button goes back to the "
             "ribbon layout's command once the tool is no longer active."
-        )
+        ))
         self._sticky.toggled.connect(plugin.set_sticky_ribbon_faces)
-        form.addRow("Ribbon drop-downs", self._sticky)
-        self._skip_placed = QCheckBox("Leave out commands already on the ribbon")
+        self._skip_placed = QCheckBox(_t("Menus without commands already on the ribbon"))
         self._skip_placed.setChecked(skip_placed())
-        self._skip_placed.setToolTip(
+        self._skip_placed.setToolTip(_t(
             "QGIS's menus shown on the ribbon (such as All Tools) list only the commands the ribbon has "
             "nowhere else. Plugins' menus always show whole."
-        )
+        ))
         self._skip_placed.toggled.connect(plugin.set_ribbon_skip_placed)
-        form.addRow("Ribbon menus", self._skip_placed)
-        self._tip_aliases = QCheckBox("Show command line aliases")
+        self._tip_aliases = QCheckBox(_t("Command line aliases in tooltips"))
         self._tip_aliases.setChecked(tip_aliases())
-        self._tip_aliases.setToolTip(
+        self._tip_aliases.setToolTip(_t(
             "The tooltip of a ribbon button also shows the aliases that run its command in the Command "
             "Line plugin, when it has any."
-        )
+        ))
         self._tip_aliases.toggled.connect(set_tip_aliases)
-        form.addRow("Ribbon tooltips", self._tip_aliases)
-        self._tip_names = QCheckBox("Show the action's Qt name")
+        self._tip_names = QCheckBox(_t("Qt names in tooltips"))
         self._tip_names.setChecked(tip_names())
-        self._tip_names.setToolTip(
+        self._tip_names.setToolTip(_t(
             "The tooltip of a ribbon button also shows its action's objectName (such as mActionPan), the "
             "name used in ribbon.yaml, in command line aliases and in scripts."
-        )
+        ))
         self._tip_names.toggled.connect(set_tip_names)
-        form.addRow("", self._tip_names)
-        form.addRow("Toolbar name position", self._position)
-        form.addRow("Toolbar name", self._names)
-        form.addRow("Font size", self._size)
-        form.addRow("Font weight", self._weight)
-        self._splash = QCheckBox("Studio splash (in the theme's colours or the image below)")
+        self._splash = QCheckBox(_t("Studio splash screen"))
         self._splash.setChecked(studio_splash.enabled())
-        self._splash.setToolTip(
+        self._splash.setToolTip(_t(
             "QGIS's startup screen drawn in the Studio theme's colours (shown from the next start). "
             "Written into the profile's interface customization file."
-        )
+        ))
         self._splash.toggled.connect(plugin.set_theme_splash)
-        form.addRow("Splash screen", self._splash)
         # An image of one's own as the splash: copied into the profile.
         self._splash_file = QLineEdit(studio_splash.custom_source())
         self._splash_file.setReadOnly(True)
-        self._splash_file.setPlaceholderText("Drawn in the theme's colours")
-        self._splash_file.setToolTip(
+        self._splash_file.setPlaceholderText(_t("Drawn in the theme's colours"))
+        self._splash_file.setToolTip(_t(
             "An image of your own shown at QGIS's start instead of the drawn one "
             "(best at 1977 × 946 or the same 2:1 shape). A copy is kept in the profile, "
             "so the original may be moved or deleted."
-        )
-        choose = QPushButton("Choose…")
+        ))
+        choose = QPushButton(_t("Choose…"))
         choose.clicked.connect(lambda: self._choose_splash(plugin))
-        self._splash_clear = QPushButton("Clear")
+        self._splash_clear = QPushButton(_t("Clear"))
         self._splash_clear.setEnabled(bool(self._splash_file.text()))
         self._splash_clear.clicked.connect(lambda: self._set_splash_file(plugin, ""))
-        row = QWidget()
-        row_layout = QHBoxLayout(row)
-        row_layout.setContentsMargins(0, 0, 0, 0)
-        row_layout.addWidget(self._splash_file, 1)
-        row_layout.addWidget(choose)
-        row_layout.addWidget(self._splash_clear)
-        form.addRow("Splash image", row)
-        self._welcome = QCheckBox("Hide QGIS's welcome screen")
+        image = QHBoxLayout()
+        image.addWidget(self._splash_file, 1)
+        image.addWidget(choose)
+        image.addWidget(self._splash_clear)
+        self._welcome = QCheckBox(_t("Hide QGIS's welcome screen"))
         self._welcome.setChecked(studio_welcome.enabled())
-        self._welcome.setToolTip(
+        self._welcome.setToolTip(_t(
             "The dark page with news, recent projects and templates that QGIS lays over the map "
             "(at startup and after closing a project). Recent projects stay in Project > Open Recent."
-        )
+        ))
         self._welcome.toggled.connect(plugin.set_hide_welcome)
-        form.addRow("Welcome screen", self._welcome)
-        self._note = note = QLabel()
-        note.setTextFormat(Qt.TextFormat.RichText)
-        note.setWordWrap(True)
-        self._inactive = QLabel("Toolbar names and the ribbon show while a Studio theme is in use.")
+        self._inactive = QLabel(_t("Toolbar names and the ribbon show while a Studio theme is in use."))
         self._inactive.setWordWrap(True)
+        for button in (self._edit_colors, self._edit_ribbon, choose, self._splash_clear):
+            # Else the first one is the default button, filled with the accent.
+            button.setAutoDefault(False)
+        self._pages = QTabWidget()
+        self._page("General", (
+            ("Interface", self._interface),
+            ("Icons", self._icon_style),
+            ("Panel icons", self._panel_icons),
+            ("Colours", self._edit_colors),
+            ("At startup", self._splash),
+            ("", image),
+            ("", self._welcome),
+        ))
+        self._ribbon_page = self._page("Ribbon", (
+            ("Size", self._ribbon_size),
+            ("Density", self._density),
+            ("Layout", self._edit_ribbon),
+            ("Super ribbon", self._super_mode),
+            ("Tab names", self._super_titles),
+            ("", self._super_snap),
+            ("", self._super_unique),
+            ("Behaviour", self._animated),
+            ("", self._sticky),
+            ("", self._skip_placed),
+            ("", self._tip_aliases),
+            ("", self._tip_names),
+        ))
+        self._names_page = self._page("Toolbar names", (
+            ("Position", self._position),
+            ("Name", self._names),
+            ("Font size", self._size),
+            ("Font weight", self._weight),
+        ))
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.button(QDialogButtonBox.StandardButton.Close).setText(_t("Close"))
         buttons.rejected.connect(self.close)
         layout = QVBoxLayout(self)
-        layout.addLayout(form)
-        layout.addWidget(note)
+        layout.addWidget(self._pages, 1)
         layout.addWidget(self._inactive)
-        layout.addStretch(1)
         layout.addWidget(buttons)
         self._load_names()
         self._fit_names()
@@ -2893,11 +2909,19 @@ class SettingsDialog(QDialog):
         self._panel_icons.currentIndexChanged.connect(
             lambda _index: self._plugin.set_panel_icon_size(self._panel_icons.currentData()))
 
+    def _page(self, title, rows):
+        """A tab of (label, widget or layout) rows; returns its index."""
+        page = QWidget()
+        form = QFormLayout(page)
+        for label, field in rows:
+            form.addRow(_t(label), field)
+        return self._pages.addTab(page, _t(title))
+
     @staticmethod
     def _combo(choices, current):
         combo = QComboBox()
         for value, text in choices:
-            combo.addItem(text, value)
+            combo.addItem(_t(text).replace("{width}", str(SUPER_WIDTH)), value)
         if current is not None:
             combo.setCurrentIndex(max(0, combo.findData(current)))
         return combo
@@ -2923,8 +2947,8 @@ class SettingsDialog(QDialog):
     def _choose_splash(self, plugin):
         start = self._splash_file.text()
         path, _ = QFileDialog.getOpenFileName(
-            self, "Splash Image", start if Path(start).parent.is_dir() else str(Path.home()),
-            "Images (*.png *.jpg *.jpeg *.bmp *.webp);;All files (*)")
+            self, _t("Splash Image"), start if Path(start).parent.is_dir() else str(Path.home()),
+            f"{_t('Images')} (*.png *.jpg *.jpeg *.bmp *.webp);;{_t('All files')} (*)")
         if path:
             self._set_splash_file(plugin, path)
 
@@ -2933,7 +2957,7 @@ class SettingsDialog(QDialog):
         show it: the splash is turned on when an image is chosen."""
         error = studio_splash.set_custom(path)
         if error:
-            QMessageBox.warning(self, "Splash Image", error)
+            QMessageBox.warning(self, _t("Splash Image"), error)
             return
         self._splash_file.setText(studio_splash.custom_source())
         self._splash_clear.setEnabled(bool(path))
@@ -2972,34 +2996,21 @@ class SettingsDialog(QDialog):
     def _fit_names(self):
         """No name to choose without names; no full names reading upwards
         (they rarely fit a toolbar's or a ribbon group's height): Auto
-        shows them where they do. The rows name toolbars or, in ribbon
-        mode, the ribbon's groups; the ribbon's size and density apply to
-        it alone."""
+        shows them where they do. The names are the toolbars' or, in
+        ribbon mode, the ribbon's groups'; the Ribbon tab is there only
+        with the ribbon."""
         position = self._position.currentData()
         ribbon = self._ribbon()
-        noun = "Group" if ribbon else "Toolbar"
-        for widget, text in ((self._position, f"{noun} name position"), (self._names, f"{noun} name")):
-            label = self._form.labelForField(widget)
-            if label is not None:
-                label.setText(text)
+        self._pages.setTabVisible(self._ribbon_page, ribbon)
+        self._pages.setTabText(self._names_page, _t("Group names" if ribbon else "Toolbar names"))
         self._position.setItemText(
-            self._position.findData("bottom"), self.RIBBON_BOTTOM if ribbon else dict(self.POSITIONS)["bottom"])
-        self._ribbon_size.setEnabled(ribbon)
-        self._density.setEnabled(ribbon)
-        self._edit_ribbon.setEnabled(ribbon)
-        self._animated.setEnabled(ribbon)
-        self._super_mode.setEnabled(ribbon)
+            self._position.findData("bottom"),
+            _t(self.RIBBON_BOTTOM if ribbon else dict(self.POSITIONS)["bottom"]))
         for widget in (self._super_titles, self._super_snap, self._super_unique):
-            widget.setEnabled(ribbon and self._super_mode.currentData() != "off")
+            widget.setEnabled(self._super_mode.currentData() != "off")
         self._names.setEnabled(position != "off")
         for combo in (self._size, self._weight):
             combo.setEnabled(position != "off")
-        if ribbon:
-            text = "All toolbar buttons in tabs. Double-click a tab to hide or show the ribbon."
-        else:
-            text = "Names show on toolbars docked in rows. Hover over a toolbar to see its full name."
-        tip = self.SMALL_SCREEN_TIP.replace(">", "&gt;")
-        self._note.setText(f"{text}<br><br><b>{tip}</b>")
         vertical = position == "left_vertical"
         self._names.model().item(self._names.findData("full")).setEnabled(not vertical)
         if vertical and self._names.currentData() == "full":
@@ -3200,12 +3211,12 @@ class QgisStudioThemesPlugin:
             }
         self._connected = True
         self._settings_action = QAction(
-            QgsApplication.getThemeIcon("mActionOptions.svg"), "Settings…", self.iface.mainWindow()
+            QgsApplication.getThemeIcon("mActionOptions.svg"), _t("Settings…"), self.iface.mainWindow()
         )
         self._settings_action.setObjectName("studioThemesSettings")
         self._settings_action.triggered.connect(self._show_settings)
         self.iface.addPluginToMenu(MENU_NAME, self._settings_action)
-        self._ribbon_editor_action = QAction("Ribbon Editor…", self.iface.mainWindow())
+        self._ribbon_editor_action = QAction(_t("Ribbon Editor…"), self.iface.mainWindow())
         self._ribbon_editor_action.setObjectName("studioThemesRibbonEditor")
         self._ribbon_editor_action.triggered.connect(self.show_ribbon_editor)
         self.iface.addPluginToMenu(MENU_NAME, self._ribbon_editor_action)
