@@ -1017,6 +1017,22 @@
         <source>Every command is already on the ribbon.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Changing the icons…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Drawing the icons…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Building the ribbon…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Loading the ribbon into the editor…</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>editor</name>

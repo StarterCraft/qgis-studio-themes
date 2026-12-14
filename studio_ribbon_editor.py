@@ -1071,8 +1071,10 @@ class RibbonEditorDialog(QDialog):
         (studio_ribbon.AUTO, "Auto"),
     )
 
-    def __init__(self, iface, parent=None):
+    def __init__(self, iface, parent, progress):
         super().__init__(parent)
+        # The plugin's StatusProgress: filling the tree takes seconds.
+        self._progress = progress
         self.setWindowTitle(_t("Ribbon Editor"))
         self._fit_screen(parent)
         self._catalog = Catalog(iface.mainWindow())
@@ -1680,9 +1682,15 @@ class RibbonEditorDialog(QDialog):
         self._fill_tree(tabs_from_data(data))
 
     def _fill_tree(self, tabs):
+        with self._progress.busy(tr("Loading the ribbon into the editor…")):
+            self._fill_tree_items(tabs)
+
+    def _fill_tree_items(self, tabs):
         self._syncing = True
         tree = self._tree
         tree.clear()
+        total = sum(len(tab["groups"]) for tab in tabs)
+        filled = 0
         for tab in tabs:
             tab_item = self._make_container(tab["title"], {"kind": "tab"})
             tree.addTopLevelItem(tab_item)
@@ -1694,6 +1702,9 @@ class RibbonEditorDialog(QDialog):
                 tab_item.addChild(group_item)
                 for entry in group["entries"]:
                     group_item.addChild(self._make_entry(entry, group_item))
+                filled += 1
+                # Only the bar: events would find the tree half filled.
+                self._progress.step(filled / total, events=False)
             tab_item.setExpanded(True)
         self._syncing = False
         self._refresh_palette()

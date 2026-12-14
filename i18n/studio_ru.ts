@@ -1017,6 +1017,22 @@
         <source>Every command is already on the ribbon.</source>
         <translation>Все команды уже есть на ленте.</translation>
     </message>
+    <message>
+        <source>Changing the icons…</source>
+        <translation>Смена набора иконок…</translation>
+    </message>
+    <message>
+        <source>Drawing the icons…</source>
+        <translation>Прорисовка иконок…</translation>
+    </message>
+    <message>
+        <source>Building the ribbon…</source>
+        <translation>Построение ленты…</translation>
+    </message>
+    <message>
+        <source>Loading the ribbon into the editor…</source>
+        <translation>Загрузка ленты в редактор…</translation>
+    </message>
 </context>
 <context>
     <name>editor</name>

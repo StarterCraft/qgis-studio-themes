@@ -39,6 +39,7 @@ always, the pages of all tabs one after another in one strip
 (studio_superribbon); of the groups given the same id: in ribbon.yaml only
 the first shows there (repeated_groups). All pages are built then.
 """
+import contextlib
 import html
 import json
 import os
@@ -747,6 +748,9 @@ ALGORITHM_ICONS = {
     "gdal:cliprasterbymasklayer": "ribbon/clip-by-mask.svg",
     "sagang:thinplatespline": "ribbon/spline.svg", "sagang:resampling": "ribbon/resampling.svg",
 }
+# From this many pages built at once (about 0.1 s each) the status bar shows
+# it (studio_progress).
+LONG_PAGES = 4
 # The toolbar whose actions are the buttons right of the tabs (other
 # toolbars, plugins', get a group on PLUGIN_TAB).
 CORNER_TOOLBAR = "mHelpToolBar"
@@ -1392,9 +1396,10 @@ class Ribbon(QWidget):
             else:
                 page.setWidget(new)
 
-    def set_super(self, on):
+    def set_super(self, on, progress):
         """All tabs' pages in one strip (`on`), or one page at a time. Every
-        page is built anew: the strip leaves some groups out."""
+        page is built anew: the strip leaves some groups out. `progress` is
+        called with the share of them built, 0..1."""
         if on == self.super_on:
             return
         self.super_on = on
@@ -1406,6 +1411,7 @@ class Ribbon(QWidget):
             if on:
                 for each in range(self.tabs.count()):
                     self._ensure_built(each)
+                    progress((each + 1) / self.tabs.count())
                 self.pages.setCurrentWidget(self.strip)
                 self._fit_height()
                 self._fit_strip()
@@ -1589,9 +1595,11 @@ class StudioRibbon(QObject):
     TOOLBAR_EVENTS = (QEvent.Type.ActionAdded, QEvent.Type.ActionRemoved, QEvent.Type.ActionChanged,
                       QEvent.Type.Show, QEvent.Type.Hide)
 
-    def __init__(self, iface, hub, icons=None):
+    def __init__(self, iface, hub, icons, progress):
         super().__init__()
         self._iface = iface
+        # The plugin's StatusProgress: building many pages shows there.
+        self._progress = progress
         self._hub = hub
         # The plugin's IconSwapper: the theme's icons for the commands
         # placed (swap_action), also those QGIS gives none (adopt); the
@@ -1725,6 +1733,11 @@ class StudioRibbon(QObject):
         """ribbon.yaml changed (the editor saved it): read it again and,
         when the ribbon shows, put it up anew in the new tabs, on the tab
         shown before when it is still there."""
+        # The bar moves only once the window is painted again, below.
+        with self._progress.busy(tr("Building the ribbon…")):
+            self._reload_tabs()
+
+    def _reload_tabs(self):
         active = self._ribbon is not None
         window = self._window if active else None
         if window is not None and not sip.isdeleted(window):
@@ -1753,8 +1766,25 @@ class StudioRibbon(QObject):
                 action.setIcon(QIcon())
         self._adopted = []
         if self._ribbon is not None:
-            for index in range(self._ribbon.tabs.count()):
+            self._build_again(range(self._ribbon.tabs.count()))
+
+    def _pages_built(self, done):
+        """The share of the pages built, 0..1, in the status bar. Only the
+        bar is painted: events would find the ribbon half built."""
+        self._progress.step(done, events=False)
+
+    def _build_again(self, indexes):
+        """The pages `indexes` changed (Ribbon.invalidate). The super ribbon
+        builds them all now: many show in the status bar."""
+        indexes = list(indexes)
+        long = self._ribbon.super_on and len(indexes) >= LONG_PAGES
+        with self._progress.busy(tr("Building the ribbon…")) if long else contextlib.nullcontext():
+            for number, index in enumerate(indexes, 1):
+                if self._ribbon is None:
+                    return
                 self._ribbon.invalidate(index)
+                if long:
+                    self._pages_built(number / len(indexes))
 
     def set_style(self, position, names, size, weight, ribbon_size="auto", density=DEFAULT_DENSITY):
         """The groups' names (where they go, which name shows, their font:
@@ -1804,8 +1834,7 @@ class StudioRibbon(QObject):
             self._ribbon.fit_height()
             if changed:
                 self._fill_corner()  # Help's buttons, in the new row height
-            for index in range(self._ribbon.tabs.count()):
-                self._ribbon.invalidate(index)
+            self._build_again(range(self._ribbon.tabs.count()))
 
     def _icon_size_changed(self, *_args):
         """QGIS's toolbar icon size changed: the buttons and rows follow
@@ -1821,6 +1850,13 @@ class StudioRibbon(QObject):
     def activate(self):
         if self._ribbon is not None:
             return
+        # The super ribbon builds every page at once, else only one is.
+        long = super_style()[0] != "off"
+        with self._progress.busy(tr("Building the ribbon…")) if long else contextlib.nullcontext():
+            if self._ribbon is None:
+                self._activate()
+
+    def _activate(self):
         window = self._iface.mainWindow()
         self._window = window
         # Buttons in the sizes of QGIS's toolbar icon size (followed live)
@@ -1913,7 +1949,10 @@ class StudioRibbon(QObject):
         on = mode == "always" or (mode == "wide" and width >= needed)
         if on == self._ribbon.super_on:
             return
-        self._ribbon.set_super(on)
+        with self._progress.busy(tr("Building the ribbon…")) if on else contextlib.nullcontext():
+            if self._ribbon is None:
+                return
+            self._ribbon.set_super(on, self._pages_built)
         if not on:
             QTimer.singleShot(PREBUILD_DELAY, self._prebuild)
 
@@ -2179,11 +2218,9 @@ class StudioRibbon(QObject):
         dirty, self._dirty = self._dirty, set()
         if self._ribbon is None:
             return
-        for index in dirty:
-            if index == -1:
-                self._fill_corner()
-            else:
-                self._ribbon.invalidate(index)
+        if -1 in dirty:
+            self._fill_corner()
+        self._build_again(dirty - {-1})
 
     @staticmethod
     def _tab_index(title):
