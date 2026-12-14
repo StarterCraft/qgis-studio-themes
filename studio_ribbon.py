@@ -696,29 +696,57 @@ ICON_FALLBACKS = {
     "mActionCloseProject": "ribbon/close.svg", "mActionExit": "ribbon/exit.svg",
     "mActionRevertProject": "ribbon/revert.svg", "mActionSnappingOptions": "ribbon/snapping.svg",
     "mActionReselect": "ribbon/reselect.svg",
-    "mActionDxfExport": "ribbon/export.svg", "mActionDwgImport": "ribbon/import.svg",
+    "mActionDxfExport": "ribbon/export-dxf.svg", "mActionDwgImport": "ribbon/import.svg",
     "mProjectFromTemplateMenu": "ribbon/template.svg", "mRecentProjectsMenu": "ribbon/recent.svg",
     "mProjectFromStorageMenu": "ribbon/open-from.svg", "mProjectToStorageMenu": "ribbon/save-to.svg",
     "mLayoutsMenu": "ribbon/layouts.svg", "mMenuProjectModels": "ribbon/models.svg",
     "mMenuPasteAs": "ribbon/paste-as.svg", "mMenuAnnotation": "ribbon/annotation.svg",
     "mActionManage3DMapViews": "ribbon/manage.svg", "mActionManageElevationProfiles": "ribbon/manage.svg",
     "mMenuDecorations": "ribbon/decorations.svg", "mMenuPreviewMode": "ribbon/preview.svg",
-    "mMenuLayerVisibility": "ribbon/preview.svg", "mPanelMenu": "ribbon/panels.svg",
+    "mMenuLayerVisibility": "ribbon/layer-visibility.svg", "mPanelMenu": "ribbon/panels.svg",
     "mActionToggleFullScreen": "ribbon/full-screen.svg", "mActionTogglePanelsVisibility": "ribbon/panels.svg",
     "mActionToggleMapOnly": "ribbon/map-only.svg",
     "mAddLayerMenu": "ribbon/add-layer.svg", "mNewLayerMenu": "ribbon/create-layer.svg",
-    "mActionEmbedLayers": "ribbon/embed.svg", "mActionAddLayerDefinition": "ribbon/layer-definition.svg",
+    "mActionEmbedLayers": "ribbon/embed.svg", "mActionAddLayerDefinition": "ribbon/add-layer-definition.svg",
     "mMenuFilterTable": "ribbon/filter.svg", "mActionLayerSaveAs": "ribbon/export.svg",
-    "mActionSaveLayerDefinition": "ribbon/layer-definition.svg", "mActionSetLayerScaleVisibility": "ribbon/preview.svg",
+    "mActionSaveLayerDefinition": "ribbon/layer-definition.svg",
+    "mActionSetLayerScaleVisibility": "ribbon/layer-scale.svg",
     "mActionSetLayerCRS": "ribbon/crs.svg", "mActionSetProjectCRSFromLayer": "ribbon/project-crs.svg",
     "mActionLayerProperties": "ribbon/properties.svg", "mActionLayerSubsetString": "ribbon/filter.svg",
     "mUserProfileMenu": "ribbon/profiles.svg", "mActionShowMeshCalculator": "ribbon/calculator.svg",
-    "mActionHelpAPI": "ribbon/docs.svg", "mActionHelpPyQgisAPI": "ribbon/docs.svg", "mMenuPluginHelp": "ribbon/docs.svg",
+    "mActionHelpAPI": "ribbon/docs-cpp.svg", "mActionHelpPyQgisAPI": "ribbon/docs-python.svg",
+    "mMenuPluginHelp": "ribbon/docs-plugin.svg",
     "mActionReportaBug": "ribbon/bug.svg", "mActionDonate": "ribbon/donate.svg",
     "mActionGetInvolved": "ribbon/community.svg", "mActionNeedSupport": "ribbon/support.svg",
-    "MetaSearch": "ribbon/web.svg",
+    "MetaSearch": "ribbon/web.svg", "mMenuMeasure": "ribbon/measure.svg",
+    "mVectorMenu": "ribbon/vector-menu.svg", "mRasterMenu": "ribbon/raster-menu.svg",
+    "mMeshMenu": "ribbon/mesh-menu.svg", "mDatabaseMenu": "ribbon/database-menu.svg", "mWebMenu": "ribbon/web-menu.svg",
+    "mSettingsMenu": "ribbon/settings-menu.svg", "mHelpMenu": "ribbon/help-menu.svg",
+    "mPluginMenu": "ribbon/plugin-menu.svg", "mLayerMenu": "ribbon/add-layer.svg",
 }
-GENERIC_MENU_ICON = "ribbon/tools.svg"
+# Other menus without an icon: QGIS's own, and plugins'.
+GENERIC_MENU_ICON, PLUGIN_MENU_ICON = "ribbon/tools.svg", "ribbon/plugin-menu.svg"
+# The ribbon's own icons (studio_icons ICON_MAP names) for commands QGIS
+# draws with an icon other commands share (one Copy icon for features,
+# layers and styles), by objectName; ribbon.yaml's icons: come first.
+COMMAND_ICONS = {
+    "mActionCopyLayer": "ribbon/copy-layer.svg", "mActionPasteLayer": "ribbon/paste-layer.svg",
+    "mActionCopyStyle": "ribbon/copy-style.svg", "mActionPasteStyle": "ribbon/paste-style.svg",
+    "mActionShowGeoreferencer": "ribbon/georeference.svg",
+}
+# The same for Processing algorithms: hundreds share QGIS's general tool
+# icon, or their provider's. By name without the provider when it has one
+# meaning in all of them (qgis: and native: name the same tools).
+ALGORITHM_ICONS = {
+    "fixgeometries": "ribbon/fix-geometries.svg", "reprojectlayer": "ribbon/reproject-layer.svg",
+    "minimumboundinggeometry": "ribbon/bounding-geometry.svg",
+    "geometrybyexpression": "ribbon/geometry-by-expression.svg",
+    "joinattributesbylocation": "ribbon/join-by-location.svg", "joinbylocationsummary": "ribbon/join-summary.svg",
+    "package": "ribbon/package-layers.svg", "tininterpolation": "ribbon/tin-interpolation.svg",
+    "hillshade": "ribbon/hillshade.svg", "slope": "ribbon/slope.svg", "aspect": "ribbon/aspect.svg",
+    "gdal:cliprasterbymasklayer": "ribbon/clip-by-mask.svg",
+    "sagang:thinplatespline": "ribbon/spline.svg", "sagang:resampling": "ribbon/resampling.svg",
+}
 # The toolbar whose actions are the buttons right of the tabs (other
 # toolbars, plugins', get a group on PLUGIN_TAB).
 CORNER_TOOLBAR = "mHelpToolBar"
@@ -997,6 +1025,25 @@ def _is_plugin_item(action, menu):
     if sub is not None:
         return not _is_qgis_menu(sub)
     return menu.objectName() == PLUGIN_MENU and _key(action) not in PLUGIN_MENU_OWN
+
+
+def command_icon(name):
+    """The ribbon's own icon for the command `name` (COMMAND_ICONS,
+    ALGORITHM_ICONS): a studio_icons ICON_MAP name, or None to show the
+    icon the command has."""
+    if not name.startswith(ALGORITHM_PREFIX):
+        return COMMAND_ICONS.get(name)
+    algorithm = name[len(ALGORITHM_PREFIX):]
+    return ALGORITHM_ICONS.get(algorithm) or ALGORITHM_ICONS.get(algorithm.rpartition(":")[2])
+
+
+def menu_icon(action):
+    """The icon of a menu (its `action`) that has none of its own, or None
+    when `action` opens no menu."""
+    menu = menu_of(action)
+    if menu is None:
+        return None
+    return GENERIC_MENU_ICON if _is_qgis_menu(menu) else PLUGIN_MENU_ICON
 
 
 def algorithm_action(name, parent=None):
@@ -2553,14 +2600,14 @@ class StudioRibbon(QObject):
                 widget.show()
 
     def _widget(self, parent, action, toolbar, kind):
-        """_make_widget, with the icon ribbon.yaml's icons: give it."""
+        """_make_widget, with the icon ribbon.yaml's icons: give it, or the
+        ribbon's own for the command."""
         widget = self._make_widget(parent, action, toolbar, kind)
         if widget is not None and _key(action) in STEADY:
             self._steady.setdefault(sip.unwrapinstance(action), []).append(widget)
             self._sync_steady(action)
-        spec = ICON_OVERRIDES.get(_key(action)) if isinstance(widget, _Button) else None
-        if spec:
-            icon = icon_from_spec(spec, self._find, self._icons.themed_icon if self._icons is not None else None)
+        if isinstance(widget, _Button):
+            icon = self._own_icon(_key(action))
             if icon is not None:
                 # Kept on a dropdown's face whichever tool is on it (_show_face).
                 widget._yaml_icon = icon  # pylint: disable=protected-access
@@ -2569,6 +2616,15 @@ class StudioRibbon(QObject):
                 else:
                     widget.set_own_icon(icon)
         return widget
+
+    def _own_icon(self, name):
+        """The icon the ribbon shows for command `name` instead of the
+        command's: ribbon.yaml's (icons:), else the ribbon's own
+        (command_icon); None for the command's."""
+        themed = self._icons.themed_icon if self._icons is not None else None
+        icon = icon_from_spec(ICON_OVERRIDES.get(name), self._find, themed)
+        own = command_icon(name)
+        return themed(own) if icon is None and own is not None and themed is not None else icon
 
     def _make_widget(self, parent, action, toolbar, kind):
         """The ribbon's widget for an action: a button for it, a clone of
@@ -2756,7 +2812,7 @@ class StudioRibbon(QObject):
             if action is None:
                 continue
             if action.icon().isNull() and self._icons is not None:
-                fallback = ICON_FALLBACKS.get(name) or (GENERIC_MENU_ICON if menu_of(action) is not None else None)
+                fallback = ICON_FALLBACKS.get(name) or menu_icon(action)
                 if fallback is not None and self._icons.adopt(action, fallback):
                     self._adopted.append(action)
             menu.addAction(self._renamed_action(action, name, menu))
@@ -3004,10 +3060,7 @@ class StudioRibbon(QObject):
         self._style(button, kind, label)
         # ribbon.yaml's icons: the chosen tool's own when it has one, else
         # the drop-down's, kept whichever tool is on the face.
-        own = None
-        if tool is not None and ICON_OVERRIDES.get(face):
-            own = icon_from_spec(ICON_OVERRIDES[face], self._find,
-                                 self._icons.themed_icon if self._icons is not None else None)
+        own = self._own_icon(face) if tool is not None else None
         own = own or getattr(button, "_yaml_icon", None)
         if own is not None:
             button.set_own_icon(own)
@@ -3088,7 +3141,11 @@ class StudioRibbon(QObject):
     def _give_icon(self, button, action, kind):
         """A command QGIS gives no icon (most only in its menus): one of the
         theme's (ICON_FALLBACKS), or an empty one keeping labels in line."""
-        name = ICON_FALLBACKS.get(_key(action)) or (GENERIC_MENU_ICON if menu_of(action) is not None else None)
+        name = ICON_FALLBACKS.get(_key(action))
+        if name is None:
+            # A dropdown of ribbon.yaml's own (only a title) is no plugin's menu.
+            dropdown = sip.unwrapinstance(action) in self._dropdown_of
+            name = GENERIC_MENU_ICON if dropdown else menu_icon(action)
         if name is not None and self._icons is not None and self._icons.adopt(action, name):
             self._adopted.append(action)
         elif kind != "icon":

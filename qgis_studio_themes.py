@@ -1084,6 +1084,8 @@ class IconSwapper(QObject):
         self._base_names = {}
         self._compact_at = self.COMPACT_MIN
         self._ours = {}
+        # themed_icon's icons, by name.
+        self._live = {}
         self._reference_table = None
         # The disk cache is read once; a stale or missing one is recomputed.
         self._cache_checked = False
@@ -1934,9 +1936,11 @@ class IconSwapper(QObject):
             return elsewhere
         external = studio_icons.EXTERNAL.get(name)
         if external is not None:
-            path = Path(QgsApplication.pkgDataPath()) / external
-            if path.exists():
-                return str(path)
+            # QGIS 4.4 moved Processing's GDAL images to a plugin of their own.
+            for place in (external, external.replace(*studio_icons.EXTERNAL_MOVED)):
+                path = Path(QgsApplication.pkgDataPath()) / place
+                if path.exists():
+                    return str(path)
         return None
 
     # ---- Applying ---------------------------------------------------------
@@ -2477,10 +2481,15 @@ class IconSwapper(QObject):
     def themed_icon(self, name):
         """Our icon for a QGIS icon name (an ICON_MAP name) in the active
         theme, or None (no theme, QGIS's own icons, or a name we do not
-        draw)."""
+        draw). It follows the theme by itself: whoever asks keeps it, and
+        nothing here changes it later."""
         if self._theme is None or self._style == "classic" or name not in studio_icons.ICON_MAP:
             return None
-        return self._icon(name)
+        if name not in self._live:
+            self._live[name] = QIcon(SharpIconEngine(self, name))
+        # Never examine our own icons.
+        self._names[self._live[name].cacheKey()] = None
+        return self._live[name]
 
     def adopt(self, action, name):
         """Give an action QGIS gives no icon (a menu-only command on the
