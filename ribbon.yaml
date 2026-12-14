@@ -1,7 +1,8 @@
 # The ribbon's tabs, in order (read by studio_ribbon.py at startup).
 # A profile's own copy (studio_themes/ribbon.yaml in the QGIS profile folder, saved by
 # Plugins > QGIS Studio Themes > Ribbon Editor) is read instead when there is one.
-# A tab titled "Plugins" is needed: plugins' own toolbars and menus go there.
+# A tab titled "Plugins" is needed: plugins' own toolbars and menus go there, those no group
+# names and hidden: (below) does not list. QGIS's own show only where a group names them.
 # Tab and group titles stay English; translations are in i18n/ by context "title".
 #
 # A group:
@@ -21,7 +22,8 @@
 #                                    # list, between lines (e.g. "mRecentProjectsMenu/*");
 #                                    # "<menu objectName>/*:title": the same under the menu's
 #                                    # name, a caption that is not clicked; caption: or note:
-#                                    # (below) as items too
+#                                    # (below) as items too. Commands the ribbon has elsewhere are
+#                                    # left out of "/*" (Settings > Ribbon menus), never a plugin's
 #     - caption: {text: <text>, for: <objectName>}   # a text in the rows, never clicked
 #     - note: {text: <text>, for: <objectName>}      # the same, plain (caption: semibold)
 #         text: optional (default "{title}"); {title} is the label of the command or menu
@@ -32,6 +34,8 @@
 #   layout:  labels | icons | auto   (auto: plugins' groups; large labelled buttons
 #            for up to 3 actions, else icons)
 #   rows:    explicit rows of small buttons, lists of objectNames (optional)
+#   id:      (optional) an identifier of one's own. Of groups with the same one only the first shows on
+#            the super ribbon (all tabs in one strip, Settings); one tab at a time, all of them show
 #
 # labels: (optional, after tabs:) texts of one's own for buttons, wherever they are:
 #   labels:
@@ -41,11 +45,18 @@
 #     mActionExit: "action:mActionCloseProject"              # another command's icon
 #     mActionOpenProject: ":/images/themes/default/mActionFileOpen.svg"   # QGIS's theme
 #     myPluginRun: "C:/icons/run.svg"                        # a file, or a Qt resource ":/..."
+# hidden: (optional) toolbars and menus of plugins (objectName or title) the "Plugins" tab does
+#         not show by itself, and commands left out of "the others" of a toolbar or menu:
+#   hidden: ["myPluginToolBar", "myPluginMenu"]
+# setup_tab: (optional, false) true adds a last tab, "Ribbon Setup", with the menus and commands
+#         that are nowhere else on the ribbon, the hidden ones too; it fills by itself:
+#   setup_tab: true
 
 tabs:
   - title: "Project"
     groups:
       - title: "Project"
+        id: "project"
         sources:
           - main:
               - "mActionNewProject"
@@ -90,6 +101,7 @@ tabs:
   - title: "Home"
     groups:
       - title: "Project"
+        id: "project"
         sources:
           - toolbar: "mFileToolBar"
         large: ["mActionNewProject", "mActionOpenProject", "mActionSaveProject"]
@@ -113,6 +125,7 @@ tabs:
         labelled: ["mActionZoomIn", "mActionZoomOut", "mActionZoomFullExtent"]
         layout: icons
       - title: "Select"
+        id: "select"
         sources:
           - toolbar: "mSelectionToolBar"
             actions: ["ActionSelect", "ActionDeselection"]
@@ -203,6 +216,7 @@ tabs:
         layout: labels
       - &select
         title: "Select"
+        id: "select"
         sources:
           - toolbar: "mSelectionToolBar"
             actions: ["ActionSelect", "ActionDeselection"]
@@ -456,7 +470,7 @@ tabs:
         layout: labels
       - title: "More"
         sources:
-          - menu: ["processing"]
+          - menu: ["mProcessingMenu", "processing"]
         layout: labels
   - title: "GPS"
     groups:

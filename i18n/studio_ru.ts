@@ -303,6 +303,10 @@
         <source>Plugin</source>
         <translation>Модуль</translation>
     </message>
+    <message>
+        <source>Ribbon Setup</source>
+        <translation>Настройка ленты</translation>
+    </message>
 </context>
 <context>
     <name>label</name>
@@ -1009,6 +1013,26 @@
         <source>Collapse the ribbon to its tabs (double-click a tab)</source>
         <translation>Свернуть ленту до вкладок (двойной щелчок по вкладке)</translation>
     </message>
+    <message>
+        <source>Every command is already on the ribbon.</source>
+        <translation>Все команды уже есть на ленте.</translation>
+    </message>
+    <message>
+        <source>Changing the icons…</source>
+        <translation>Смена набора иконок…</translation>
+    </message>
+    <message>
+        <source>Drawing the icons…</source>
+        <translation>Прорисовка иконок…</translation>
+    </message>
+    <message>
+        <source>Building the ribbon…</source>
+        <translation>Построение ленты…</translation>
+    </message>
+    <message>
+        <source>Loading the ribbon into the editor…</source>
+        <translation>Загрузка ленты в редактор…</translation>
+    </message>
 </context>
 <context>
     <name>editor</name>
@@ -1075,6 +1099,14 @@
     <message>
         <source>Check</source>
         <translation>Проверить</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Найти</translation>
+    </message>
+    <message>
+        <source>Find and replace in the text</source>
+        <translation>Поиск и замена в тексте</translation>
     </message>
     <message>
         <source>Drag for a button opening this menu</source>
@@ -1447,6 +1479,26 @@
     <message>
         <source>{title}: the usual text, {id}: the objectName</source>
         <translation>{title} — обычный текст, {id} — objectName</translation>
+    </message>
+    <message>
+        <source>Show the “{tab}” tab</source>
+        <translation>Показывать вкладку «{tab}»</translation>
+    </message>
+    <message>
+        <source>A last tab with the menus and commands that are nowhere else on the ribbon, also the hidden ones: handy while setting the ribbon up. It fills by itself.</source>
+        <translation>Последняя вкладка с меню и командами, которых больше нигде нет на ленте, в том числе скрытыми: пригодится при настройке ленты. Заполняется сама.</translation>
+    </message>
+    <message>
+        <source>Identifier</source>
+        <translation>Идентификатор</translation>
+    </message>
+    <message>
+        <source>Groups with the same identifier stand for each other: on the super ribbon (all tabs in one strip) only the first of them shows. Any text will do.</source>
+        <translation>Группы с одинаковым идентификатором заменяют друг друга: на суперленте (все вкладки подряд в одной полосе) видна только первая из них. Подойдёт любой текст.</translation>
+    </message>
+    <message>
+        <source>Super ribbon: shows {shown}, leaves out {others}</source>
+        <translation>Суперлента: видна {shown}, опущены {others}</translation>
     </message>
 </context>
 <context>
@@ -1978,6 +2030,393 @@
     <message>
         <source>Building the theme…</source>
         <translation>Сборка темы…</translation>
+    </message>
+</context>
+<context>
+    <name>settings</name>
+    <message>
+        <source>Settings…</source>
+        <translation>Настройки…</translation>
+    </message>
+    <message>
+        <source>Ribbon Editor…</source>
+        <translation>Редактор ленты…</translation>
+    </message>
+    <message>
+        <source>QGIS Studio Themes Settings</source>
+        <translation>Настройки QGIS Studio Themes</translation>
+    </message>
+    <message>
+        <source>General</source>
+        <translation>Общие</translation>
+    </message>
+    <message>
+        <source>Ribbon</source>
+        <translation>Лента</translation>
+    </message>
+    <message>
+        <source>Toolbar names</source>
+        <translation>Подписи панелей</translation>
+    </message>
+    <message>
+        <source>Group names</source>
+        <translation>Подписи групп</translation>
+    </message>
+    <message>
+        <source>Interface</source>
+        <translation>Интерфейс</translation>
+    </message>
+    <message>
+        <source>Icons</source>
+        <translation>Значки</translation>
+    </message>
+    <message>
+        <source>Panel icons</source>
+        <translation>Значки панелей</translation>
+    </message>
+    <message>
+        <source>Colours</source>
+        <translation>Цвета</translation>
+    </message>
+    <message>
+        <source>At startup</source>
+        <translation>При запуске</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Размер</translation>
+    </message>
+    <message>
+        <source>Density</source>
+        <translation>Плотность</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Состав</translation>
+    </message>
+    <message>
+        <source>Super ribbon</source>
+        <translation>Суперлента</translation>
+    </message>
+    <message>
+        <source>Tab names</source>
+        <translation>Названия вкладок</translation>
+    </message>
+    <message>
+        <source>Behaviour</source>
+        <translation>Поведение</translation>
+    </message>
+    <message>
+        <source>Position</source>
+        <translation>Положение</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Название</translation>
+    </message>
+    <message>
+        <source>Font size</source>
+        <translation>Размер шрифта</translation>
+    </message>
+    <message>
+        <source>Font weight</source>
+        <translation>Начертание</translation>
+    </message>
+    <message>
+        <source>Toolbars</source>
+        <translation>Панели инструментов</translation>
+    </message>
+    <message>
+        <source>Monochrome</source>
+        <translation>Одноцветные</translation>
+    </message>
+    <message>
+        <source>Colourful Pro</source>
+        <translation>Цветные Pro</translation>
+    </message>
+    <message>
+        <source>QGIS classic</source>
+        <translation>Классические QGIS</translation>
+    </message>
+    <message>
+        <source>Follow QGIS icon size</source>
+        <translation>Как размер значков QGIS</translation>
+    </message>
+    <message>
+        <source>Small</source>
+        <translation>Маленький</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Средний</translation>
+    </message>
+    <message>
+        <source>Large</source>
+        <translation>Большой</translation>
+    </message>
+    <message>
+        <source>Compact (default)</source>
+        <translation>Компактная (по умолчанию)</translation>
+    </message>
+    <message>
+        <source>Standard</source>
+        <translation>Обычная</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Выкл.</translation>
+    </message>
+    <message>
+        <source>In windows {width} px wide or more</source>
+        <translation>В окнах шириной от {width} пикс.</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Всегда</translation>
+    </message>
+    <message>
+        <source>Vertical</source>
+        <translation>Вертикально</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Горизонтально</translation>
+    </message>
+    <message>
+        <source>Above the buttons</source>
+        <translation>Над кнопками</translation>
+    </message>
+    <message>
+        <source>Below the buttons, in the line</source>
+        <translation>Под кнопками, в линии</translation>
+    </message>
+    <message>
+        <source>Left of the buttons</source>
+        <translation>Слева от кнопок</translation>
+    </message>
+    <message>
+        <source>Left of the buttons, vertical</source>
+        <translation>Слева от кнопок, вертикально</translation>
+    </message>
+    <message>
+        <source>Below the buttons</source>
+        <translation>Под кнопками</translation>
+    </message>
+    <message>
+        <source>Auto (short where the full one does not fit)</source>
+        <translation>Авто (краткое, если полное не помещается)</translation>
+    </message>
+    <message>
+        <source>Full</source>
+        <translation>Полное</translation>
+    </message>
+    <message>
+        <source>Short (up to four letters)</source>
+        <translation>Краткое (до четырёх букв)</translation>
+    </message>
+    <message>
+        <source>QGIS&apos;s icon size (default)</source>
+        <translation>Как в QGIS (по умолчанию)</translation>
+    </message>
+    <message>
+        <source>Auto (by monitor size)</source>
+        <translation>Авто (по размеру монитора)</translation>
+    </message>
+    <message>
+        <source>At least 24 px</source>
+        <translation>Не меньше 24 пикс.</translation>
+    </message>
+    <message>
+        <source>At least 28 px</source>
+        <translation>Не меньше 28 пикс.</translation>
+    </message>
+    <message>
+        <source>At least 32 px</source>
+        <translation>Не меньше 32 пикс.</translation>
+    </message>
+    <message>
+        <source>Bold</source>
+        <translation>Полужирное</translation>
+    </message>
+    <message>
+        <source>Regular</source>
+        <translation>Обычное</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Светлое</translation>
+    </message>
+    <message>
+        <source>{size} px</source>
+        <translation>{size} пикс.</translation>
+    </message>
+    <message>
+        <source>(default)</source>
+        <translation>(по умолчанию)</translation>
+    </message>
+    <message>
+        <source>Ribbon: all toolbar buttons in tabs; double-click a tab to hide or show the ribbon. Toolbars: names show on toolbars docked in rows; hover over a toolbar to see its full name.</source>
+        <translation>Лента: все кнопки панелей на вкладках; двойной щелчок по вкладке скрывает или показывает ленту. Панели инструментов: подписи видны на панелях, закреплённых рядами; наведите указатель на панель, чтобы увидеть её полное название.</translation>
+    </message>
+    <message>
+        <source>Small screen (e.g. a 14&quot; laptop at 100% scaling)? Set the icon size to 24 in Settings &gt; Options &gt; General.</source>
+        <translation>Маленький экран (например, ноутбук 14&quot; при масштабе 100 %)? Задайте размер значков 24 в меню Настройки &gt; Параметры &gt; Общие.</translation>
+    </message>
+    <message>
+        <source>Monochrome: the theme&apos;s single-colour icons. Colourful Pro: the same icons in their objects&apos; own soft colours, outlines in each object&apos;s colour and a flat shadow. QGIS classic: QGIS&apos;s own icons.</source>
+        <translation>Одноцветные: значки темы одного цвета. Цветные Pro: те же значки в мягких цветах самих объектов, с контуром в цвет объекта и плоской тенью. Классические QGIS: собственные значки QGIS.</translation>
+    </message>
+    <message>
+        <source>The ribbon&apos;s icons and rows: as QGIS&apos;s toolbar icon size (Options &gt; General) would make them, or a size of their own.</source>
+        <translation>Значки и ряды ленты: по размеру значков панелей QGIS (Параметры &gt; Общие) или своего размера.</translation>
+    </message>
+    <message>
+        <source>The icons of the Browser, Layers and Processing Toolbox panels and of the panels&apos; toolbars. On a large monitor (big pixels), a larger size reads sharper and clearer. Auto: 20 px, 24 on large monitors, larger with QGIS&apos;s icon size.</source>
+        <translation>Значки панелей «Браузер», «Слои» и «Панель инструментов анализа» и кнопок на этих панелях. На большом мониторе (с крупными пикселями) значки побольше выглядят чётче. Авто: 20 пикс., на больших мониторах 24, при крупных значках QGIS больше.</translation>
+    </message>
+    <message>
+        <source>Compact keeps the icons&apos; sizes and leaves less room around them, so the ribbon takes less of the window&apos;s height.</source>
+        <translation>Компактная: значки того же размера, но отступы вокруг них меньше, поэтому лента занимает меньше высоты окна.</translation>
+    </message>
+    <message>
+        <source>Color Scheme…</source>
+        <translation>Цветовая схема…</translation>
+    </message>
+    <message>
+        <source>Change the active Studio theme&apos;s colours, try them on QGIS and keep them in the theme or as a new theme.</source>
+        <translation>Изменить цвета текущей темы Studio, примерить их на QGIS и сохранить в этой или в новой теме.</translation>
+    </message>
+    <message>
+        <source>Edit Ribbon…</source>
+        <translation>Изменить ленту…</translation>
+    </message>
+    <message>
+        <source>Choose the ribbon&apos;s tabs, groups and buttons (shown from the next start).</source>
+        <translation>Выбрать вкладки, группы и кнопки ленты (появятся при следующем запуске).</translation>
+    </message>
+    <message>
+        <source>Slide to the chosen tab</source>
+        <translation>Плавно переходить между вкладками</translation>
+    </message>
+    <message>
+        <source>Switching tabs moves the ribbon sideways to the new one. Off: the new tab shows at once.</source>
+        <translation>При смене вкладки лента сдвигается вбок к новой. Выключено: новая вкладка появляется сразу.</translation>
+    </message>
+    <message>
+        <source>All tabs one after another in one strip, scrolled with the mouse wheel; a click on a tab brings it to the left edge.</source>
+        <translation>Все вкладки друг за другом в одной полосе, которая прокручивается колесом мыши; щелчок по вкладке подводит её к левому краю.</translation>
+    </message>
+    <message>
+        <source>The tabs&apos; names between their groups on the super ribbon.</source>
+        <translation>Названия вкладок между их группами на суперленте.</translation>
+    </message>
+    <message>
+        <source>Snap to tabs when scrolling</source>
+        <translation>Выравнивать по вкладкам при прокрутке</translation>
+    </message>
+    <message>
+        <source>Scrolled far enough, the super ribbon goes on until the next tab is at its left edge; otherwise it goes back.</source>
+        <translation>Если прокрутить достаточно далеко, суперлента сама доедет до следующей вкладки у левого края, иначе вернётся назад.</translation>
+    </message>
+    <message>
+        <source>Leave out repeated groups</source>
+        <translation>Не повторять одинаковые группы</translation>
+    </message>
+    <message>
+        <source>Of the groups with the same identifier, only the first is on the super ribbon. Edit Ribbon… gives groups their identifiers.</source>
+        <translation>Из групп с одинаковым идентификатором на суперленте остаётся только первая. Идентификаторы задаются в окне «Изменить ленту…».</translation>
+    </message>
+    <message>
+        <source>Keep the last chosen tool on its button</source>
+        <translation>Оставлять на кнопке последний инструмент</translation>
+    </message>
+    <message>
+        <source>A tool chosen from a ribbon button&apos;s list takes that button&apos;s place while it is active. On: it stays there afterwards (also after a restart). Off: the button goes back to the ribbon layout&apos;s command once the tool is no longer active.</source>
+        <translation>Инструмент, выбранный из списка кнопки, занимает её место, пока он активен. Включено: он остаётся там и потом (даже после перезапуска). Выключено: когда инструмент больше не активен, на кнопку возвращается команда из состава ленты.</translation>
+    </message>
+    <message>
+        <source>Menus without commands already on the ribbon</source>
+        <translation>Скрывать в меню команды, которые есть на ленте</translation>
+    </message>
+    <message>
+        <source>QGIS&apos;s menus shown on the ribbon (such as All Tools) list only the commands the ribbon has nowhere else. Plugins&apos; menus always show whole.</source>
+        <translation>В меню QGIS на ленте (например, «Все инструменты») видны только команды, которых больше нигде на ленте нет. Меню модулей всегда показываются целиком.</translation>
+    </message>
+    <message>
+        <source>Command line aliases in tooltips</source>
+        <translation>Псевдонимы команд в подсказках</translation>
+    </message>
+    <message>
+        <source>The tooltip of a ribbon button also shows the aliases that run its command in the Command Line plugin, when it has any.</source>
+        <translation>В подсказке кнопки ленты видны и псевдонимы, которые запускают её команду в модуле Command Line, если они есть.</translation>
+    </message>
+    <message>
+        <source>Qt names in tooltips</source>
+        <translation>Имена Qt в подсказках</translation>
+    </message>
+    <message>
+        <source>The tooltip of a ribbon button also shows its action&apos;s objectName (such as mActionPan), the name used in ribbon.yaml, in command line aliases and in scripts.</source>
+        <translation>В подсказке кнопки ленты видно и имя objectName её действия (например, mActionPan), которое используется в ribbon.yaml, псевдонимах командной строки и скриптах.</translation>
+    </message>
+    <message>
+        <source>Studio splash screen</source>
+        <translation>Заставка Studio</translation>
+    </message>
+    <message>
+        <source>QGIS&apos;s startup screen drawn in the Studio theme&apos;s colours (shown from the next start). Written into the profile&apos;s interface customization file.</source>
+        <translation>Заставка QGIS в цветах темы Studio (появится при следующем запуске). Записывается в файл настройки интерфейса профиля.</translation>
+    </message>
+    <message>
+        <source>Drawn in the theme&apos;s colours</source>
+        <translation>В цветах темы</translation>
+    </message>
+    <message>
+        <source>An image of your own shown at QGIS&apos;s start instead of the drawn one (best at 1977 × 946 or the same 2:1 shape). A copy is kept in the profile, so the original may be moved or deleted.</source>
+        <translation>Своё изображение вместо нарисованной заставки (лучше всего 1977 × 946 или с теми же пропорциями 2:1). Копия хранится в профиле, поэтому исходный файл можно переместить или удалить.</translation>
+    </message>
+    <message>
+        <source>Choose…</source>
+        <translation>Выбрать…</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Очистить</translation>
+    </message>
+    <message>
+        <source>Hide QGIS&apos;s welcome screen</source>
+        <translation>Скрывать экран приветствия QGIS</translation>
+    </message>
+    <message>
+        <source>The dark page with news, recent projects and templates that QGIS lays over the map (at startup and after closing a project). Recent projects stay in Project &gt; Open Recent.</source>
+        <translation>Тёмная страница с новостями, недавними проектами и шаблонами, которую QGIS показывает поверх карты (при запуске и после закрытия проекта). Недавние проекты остаются в меню Проект &gt; Открыть недавние.</translation>
+    </message>
+    <message>
+        <source>Toolbar names and the ribbon show while a Studio theme is in use.</source>
+        <translation>Подписи панелей и лента видны, только когда включена тема Studio.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <source>Splash Image</source>
+        <translation>Изображение заставки</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Изображения</translation>
+    </message>
+    <message>
+        <source>All files</source>
+        <translation>Все файлы</translation>
+    </message>
+    <message>
+        <source>Not an image QGIS can read: {path}</source>
+        <translation>QGIS не может прочитать это изображение: {path}</translation>
+    </message>
+    <message>
+        <source>Could not write {path}</source>
+        <translation>Не удалось записать {path}</translation>
     </message>
 </context>
 </TS>

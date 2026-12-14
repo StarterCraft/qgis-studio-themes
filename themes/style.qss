@@ -201,6 +201,14 @@ QMenu::item:disabled {
 QMenu::icon {
     padding-left: 4px;
 }
+/* A checked item with an icon (the snapping type menu, Vertex / Segment /
+ * Area…): a stylesheet draws the icon in place of the indicator, never
+ * both, so the icon itself is what shows it is on. */
+QMenu::icon:checked {
+    background-color: @tool_checked;
+    border: 1px solid @accent;
+    border-radius: @radius_sm;
+}
 QMenu::separator {
     height: 1px;
     background-color: @menu_border;
@@ -614,6 +622,13 @@ QScrollArea#studioRibbonPage,
 QWidget#studioRibbonContent {
     background: transparent;
     border: none;
+}
+/* The super ribbon (studio_superribbon): a tab's name at the left of its
+ * groups, upright or across, on the tab row's surface. */
+QWidget#studioRibbonTabMark {
+    background-color: @ribbon_tab_hover;
+    border-right: 1px solid @line;
+    color: @text;
 }
 /* Groups are set apart by a line that stops short of the page's top and
  * bottom edges (a gradient border: transparent at both ends). */

@@ -31,6 +31,7 @@ from qgis.core import Qgis, QgsApplication, QgsMessageLog, QgsSettings
 from qgis.PyQt.QtCore import QRectF, QSize, Qt
 from qgis.PyQt.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter, QPixmap
 
+from .studio_i18n import tr
 from .studio_tokens import is_dark
 
 SPLASH_SETTING = "studio_themes/themeSplash"
@@ -78,10 +79,10 @@ def set_custom(source):
         return ""
     image = QImage(str(source))
     if image.isNull():
-        return f"Not an image QGIS can read: {source}"
+        return tr("Not an image QGIS can read: {path}", "settings").format(path=source)
     target.parent.mkdir(parents=True, exist_ok=True)
     if not image.save(str(target), "PNG"):
-        return f"Could not write {target}"
+        return tr("Could not write {path}", "settings").format(path=target)
     settings.setValue(CUSTOM_SOURCE_SETTING, str(source))
     return ""
 

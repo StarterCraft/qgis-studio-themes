@@ -7,7 +7,6 @@ Built themes live in the profile's themes folder, which QGIS also searches
 for theme icons, so dialogs opened later pick up the modern icons natively.
 """
 import concurrent.futures
-import contextlib
 import ctypes
 import functools
 import hashlib
@@ -21,11 +20,11 @@ import threading
 import time
 from pathlib import Path
 
-from qgis.core import Qgis, QgsApplication, QgsMessageLog, QgsProject, QgsProxyProgressTask, QgsSettings
+from qgis.core import Qgis, QgsApplication, QgsMessageLog, QgsProject, QgsSettings
 from qgis.gui import QgsCollapsibleGroupBoxBasic, QgsFilterLineEdit
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import (
-    QAbstractProxyModel, QBuffer, QByteArray, QDataStream, QEvent, QEventLoop, QFile, QIODevice, QModelIndex, QObject,
+    QAbstractProxyModel, QBuffer, QByteArray, QDataStream, QEvent, QFile, QIODevice, QModelIndex, QObject,
     QPersistentModelIndex, QPointF, QRect, QRectF, QSize, Qt, QTimer, pyqtSignal, qVersion,
 )
 from qgis.PyQt.QtGui import (
@@ -37,7 +36,7 @@ from qgis.PyQt.QtWidgets import (
     QAbstractButton, QAbstractItemView, QAbstractSpinBox, QApplication, QCheckBox, QComboBox, QDialog,
     QDialogButtonBox, QDockWidget, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QMessageBox, QListWidget, QMenu, QMenuBar, QStackedWidget,
     QStyle, QStyledItemDelegate, QVBoxLayout,
-    QLineEdit, QProgressBar, QPushButton, QSizePolicy, QStyleOptionViewItem, QTabBar, QToolBar, QToolButton, QTreeView,
+    QLineEdit, QProgressBar, QPushButton, QSizePolicy, QStyleOptionViewItem, QTabBar, QTabWidget, QToolBar, QToolButton, QTreeView,
     QTreeWidget,
     QWidget,
 )
@@ -46,7 +45,8 @@ from . import studio_icons, studio_pro, studio_scheme, studio_splash, studio_too
 from .studio_events import EventHub, menu_of
 from .studio_i18n import tr
 from .studio_layers import LayersPanel
-from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, StudioRibbon, sticky_faces
+from .studio_progress import StatusProgress
+from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, SUPER_WIDTH, StudioRibbon, animated, save_super_style, set_tip_aliases, set_tip_names, skip_placed, sticky_faces, super_style, tip_aliases, tip_names
 from .studio_ribbon_editor import RibbonEditorDialog
 from .studio_scheme_editor import ColorSchemeWindow
 from .studio_toolbars import NAME_STYLES, POSITIONS, TITLE_SIZE, TITLE_SIZES, WEIGHTS, ToolbarLabels, name_rules
@@ -390,12 +390,13 @@ def state_path(icons_dir, name, state):
     return icons_dir / state / f"{studio_icons.ICON_MAP[name]}.svg"
 
 
-def render_masks(folder, size, width, scale, stop, outline=studio_icons.DEFAULT_OUTLINE):
+def render_masks(folder, size, width, scale, stop, outline=studio_icons.DEFAULT_OUTLINE, progress=None):
     """Draw the masks of every distinct icon at one (pixel size, line
     width, glyph scale), each drawn for that exact size with its lines on
     the pixel grid (studio_icons.render_icon_px), so it is shown 1:1,
     never resampled. Safe in a worker thread (QImage painting needs no GUI
-    thread). False if stopped."""
+    thread); `progress`, if given, is called there with the share done,
+    0..1. False if stopped."""
     specs = atlas_specs()
     rows = -(-len(specs) // ATLAS_COLUMNS)
     images = {}
@@ -409,6 +410,8 @@ def render_masks(folder, size, width, scale, stop, outline=studio_icons.DEFAULT_
         for index, spec in enumerate(specs):
             if stop.is_set():
                 return False
+            if progress is not None and index % PROGRESS_EVERY == 0:
+                progress(index / len(specs))
             cell = QRectF(atlas_cell(index, size))
             for layer in ("glyph", badge_layer(spec)):
                 if layer is not None:
@@ -570,14 +573,18 @@ def load_masks(folder, size, width, scale):
 PRERENDER_DELAY = 500
 # Threads writing a theme's icon files (see build_theme).
 WRITE_THREADS = 8
-# build_theme reports its progress every this many icons.
+# build_theme and render_masks report their progress every this many icons.
 PROGRESS_EVERY = 50
-# Long work in the GUI thread (a theme built and applied, Color Scheme…)
-# shows in QGIS's own progress bar in the status bar (a proxy task of the
-# task manager): the build takes it to BUILD_SHARE, the stylesheet to
-# STYLE_SHARE, the icons the rest.
+# How far a theme switch moves the status bar's progress (studio_progress):
+# the build to BUILD_SHARE, the stylesheet to STYLE_SHARE, the icons and the
+# ribbon the rest.
 BUILD_SHARE = 0.6
 STYLE_SHARE = 0.85
+# The same of another icon style: the theme's icons built to
+# ICONS_BUILD_SHARE, the theme applied again to ICONS_THEME_SHARE, the
+# ribbon's pages the rest.
+ICONS_BUILD_SHARE = 0.4
+ICONS_THEME_SHARE = 0.85
 
 
 def write_if_changed(path, text, written):
@@ -622,15 +629,19 @@ def load_tokens(folder):
     return resolve_tokens(studio_scheme.theme_raw(folder))
 
 
-def prerender_masks(folders, sizes, scale, stop, outline=studio_icons.DEFAULT_OUTLINE):
+def prerender_masks(folders, sizes, scale, stop, outline=studio_icons.DEFAULT_OUTLINE, progress=None):
     """Draw the masks of the (pixel size, line width) pairs `sizes` that
     are not there yet into the profile's mask folder (worker thread), one
     size at a time, so an interrupted run keeps what it finished; Colourful
-    outlines in the style `outline`, that of `folders`. Returns True once
-    all are written, False if stopped or failed."""
+    outlines in the style `outline`, that of `folders`. `progress`, if given,
+    is called in the worker thread with the share done, 0..1. Returns True
+    once all are written, False if stopped or failed."""
     try:
-        for size, width in sorted(missing_masks(folders, sizes, scale)):
-            if not render_masks(folders[-1], size, width, scale, stop, outline):
+        missing = sorted(missing_masks(folders, sizes, scale))
+        for number, (size, width) in enumerate(missing):
+            report = None if progress is None else (
+                lambda done, number=number: progress((number + done) / len(missing)))
+            if not render_masks(folders[-1], size, width, scale, stop, outline, report):
                 return False
     except OSError:
         return False
@@ -1084,6 +1095,8 @@ class IconSwapper(QObject):
         self._base_names = {}
         self._compact_at = self.COMPACT_MIN
         self._ours = {}
+        # themed_icon's icons, by name.
+        self._live = {}
         self._reference_table = None
         # The disk cache is read once; a stale or missing one is recomputed.
         self._cache_checked = False
@@ -1934,9 +1947,11 @@ class IconSwapper(QObject):
             return elsewhere
         external = studio_icons.EXTERNAL.get(name)
         if external is not None:
-            path = Path(QgsApplication.pkgDataPath()) / external
-            if path.exists():
-                return str(path)
+            # QGIS 4.4 moved Processing's GDAL images to a plugin of their own.
+            for place in (external, external.replace(*studio_icons.EXTERNAL_MOVED)):
+                path = Path(QgsApplication.pkgDataPath()) / place
+                if path.exists():
+                    return str(path)
         return None
 
     # ---- Applying ---------------------------------------------------------
@@ -2477,10 +2492,15 @@ class IconSwapper(QObject):
     def themed_icon(self, name):
         """Our icon for a QGIS icon name (an ICON_MAP name) in the active
         theme, or None (no theme, QGIS's own icons, or a name we do not
-        draw)."""
+        draw). It follows the theme by itself: whoever asks keeps it, and
+        nothing here changes it later."""
         if self._theme is None or self._style == "classic" or name not in studio_icons.ICON_MAP:
             return None
-        return self._icon(name)
+        if name not in self._live:
+            self._live[name] = QIcon(SharpIconEngine(self, name))
+        # Never examine our own icons.
+        self._names[self._live[name].cacheKey()] = None
+        return self._live[name]
 
     def adopt(self, action, name):
         """Give an action QGIS gives no icon (a menu-only command on the
@@ -2635,6 +2655,15 @@ class IconSwapper(QObject):
 class _Relay(QObject):
     """Carries worker-thread results to the GUI thread (queued signal)."""
     pngs_ready = pyqtSignal(object)
+    # A drawing job's status bar task (studio_progress): the share done,
+    # 0..1, and its end.
+    masks_drawn = pyqtSignal(object, float)
+    masks_ended = pyqtSignal(object)
+
+
+def _t(text):
+    """The settings' texts in QGIS's language (studio_i18n, context "settings")."""
+    return tr(text, "settings") if text else text
 
 
 class SettingsDialog(QDialog):
@@ -2644,7 +2673,9 @@ class SettingsDialog(QDialog):
     toolbars' names, or in ribbon mode its groups' names (each interface
     keeps its own position and name; the font is shared). Only what
     applies to the interface chosen can be changed. Every change shows at
-    once, so the dialog only has Close."""
+    once, so the dialog only has Close. Three tabs: General, Ribbon (only
+    with the ribbon) and Names; explanations are tooltips. The texts are
+    English here and shown through _t (i18n, context "settings")."""
 
     INTERFACES = (
         ("toolbars", "Toolbars"),
@@ -2666,6 +2697,16 @@ class SettingsDialog(QDialog):
         ("standard", "Standard"),
     )
 
+    SUPER_MODES = (
+        ("off", "Off"),
+        ("wide", "In windows {width} px wide or more"),
+        ("always", "Always"),
+    )
+    SUPER_TITLES = (
+        ("vertical", "Vertical"),
+        ("horizontal", "Horizontal"),
+    )
+
     POSITIONS = (
         ("off", "Off"),
         ("top", "Above the buttons"),
@@ -2676,13 +2717,13 @@ class SettingsDialog(QDialog):
     # The ribbon's groups have no line to put a name in.
     RIBBON_BOTTOM = "Below the buttons"
     NAMES = (
-        ("auto", "Auto: full where it fits, short otherwise"),
+        ("auto", "Auto (short where the full one does not fit)"),
         ("full", "Full"),
         ("short", "Short (up to four letters)"),
     )
     PANEL_ICONS = (
-        ("qgis", "QGIS's icon size (Settings > Options > General) (default)"),
-        ("auto", "Auto: 20 px, 24 on large monitors, larger with QGIS's icon size"),
+        ("qgis", "QGIS's icon size (default)"),
+        ("auto", "Auto (by monitor size)"),
         ("24", "At least 24 px"),
         ("28", "At least 28 px"),
         ("32", "At least 32 px"),
@@ -2692,6 +2733,10 @@ class SettingsDialog(QDialog):
         ("regular", "Regular"),
         ("light", "Light"),
     )
+    INTERFACE_TIP = (
+        "Ribbon: all toolbar buttons in tabs; double-click a tab to hide or show the ribbon. "
+        "Toolbars: names show on toolbars docked in rows; hover over a toolbar to see its full name."
+    )
     SMALL_SCREEN_TIP = (
         "Small screen (e.g. a 14\" laptop at 100% scaling)? Set the icon size to 24 in "
         "Settings > Options > General."
@@ -2700,135 +2745,207 @@ class SettingsDialog(QDialog):
     def __init__(self, plugin, parent=None):
         super().__init__(parent)
         self._plugin = plugin
-        self.setWindowTitle("QGIS Studio Themes Settings")
+        self.setWindowTitle(_t("QGIS Studio Themes Settings"))
         self.setMinimumWidth(460)
         _position, _names, size, weight = plugin.label_style()
         _position, _names, _size, _weight, ribbon_size, density = plugin.ribbon_style()
         self._interface = self._combo(self.INTERFACES, plugin.interface())
+        self._interface.setToolTip(f"{_t(self.INTERFACE_TIP)}\n\n{_t(self.SMALL_SCREEN_TIP)}")
         self._icon_style = self._combo(self.ICON_STYLES, plugin.icon_style())
-        self._icon_style.setToolTip(
+        self._icon_style.setToolTip(_t(
             "Monochrome: the theme's single-colour icons. Colourful Pro: the same icons in their "
             "objects' own soft colours, outlines in each object's colour and a flat shadow. "
             "QGIS classic: QGIS's own icons."
-        )
+        ))
         self._ribbon_size = self._combo(self.RIBBON_SIZES, ribbon_size)
-        self._ribbon_size.setToolTip(
+        self._ribbon_size.setToolTip(_t(
             "The ribbon's icons and rows: as QGIS's toolbar icon size (Options > General) would make "
             "them, or a size of their own."
-        )
+        ))
         self._density = self._combo(self.DENSITIES, density)
         self._panel_icons = self._combo(
             self.PANEL_ICONS, panel_icon_setting())
-        self._panel_icons.setToolTip(
+        self._panel_icons.setToolTip(_t(
             "The icons of the Browser, Layers and Processing Toolbox panels and of the panels' "
-            "toolbars. On a large monitor (big pixels), a larger size reads sharper and clearer."
-        )
-        self._density.setToolTip(
+            "toolbars. On a large monitor (big pixels), a larger size reads sharper and clearer. Auto: "
+            "20 px, 24 on large monitors, larger with QGIS's icon size."
+        ))
+        self._density.setToolTip(_t(
             "Compact keeps the icons' sizes and leaves less room around them, so the ribbon takes "
             "less of the window's height."
-        )
+        ))
         self._position = self._combo(self.POSITIONS, None)
         self._names = self._combo(self.NAMES, None)
         self._size = QComboBox()
         for value in TITLE_SIZES:
-            self._size.addItem(f"{value} px" + (" (default)" if value == TITLE_SIZE else ""), value)
+            self._size.addItem(_t("{size} px").format(size=value) + (f" {_t('(default)')}" if value == TITLE_SIZE else ""), value)
         self._size.setCurrentIndex(max(0, self._size.findData(size)))
         self._weight = self._combo(self.WEIGHTS, weight)
-        self._form = form = QFormLayout()
-        form.addRow("Interface", self._interface)
-        form.addRow("Icons", self._icon_style)
-        form.addRow("Panel icons", self._panel_icons)
-        self._edit_colors = QPushButton("Color Scheme…")
+        self._edit_colors = QPushButton(_t("Color Scheme…"))
         self._edit_colors.setObjectName("studioSettingsColorScheme")
-        self._edit_colors.setToolTip(
+        self._edit_colors.setToolTip(_t(
             "Change the active Studio theme's colours, try them on QGIS and keep them in the theme "
             "or as a new theme."
-        )
+        ))
         self._edit_colors.clicked.connect(plugin.show_color_scheme)
-        form.addRow("Colours", self._edit_colors)
-        form.addRow("Ribbon size", self._ribbon_size)
-        form.addRow("Ribbon density", self._density)
-        self._edit_ribbon = QPushButton("Edit Ribbon…")
-        self._edit_ribbon.setToolTip("Choose the ribbon's tabs, groups and buttons (shown from the next start).")
+        self._edit_ribbon = QPushButton(_t("Edit Ribbon…"))
+        self._edit_ribbon.setToolTip(_t("Choose the ribbon's tabs, groups and buttons (shown from the next start)."))
         self._edit_ribbon.clicked.connect(plugin.show_ribbon_editor)
-        form.addRow("Ribbon layout", self._edit_ribbon)
-        self._sticky = QCheckBox("Keep the last chosen tool on its button")
+        self._animated = QCheckBox(_t("Slide to the chosen tab"))
+        self._animated.setChecked(animated())
+        self._animated.setToolTip(_t(
+            "Switching tabs moves the ribbon sideways to the new one. Off: the new tab shows at once."
+        ))
+        self._animated.toggled.connect(plugin.set_ribbon_animated)
+        mode, titles, snap, unique = super_style()
+        self._super_mode = self._combo(self.SUPER_MODES, mode)
+        self._super_mode.setToolTip(_t(
+            "All tabs one after another in one strip, scrolled with the mouse wheel; a click on a tab "
+            "brings it to the left edge."
+        ))
+        self._super_titles = self._combo(self.SUPER_TITLES, titles)
+        self._super_titles.setToolTip(_t("The tabs' names between their groups on the super ribbon."))
+        self._super_snap = QCheckBox(_t("Snap to tabs when scrolling"))
+        self._super_snap.setChecked(snap)
+        self._super_snap.setToolTip(_t(
+            "Scrolled far enough, the super ribbon goes on until the next tab is at its left edge; "
+            "otherwise it goes back."
+        ))
+        self._super_unique = QCheckBox(_t("Leave out repeated groups"))
+        self._super_unique.setChecked(unique)
+        self._super_unique.setToolTip(_t(
+            "Of the groups with the same identifier, only the first is on the super ribbon. Edit Ribbon… "
+            "gives groups their identifiers."
+        ))
+        self._sticky = QCheckBox(_t("Keep the last chosen tool on its button"))
         self._sticky.setChecked(sticky_faces())
-        self._sticky.setToolTip(
+        self._sticky.setToolTip(_t(
             "A tool chosen from a ribbon button's list takes that button's place while it is active. "
             "On: it stays there afterwards (also after a restart). Off: the button goes back to the "
             "ribbon layout's command once the tool is no longer active."
-        )
+        ))
         self._sticky.toggled.connect(plugin.set_sticky_ribbon_faces)
-        form.addRow("Ribbon drop-downs", self._sticky)
-        form.addRow("Toolbar name position", self._position)
-        form.addRow("Toolbar name", self._names)
-        form.addRow("Font size", self._size)
-        form.addRow("Font weight", self._weight)
-        self._splash = QCheckBox("Studio splash (in the theme's colours or the image below)")
+        self._skip_placed = QCheckBox(_t("Menus without commands already on the ribbon"))
+        self._skip_placed.setChecked(skip_placed())
+        self._skip_placed.setToolTip(_t(
+            "QGIS's menus shown on the ribbon (such as All Tools) list only the commands the ribbon has "
+            "nowhere else. Plugins' menus always show whole."
+        ))
+        self._skip_placed.toggled.connect(plugin.set_ribbon_skip_placed)
+        self._tip_aliases = QCheckBox(_t("Command line aliases in tooltips"))
+        self._tip_aliases.setChecked(tip_aliases())
+        self._tip_aliases.setToolTip(_t(
+            "The tooltip of a ribbon button also shows the aliases that run its command in the Command "
+            "Line plugin, when it has any."
+        ))
+        self._tip_aliases.toggled.connect(set_tip_aliases)
+        self._tip_names = QCheckBox(_t("Qt names in tooltips"))
+        self._tip_names.setChecked(tip_names())
+        self._tip_names.setToolTip(_t(
+            "The tooltip of a ribbon button also shows its action's objectName (such as mActionPan), the "
+            "name used in ribbon.yaml, in command line aliases and in scripts."
+        ))
+        self._tip_names.toggled.connect(set_tip_names)
+        self._splash = QCheckBox(_t("Studio splash screen"))
         self._splash.setChecked(studio_splash.enabled())
-        self._splash.setToolTip(
+        self._splash.setToolTip(_t(
             "QGIS's startup screen drawn in the Studio theme's colours (shown from the next start). "
             "Written into the profile's interface customization file."
-        )
+        ))
         self._splash.toggled.connect(plugin.set_theme_splash)
-        form.addRow("Splash screen", self._splash)
         # An image of one's own as the splash: copied into the profile.
         self._splash_file = QLineEdit(studio_splash.custom_source())
         self._splash_file.setReadOnly(True)
-        self._splash_file.setPlaceholderText("Drawn in the theme's colours")
-        self._splash_file.setToolTip(
+        self._splash_file.setPlaceholderText(_t("Drawn in the theme's colours"))
+        self._splash_file.setToolTip(_t(
             "An image of your own shown at QGIS's start instead of the drawn one "
             "(best at 1977 × 946 or the same 2:1 shape). A copy is kept in the profile, "
             "so the original may be moved or deleted."
-        )
-        choose = QPushButton("Choose…")
+        ))
+        choose = QPushButton(_t("Choose…"))
         choose.clicked.connect(lambda: self._choose_splash(plugin))
-        self._splash_clear = QPushButton("Clear")
+        self._splash_clear = QPushButton(_t("Clear"))
         self._splash_clear.setEnabled(bool(self._splash_file.text()))
         self._splash_clear.clicked.connect(lambda: self._set_splash_file(plugin, ""))
-        row = QWidget()
-        row_layout = QHBoxLayout(row)
-        row_layout.setContentsMargins(0, 0, 0, 0)
-        row_layout.addWidget(self._splash_file, 1)
-        row_layout.addWidget(choose)
-        row_layout.addWidget(self._splash_clear)
-        form.addRow("Splash image", row)
-        self._welcome = QCheckBox("Hide QGIS's welcome screen")
+        image = QHBoxLayout()
+        image.addWidget(self._splash_file, 1)
+        image.addWidget(choose)
+        image.addWidget(self._splash_clear)
+        self._welcome = QCheckBox(_t("Hide QGIS's welcome screen"))
         self._welcome.setChecked(studio_welcome.enabled())
-        self._welcome.setToolTip(
+        self._welcome.setToolTip(_t(
             "The dark page with news, recent projects and templates that QGIS lays over the map "
             "(at startup and after closing a project). Recent projects stay in Project > Open Recent."
-        )
+        ))
         self._welcome.toggled.connect(plugin.set_hide_welcome)
-        form.addRow("Welcome screen", self._welcome)
-        self._note = note = QLabel()
-        note.setTextFormat(Qt.TextFormat.RichText)
-        note.setWordWrap(True)
-        self._inactive = QLabel("Toolbar names and the ribbon show while a Studio theme is in use.")
+        self._inactive = QLabel(_t("Toolbar names and the ribbon show while a Studio theme is in use."))
         self._inactive.setWordWrap(True)
+        for button in (self._edit_colors, self._edit_ribbon, choose, self._splash_clear):
+            # Else the first one is the default button, filled with the accent.
+            button.setAutoDefault(False)
+        self._pages = QTabWidget()
+        self._page("General", (
+            ("Interface", self._interface),
+            ("Icons", self._icon_style),
+            ("Panel icons", self._panel_icons),
+            ("Colours", self._edit_colors),
+            ("At startup", self._splash),
+            ("", image),
+            ("", self._welcome),
+        ))
+        self._ribbon_page = self._page("Ribbon", (
+            ("Size", self._ribbon_size),
+            ("Density", self._density),
+            ("Layout", self._edit_ribbon),
+            ("Super ribbon", self._super_mode),
+            ("Tab names", self._super_titles),
+            ("", self._super_snap),
+            ("", self._super_unique),
+            ("Behaviour", self._animated),
+            ("", self._sticky),
+            ("", self._skip_placed),
+            ("", self._tip_aliases),
+            ("", self._tip_names),
+        ))
+        self._names_page = self._page("Toolbar names", (
+            ("Position", self._position),
+            ("Name", self._names),
+            ("Font size", self._size),
+            ("Font weight", self._weight),
+        ))
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.button(QDialogButtonBox.StandardButton.Close).setText(_t("Close"))
         buttons.rejected.connect(self.close)
         layout = QVBoxLayout(self)
-        layout.addLayout(form)
-        layout.addWidget(note)
+        layout.addWidget(self._pages, 1)
         layout.addWidget(self._inactive)
-        layout.addStretch(1)
         layout.addWidget(buttons)
         self._load_names()
         self._fit_names()
         for combo in (self._position, self._names, self._size, self._weight, self._ribbon_size, self._density):
             combo.currentIndexChanged.connect(self._changed)
+        for combo in (self._super_mode, self._super_titles):
+            combo.currentIndexChanged.connect(self._super_changed)
+        for box in (self._super_snap, self._super_unique):
+            box.toggled.connect(self._super_changed)
         self._interface.currentIndexChanged.connect(self._interface_changed)
         self._icon_style.currentIndexChanged.connect(self._icon_style_changed)
         self._panel_icons.currentIndexChanged.connect(
             lambda _index: self._plugin.set_panel_icon_size(self._panel_icons.currentData()))
 
+    def _page(self, title, rows):
+        """A tab of (label, widget or layout) rows; returns its index."""
+        page = QWidget()
+        form = QFormLayout(page)
+        for label, field in rows:
+            form.addRow(_t(label), field)
+        return self._pages.addTab(page, _t(title))
+
     @staticmethod
     def _combo(choices, current):
         combo = QComboBox()
         for value, text in choices:
-            combo.addItem(text, value)
+            combo.addItem(_t(text).replace("{width}", str(SUPER_WIDTH)), value)
         if current is not None:
             combo.setCurrentIndex(max(0, combo.findData(current)))
         return combo
@@ -2854,8 +2971,8 @@ class SettingsDialog(QDialog):
     def _choose_splash(self, plugin):
         start = self._splash_file.text()
         path, _ = QFileDialog.getOpenFileName(
-            self, "Splash Image", start if Path(start).parent.is_dir() else str(Path.home()),
-            "Images (*.png *.jpg *.jpeg *.bmp *.webp);;All files (*)")
+            self, _t("Splash Image"), start if Path(start).parent.is_dir() else str(Path.home()),
+            f"{_t('Images')} (*.png *.jpg *.jpeg *.bmp *.webp);;{_t('All files')} (*)")
         if path:
             self._set_splash_file(plugin, path)
 
@@ -2864,7 +2981,7 @@ class SettingsDialog(QDialog):
         show it: the splash is turned on when an image is chosen."""
         error = studio_splash.set_custom(path)
         if error:
-            QMessageBox.warning(self, "Splash Image", error)
+            QMessageBox.warning(self, _t("Splash Image"), error)
             return
         self._splash_file.setText(studio_splash.custom_source())
         self._splash_clear.setEnabled(bool(path))
@@ -2882,6 +2999,12 @@ class SettingsDialog(QDialog):
         self._load_names()
         self._changed()
 
+    def _super_changed(self, _value=None):
+        self._fit_names()
+        self._plugin.set_super_ribbon(
+            self._super_mode.currentData(), self._super_titles.currentData(),
+            self._super_snap.isChecked(), self._super_unique.isChecked())
+
     def _changed(self, _index=None):
         self._fit_names()
         position, names = self._position.currentData(), self._names.currentData()
@@ -2897,30 +3020,21 @@ class SettingsDialog(QDialog):
     def _fit_names(self):
         """No name to choose without names; no full names reading upwards
         (they rarely fit a toolbar's or a ribbon group's height): Auto
-        shows them where they do. The rows name toolbars or, in ribbon
-        mode, the ribbon's groups; the ribbon's size and density apply to
-        it alone."""
+        shows them where they do. The names are the toolbars' or, in
+        ribbon mode, the ribbon's groups'; the Ribbon tab is there only
+        with the ribbon."""
         position = self._position.currentData()
         ribbon = self._ribbon()
-        noun = "Group" if ribbon else "Toolbar"
-        for widget, text in ((self._position, f"{noun} name position"), (self._names, f"{noun} name")):
-            label = self._form.labelForField(widget)
-            if label is not None:
-                label.setText(text)
+        self._pages.setTabVisible(self._ribbon_page, ribbon)
+        self._pages.setTabText(self._names_page, _t("Group names" if ribbon else "Toolbar names"))
         self._position.setItemText(
-            self._position.findData("bottom"), self.RIBBON_BOTTOM if ribbon else dict(self.POSITIONS)["bottom"])
-        self._ribbon_size.setEnabled(ribbon)
-        self._density.setEnabled(ribbon)
-        self._edit_ribbon.setEnabled(ribbon)
+            self._position.findData("bottom"),
+            _t(self.RIBBON_BOTTOM if ribbon else dict(self.POSITIONS)["bottom"]))
+        for widget in (self._super_titles, self._super_snap, self._super_unique):
+            widget.setEnabled(self._super_mode.currentData() != "off")
         self._names.setEnabled(position != "off")
         for combo in (self._size, self._weight):
             combo.setEnabled(position != "off")
-        if ribbon:
-            text = "All toolbar buttons in tabs. Double-click a tab to hide or show the ribbon."
-        else:
-            text = "Names show on toolbars docked in rows. Hover over a toolbar to see its full name."
-        tip = self.SMALL_SCREEN_TIP.replace(">", "&gt;")
-        self._note.setText(f"{text}<br><br><b>{tip}</b>")
         vertical = position == "left_vertical"
         self._names.model().item(self._names.findData("full")).setEnabled(not vertical)
         if vertical and self._names.currentData() == "full":
@@ -2946,6 +3060,7 @@ class QgisStudioThemesPlugin:
         "Slate Light": "slate",
         "Coral Light": "coral",
         "Plum Dark": "plum",
+        "Plum Light": "plum_light",
         "Leaf Light": "leaf",
         "Lime Dark": "lime",
         "Magenta Light": "magenta",
@@ -2999,6 +3114,12 @@ class QgisStudioThemesPlugin:
         self._rendering = set()
         self._relay = _Relay()
         self._relay.pngs_ready.connect(self._pngs_ready)
+        self._relay.masks_drawn.connect(lambda task, done: task.show(done))
+        self._relay.masks_ended.connect(self._masks_ended)
+        # Long work shows in the status bar; the tasks of the drawing jobs
+        # queued or running (_prerender).
+        self._progress = StatusProgress(iface)
+        self._mask_tasks = []
         # Screens plugged in or out, a changed display scaling or QGIS icon
         # size: settled for a moment, then the icons follow (see
         # _sizes_changed). Signal connections, undone on unload.
@@ -3008,7 +3129,7 @@ class QgisStudioThemesPlugin:
         self._size_timer.timeout.connect(self._refresh_icon_sizes)
         self._size_hooks = []
         self._labels = ToolbarLabels(self._hub)
-        self._ribbon = StudioRibbon(iface, self._hub, self._icons)
+        self._ribbon = StudioRibbon(iface, self._hub, self._icons, self._progress)
         # The Layers panel's search field and List by Data Source.
         self._layers = LayersPanel(iface, self._hub, self._icons)
         # QGIS has finished starting (every toolbar, plugins' too, is in
@@ -3023,8 +3144,6 @@ class QgisStudioThemesPlugin:
         # Plugins > QGIS Studio Themes > Color Scheme… (studio_scheme_editor).
         self._scheme_action = None
         self._scheme_window = None
-        # The status bar progress shown while the GUI thread works (_busy).
-        self._progress_task = None
         self._compact = False
         self._extra_tokens = {}
         # Themes (re)built by this plugin load, i.e. new or updated.
@@ -3069,7 +3188,10 @@ class QgisStudioThemesPlugin:
 
     def initGui(self):
         try:
-            self._init_gui()
+            # In a running QGIS (installed, upgraded or enabled there) the
+            # theme is built and applied before its user's eyes.
+            with self._progress.busy(tr("Applying the theme…", "scheme")):
+                self._init_gui()
         except Exception:
             # QGIS drops a plugin whose initGui fails (e.g. a read-only or
             # locked profile folder) without calling unload(): undo the
@@ -3120,12 +3242,12 @@ class QgisStudioThemesPlugin:
             }
         self._connected = True
         self._settings_action = QAction(
-            QgsApplication.getThemeIcon("mActionOptions.svg"), "Settings…", self.iface.mainWindow()
+            QgsApplication.getThemeIcon("mActionOptions.svg"), _t("Settings…"), self.iface.mainWindow()
         )
         self._settings_action.setObjectName("studioThemesSettings")
         self._settings_action.triggered.connect(self._show_settings)
         self.iface.addPluginToMenu(MENU_NAME, self._settings_action)
-        self._ribbon_editor_action = QAction("Ribbon Editor…", self.iface.mainWindow())
+        self._ribbon_editor_action = QAction(_t("Ribbon Editor…"), self.iface.mainWindow())
         self._ribbon_editor_action.setObjectName("studioThemesRibbonEditor")
         self._ribbon_editor_action.triggered.connect(self.show_ribbon_editor)
         self.iface.addPluginToMenu(MENU_NAME, self._ribbon_editor_action)
@@ -3184,7 +3306,9 @@ class QgisStudioThemesPlugin:
         registered = []
         for name in self.THEMES:
             if f"Studio {name}" == configured:
-                if self._build(name, active=True):
+                with self._progress.part(0, BUILD_SHARE):
+                    built = self._build(name, active=True)
+                if built:
                     registered.append(name)
                 continue
             style = self.theme_target(name) / "style.qss"
@@ -3219,7 +3343,8 @@ class QgisStudioThemesPlugin:
             )
 
     def _build(self, name, active=False):
-        """Build one theme (no-op when up to date); False if it failed."""
+        """Build one theme (no-op when up to date), the progress bar's part
+        (StatusProgress.part) filling with it; False if it failed."""
         scale = studio_icons.COMPACT_SCALE if self._compact else studio_icons.SCALE
         with self._locks[name]:
             try:
@@ -3229,7 +3354,7 @@ class QgisStudioThemesPlugin:
                 if build_theme(
                     self.THEMES[name], self.theme_target(name), self._shared_stamp, active,
                     self._extra_tokens, scale, self.icon_style(), self.icon_outline(),
-                    progress=(lambda done: self._step(BUILD_SHARE * done)) if gui else None,
+                    progress=self._progress.step if gui else None,
                 ):
                     self._rebuilt.add(name)
             except Exception as error:  # pylint: disable=broad-except
@@ -3284,6 +3409,9 @@ class QgisStudioThemesPlugin:
         for thread in self._threads:
             thread.join(timeout=2)
         self._threads = []
+        for task in self._mask_tasks:
+            task.end()
+        self._mask_tasks = []
         if self._connected:
             QgsApplication.instance().themeChanged.disconnect(self._theme_changed)
             self.iface.messageBar().widgetAdded.disconnect(self._style_message_bar)
@@ -3404,34 +3532,8 @@ class QgisStudioThemesPlugin:
         self._prepared = theme
 
     def _theme_changed(self):
-        with self._busy(tr("Applying the theme…", "scheme")):
+        with self._progress.busy(tr("Applying the theme…", "scheme")):
             self._sync()
-
-    @contextlib.contextmanager
-    def _busy(self, text):
-        """QGIS's progress bar in the status bar while the block runs (it
-        may only flash when the work is quick); _step moves it. Nested
-        blocks share the outer one."""
-        if self._progress_task is not None:
-            yield
-            return
-        task = QgsProxyProgressTask(text)
-        QgsApplication.taskManager().addTask(task)
-        self._progress_task = task
-        try:
-            self._step(0)
-            yield
-        finally:
-            self._progress_task = None
-            task.finalize(True)
-
-    def _step(self, done):
-        """Move the progress bar to `done` (0..1) and let QGIS paint it."""
-        task = self._progress_task
-        if task is None:
-            return
-        task.setProxyProgress(100 * done)
-        QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
 
     def _sync(self):
         theme = QgsApplication.themeName()
@@ -3443,10 +3545,12 @@ class QgisStudioThemesPlugin:
             return
         if theme == self._active:
             return
-        if not self._build(studio[theme][0]):
+        with self._progress.part(0, BUILD_SHARE):
+            built = self._build(studio[theme][0])
+        if not built:
             self._deactivate()
             return
-        self._step(BUILD_SHARE)
+        self._progress.step(BUILD_SHARE)
         app = QApplication.instance()
         full = self.theme_target(studio[theme][0]) / FULL_STYLE
         sheet = full.read_text(encoding="utf-8")
@@ -3462,7 +3566,7 @@ class QgisStudioThemesPlugin:
                 self._prepare(theme)
             app.setStyleSheet(sheet)
             self._select_style(theme)
-        self._step(STYLE_SHARE)
+        self._progress.step(STYLE_SHARE)
         self._active = theme
         set_popup_shadows(False)
         name = studio[theme][0]
@@ -3479,7 +3583,8 @@ class QgisStudioThemesPlugin:
         self._layers.attach()
         self._style_message_bar()
         QTimer.singleShot(0, self._recolor_status_message)
-        self._apply_labels()
+        with self._progress.part(STYLE_SHARE, 1):
+            self._apply_labels()
         if studio_splash.enabled():
             studio_splash.apply(self._tokens, name, studio[theme][1])
         # Panel toolbars get their larger icons from the icon swapper
@@ -3600,7 +3705,8 @@ class QgisStudioThemesPlugin:
         previous = self.icon_style()
         if style not in ICON_STYLES or style == previous:
             return
-        self._change_icons(ICON_STYLE_SETTING, style, previous, "icon style")
+        with self._progress.busy(tr("Changing the icons…")):
+            self._change_icons(ICON_STYLE_SETTING, style, previous, "icon style")
 
     def _change_icons(self, setting, value, previous, what):
         """Store an icon setting and show it at once (set_icon_style)."""
@@ -3612,7 +3718,9 @@ class QgisStudioThemesPlugin:
         if theme is None:
             return
         name = self._studio_themes()[theme][0]
-        if not self._build(name):
+        with self._progress.part(0, ICONS_BUILD_SHARE):
+            built = self._build(name)
+        if not built:
             # Keep the icons shown (the log has the error).
             QgsSettings().setValue(setting, previous)
             self._shared_stamp = self._icons_stamp(self.icon_style())
@@ -3626,13 +3734,16 @@ class QgisStudioThemesPlugin:
         # it keeps by path (until it restarts) read the new files, once Qt
         # forgets the pixmaps it drew from the old ones.
         QPixmapCache.clear()
+        self._progress.step(ICONS_BUILD_SHARE)
         self._icons.restore()
         self._active = None
-        QgsApplication.setUITheme(theme)
-        if self._active is None:
-            self._sync()
+        with self._progress.part(ICONS_BUILD_SHARE, ICONS_THEME_SHARE):
+            QgsApplication.setUITheme(theme)
+            if self._active is None:
+                self._sync()
         # After the icons are in place: the page shown is built at once.
-        self._ribbon.refresh_icons()
+        with self._progress.part(ICONS_THEME_SHARE, 1):
+            self._ribbon.refresh_icons()
 
     @staticmethod
     def interface():
@@ -3694,7 +3805,8 @@ class QgisStudioThemesPlugin:
         if editor is None or sip.isdeleted(editor) or not editor.isVisible():
             if editor is not None and not sip.isdeleted(editor):
                 editor.deleteLater()
-            editor = self._ribbon_editor = RibbonEditorDialog(self.iface, self.iface.mainWindow())
+            with self._progress.busy(tr("Loading the ribbon into the editor…")):
+                editor = self._ribbon_editor = RibbonEditorDialog(self.iface, self.iface.mainWindow(), self._progress)
             editor.saved.connect(self._ribbon.reload_tabs)
         editor.show()
         editor.raise_()
@@ -3729,7 +3841,7 @@ class QgisStudioThemesPlugin:
         return set(self.THEMES) | {old.removeprefix("Studio ") for old in self.RENAMED}
 
     def preview_scheme(self, raw):
-        with self._busy(tr("Applying colours…", "scheme")):
+        with self._progress.busy(tr("Applying colours…", "scheme")):
             return self._preview_scheme(raw)
 
     def _preview_scheme(self, raw):
@@ -3763,10 +3875,10 @@ class QgisStudioThemesPlugin:
             write_if_changed(glyphs / template.name, svg, written)
         self._tokens = tokens
         self._set_color_scheme("Dark" if is_dark(tokens["@bg_window"]) else "Light")
-        self._step(BUILD_SHARE)
+        self._progress.step(BUILD_SHARE)
         QApplication.setPalette(make_palette(tokens))
         QApplication.instance().setStyleSheet(style)
-        self._step(STYLE_SHARE)
+        self._progress.step(STYLE_SHARE)
         colors = tuple({role: qcolor(value) for role, value in state.items()} for state in icon_colors(tokens))
         scale = studio_icons.COMPACT_SCALE if self._compact else studio_icons.SCALE
         self._icons.apply(
@@ -3784,19 +3896,21 @@ class QgisStudioThemesPlugin:
             return
         self._active = None
         self._prepared = None
-        with self._busy(tr("Applying the theme…", "scheme")):
+        with self._progress.busy(tr("Applying the theme…", "scheme")):
             self._sync()
 
     def add_user_theme(self, name, folder):
         """Register the new theme of one's own `name` (studio_scheme folder
         key `folder`), build it and switch QGIS to it. False if it failed."""
-        with self._busy(tr("Building the theme…", "scheme")):
+        with self._progress.busy(tr("Building the theme…", "scheme")):
             return self._add_user_theme(name, folder)
 
     def _add_user_theme(self, name, folder):
         self.THEMES[name] = folder
         self._locks.setdefault(name, threading.Lock())
-        if not self._build(name):
+        with self._progress.part(0, BUILD_SHARE):
+            built = self._build(name)
+        if not built:
             del self.THEMES[name]
             return False
         theme = f"Studio {name}"
@@ -3810,6 +3924,20 @@ class QgisStudioThemesPlugin:
     def set_sticky_ribbon_faces(self, on):
         """Tools chosen from ribbon drop-downs stay on their buttons (`on`)."""
         self._ribbon.set_sticky_faces(on)
+
+    def set_ribbon_skip_placed(self, on):
+        """Menus on the ribbon leave out what it has already (`on`)."""
+        self._ribbon.set_skip_placed(on)
+
+    def set_ribbon_animated(self, on):
+        """Switching the ribbon's tabs animated (`on`)."""
+        self._ribbon.set_animated(on)
+
+    def set_super_ribbon(self, mode, titles, snap, unique):
+        """The super ribbon's settings (studio_ribbon.super_style), shown at
+        once."""
+        save_super_style(mode, titles, snap, unique)
+        self._ribbon.apply_super()
 
     def set_hide_welcome(self, on):
         """QGIS's welcome screen kept hidden (`on`), or left to QGIS."""
@@ -3894,8 +4022,9 @@ class QgisStudioThemesPlugin:
         """Draw the icon masks these screens need and the profile does not
         hold yet (first start, other screens, sizes or plugin versions) in a
         worker thread, off startup's critical path; icons
-        shown meanwhile move to them once they are ready. Every theme
-        shares them, so switching themes draws nothing."""
+        shown meanwhile move to them once they are ready. It takes a while
+        (tens of seconds for a full set), so the status bar shows it. Every
+        theme shares them, so switching themes draws nothing."""
         if self.icon_style() == "classic":
             return  # QGIS's own icons: no masks needed
         folders, scale, outline = self._icons.mask_folders, self._icons.scale, self._icons.outline
@@ -3904,16 +4033,30 @@ class QgisStudioThemesPlugin:
             return
         self._rendering.add(scale)
 
-        def work():
+        def work(task):
             try:
-                if prerender_masks(folders, sizes, scale, self._stop, outline):
+                if prerender_masks(folders, sizes, scale, self._stop, outline,
+                                   lambda done: self._relay.masks_drawn.emit(task, done)):
                     self._relay.pngs_ready.emit(scale)
             finally:
                 # Also after an error, so the next request tries again.
                 self._rendering.discard(scale)
+                self._relay.masks_ended.emit(task)
+
+        def start():
+            if self._stop.is_set():
+                return
+            task = self._progress.background(tr("Drawing the icons…"))
+            self._mask_tasks.append(task)
+            self._start(work, task)
 
         # Soon after startup (the icons wait for these masks).
-        QTimer.singleShot(PRERENDER_DELAY, lambda: self._start(work))
+        QTimer.singleShot(PRERENDER_DELAY, start)
+
+    def _masks_ended(self, task):
+        task.end()
+        if task in self._mask_tasks:
+            self._mask_tasks.remove(task)
 
     def _pngs_ready(self, _scale):
         """A worker finished drawing masks: move icons over, and draw any

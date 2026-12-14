@@ -32,7 +32,7 @@ ICON_MAP = {
     "mActionFileNew.svg": "file+star",
     "mActionFileOpen.svg": "folder-open",
     "mActionFileSave.svg": "device-floppy",
-    "mActionFileSaveAs.svg": "file-export",
+    "mActionFileSaveAs.svg": "floppy-edit",
     "mActionNewLayout.svg": "layout+star",
     "mActionNewReport.svg": "report+star",
     "mActionLayoutManager.svg": "layout-board",
@@ -48,7 +48,7 @@ ICON_MAP = {
     "mActionSharing.svg": "share",
     "mActionHelpContents.svg": "help-circle",
     "mActionHelpAbout.svg": "info-square-rounded",
-    "mActionHelpSponsors.png": "heart",
+    "mActionHelpSponsors.png": "medal",
     "mActionQgisHomePage.png": "browser-www",
     "console/mIconRunConsole.svg": "brand-python",
     "mMessageLog.svg": "message-report",
@@ -60,7 +60,7 @@ ICON_MAP = {
     "mIconCollapse.svg": "chevron-down",
     "mIconExpand.svg": "chevron-right",
     # ---- Data sources -----------------------------------------------------
-    "mActionDataSourceManager.svg": "database",
+    "mActionDataSourceManager.svg": "sources",
     "mActionAddOgrLayer.svg": "vector-layer",
     "mActionAddRasterLayer.svg": "raster-grid",
     "mActionAddMeshLayer.svg": "mesh-tin",
@@ -103,7 +103,7 @@ ICON_MAP = {
     "mIconExpression.svg": "math-function",
     "mIconExpressionFilter.svg": "filter-code",
     "mIconExpressionSelect.svg": "math-function+check",
-    "mIconFormSelect.svg": "forms",
+    "mIconFormSelect.svg": "sel-form",
     "mIconProjectionEnabled.svg": "world",
     "propertyicons/symbology.svg": "palette",
     "propertyicons/diagram.svg": "chart-pie",
@@ -146,16 +146,16 @@ ICON_MAP = {
     "mIconFile.svg": "file",
     # ---- Map navigation ---------------------------------------------------
     "mActionPan.svg": "hand-stop",
-    "mActionPanToSelected.svg": "focus-centered",
+    "mActionPanToSelected.svg": "pan-selected",
     "mActionZoomIn.svg": "zoom-in",
     "mActionZoomOut.svg": "zoom-out",
     # A magnifier framed, "zoom to everything" (arrows read as fullscreen).
     "mActionZoomFullExtent.svg": "zoom-scan",
-    "mActionZoomToSelected.svg": "zoom-check",
+    "mActionZoomToSelected.svg": "zoom-selected",
     "mActionZoomToLayer.svg": "zoom-in-area",
-    "mActionZoomActual.svg": "zoom-reset",
-    "mActionZoomLast.svg": "arrow-back",
-    "mActionZoomNext.svg": "arrow-forward",
+    "mActionZoomActual.svg": "zoom-one",
+    "mActionZoomLast.svg": "zoom-previous",
+    "mActionZoomNext.svg": "zoom-following",
     "mActionNewMap.svg": "map-2+plus",
     "mActionNew3DMap.svg": "cube+plus",
     "mActionNewBookmark.svg": "bookmark+plus",
@@ -208,24 +208,24 @@ ICON_MAP = {
     "mActionShowRasterCalculator.png": "calc-raster",
     "mActionShowMeshCalculator.svg": "calc-mesh",
     # ---- Selection --------------------------------------------------------
-    "mActionSelectRectangle.svg": "marquee-2",
-    "mActionSelectPolygon.svg": "lasso-polygon",
-    "mActionSelectFreehand.svg": "lasso",
-    "mActionSelectRadius.svg": "circle-dashed",
+    "mActionSelectRectangle.svg": "sel-rect",
+    "mActionSelectPolygon.svg": "sel-polygon",
+    "mActionSelectFreehand.svg": "sel-freehand",
+    "mActionSelectRadius.svg": "sel-circle",
     "mActionSelectAll.svg": "select-all",
-    "mActionDeselectAll.svg": "deselect",
-    "mActionDeselectActiveLayer.svg": "deselect",
+    "mActionDeselectAll.svg": "sel-clear",
+    "mActionDeselectActiveLayer.svg": "sel-clear",
     "mActionInvertSelection.svg": "arrows-exchange",
-    "algorithms/mAlgorithmSelectLocation.svg": "map-pin-search",
+    "algorithms/mAlgorithmSelectLocation.svg": "sel-location",
     # ---- Editing ----------------------------------------------------------
-    "mActionAllEdits.svg": "pencil-cog",
+    "mActionAllEdits.svg": "pencils",
     "mActionToggleEditing.svg": "pencil",
     "mActionSaveEdits.svg": "device-floppy+check",
     "mActionSaveAllEdits.svg": "device-floppy+check",
     "mActionCancelEdits.svg": "pencil-cancel",
-    "mActionCancelAllEdits.svg": "pencil-cancel",
-    "mActionRollbackEdits.svg": "arrow-back-up",
-    "mActionRollbackAllEdits.svg": "arrow-back-up",
+    "mActionCancelAllEdits.svg": "pencils+x",
+    "mActionRollbackEdits.svg": "edits-revert",
+    "mActionRollbackAllEdits.svg": "edits-revert-all",
     "mActionCapturePoint.svg": "point+plus",
     "mActionCaptureLine.svg": "line+plus",
     "mActionCapturePolygon.svg": "polygon+plus",
@@ -233,35 +233,35 @@ ICON_MAP = {
     "mActionVertexToolActiveLayer.svg": "vector+dot",
     "mActionDeleteSelectedFeatures.svg": "trash",
     "mActionDeleteSelected.svg": "trash",
-    "mActionEditCut.svg": "cut",
+    "mActionEditCut.svg": "scissors",
     "mActionEditCopy.svg": "copy",
     "mActionEditPaste.svg": "clipboard",
     "mActionUndo.svg": "arrow-back-up",
     "mActionRedo.svg": "arrow-forward-up",
-    "mActionMoveFeature.svg": "arrows-move",
-    "mActionMoveFeaturePoint.svg": "arrows-move",
-    "mActionMoveFeatureCopyPoint.svg": "copy",
-    "mActionRotateFeature.svg": "rotate-clockwise",
-    "mActionScaleFeature.svg": "arrows-diagonal",
-    "mActionSimplify.svg": "ease-in-out-control-points",
-    "mActionAddRing.svg": "circle-dashed+plus",
-    "mActionFillRing.svg": "circle-dashed+check",
-    "mActionDeleteRing.svg": "circle-dashed+x",
-    "mActionAddPart.svg": "squares+plus",
-    "mActionDeletePart.svg": "squares+x",
-    "mActionReshape.svg": "vector-bezier-2",
-    "mActionOffsetCurve.svg": "baseline-density-medium",
-    "mActionChamferFillet.svg": "border-corner-rounded",
-    "mActionReverseLine.svg": "arrows-exchange",
-    "mActionTrimExtendFeature.svg": "arrow-autofit-width",
-    "mActionSplitFeatures.svg": "slice",
-    "mActionSplitParts.svg": "arrows-split",
-    "mActionMergeFeatures.svg": "arrows-join",
-    "mActionMergeFeatureAttributes.svg": "arrow-merge",
-    "mActionRotatePointSymbols.svg": "rotate-dot",
-    "mActionOffsetPointSymbols.svg": "arrows-move-horizontal",
+    "mActionMoveFeature.svg": "feat-move",
+    "mActionMoveFeaturePoint.svg": "feat-move",
+    "mActionMoveFeatureCopyPoint.svg": "feat-move+plus",
+    "mActionRotateFeature.svg": "feat-rotate",
+    "mActionScaleFeature.svg": "feat-scale",
+    "mActionSimplify.svg": "feat-simplify",
+    "mActionAddRing.svg": "feat-ring+plus",
+    "mActionFillRing.svg": "feat-ring-filled+plus",
+    "mActionDeleteRing.svg": "feat-ring+x",
+    "mActionAddPart.svg": "feat-part+plus",
+    "mActionDeletePart.svg": "feat-part+x",
+    "mActionReshape.svg": "feat-reshape",
+    "mActionOffsetCurve.svg": "feat-offset",
+    "mActionChamferFillet.svg": "feat-fillet",
+    "mActionReverseLine.svg": "feat-reverse",
+    "mActionTrimExtendFeature.svg": "feat-trim",
+    "mActionSplitFeatures.svg": "feat-split",
+    "mActionSplitParts.svg": "feat-split-parts",
+    "mActionMergeFeatures.svg": "feat-merge",
+    "mActionMergeFeatureAttributes.svg": "feat-merge-table",
+    "mActionRotatePointSymbols.svg": "symbol-rotate",
+    "mActionOffsetPointSymbols.svg": "symbol-offset",
     "mActionFeatureArrayPoint.svg": "grid-dots",
-    "mActionMultiEditAttributes.svg": "forms",
+    "mActionMultiEditAttributes.svg": "rows-edit",
     "mActionCircle2Points.svg": "circle",
     "mActionCircularStringRadius.svg": "circle-half",
     "mActionEllipseCenter2Points.svg": "oval",
@@ -292,38 +292,38 @@ ICON_MAP = {
     "mIconTopologicalEditing.svg": "hexagons",
     # ---- Labels / annotations ---------------------------------------------
     "mActionLabeling.svg": "abc",
-    "mActionShowPinnedLabels.svg": "pin",
+    "mActionShowPinnedLabels.svg": "label-pinned",
     "mActionShowUnplacedLabel.svg": "abc+x",
-    "mActionPinLabels.svg": "pinned",
-    "mActionShowHideLabels.svg": "eye",
-    "mActionMoveLabel.svg": "arrows-move",
-    "mActionRotateLabel.svg": "rotate",
-    "mActionChangeLabelProperties.svg": "adjustments",
+    "mActionPinLabels.svg": "label-pin",
+    "mActionShowHideLabels.svg": "label-eye",
+    "mActionMoveLabel.svg": "label-move",
+    "mActionRotateLabel.svg": "label-rotate",
+    "mActionChangeLabelProperties.svg": "label-edit",
     "mActionText.svg": "typography",
-    "mActionTextAlongLine.svg": "text-direction-ltr",
-    "mActionTextInsideRect.svg": "text-size",
+    "mActionTextAlongLine.svg": "text-on-line",
+    "mActionTextInsideRect.svg": "text-in-frame",
     "mActionAddMarker.svg": "map-pin+plus",
     "mActionAddPolyline.svg": "line+plus",
     "mActionAddPolygon.svg": "polygon+plus",
     "mActionAddImage.svg": "photo+plus",
-    "mActionHtmlAnnotation.svg": "file-code",
-    "mActionFormAnnotation.svg": "forms",
+    "mActionHtmlAnnotation.svg": "note-html",
+    "mActionFormAnnotation.svg": "note-form",
     "mActionScaleBar.svg": "ruler-2",
     "north_arrow.svg": "navigation-north",
     "title_label.svg": "heading",
     "copyright_label.svg": "copyright",
     "grid.svg": "grid-dots",
     # ---- Raster -----------------------------------------------------------
-    "mActionLocalHistogramStretch.svg": "chart-histogram",
-    "mActionFullHistogramStretch.svg": "chart-bar",
-    "mActionLocalCumulativeCutStretch.svg": "chart-histogram",
-    "mActionFullCumulativeCutStretch.svg": "chart-bar",
-    "mActionIncreaseBrightness.svg": "brightness-up",
-    "mActionDecreaseBrightness.svg": "brightness-down",
-    "mActionIncreaseContrast.svg": "contrast+plus",
-    "mActionDecreaseContrast.svg": "contrast+minus",
-    "mActionIncreaseGamma.svg": "sun-high+plus",
-    "mActionDecreaseGamma.svg": "sun-high+minus",
+    "mActionLocalHistogramStretch.svg": "stretch-view",
+    "mActionFullHistogramStretch.svg": "stretch-all",
+    "mActionLocalCumulativeCutStretch.svg": "stretch-cut-view",
+    "mActionFullCumulativeCutStretch.svg": "stretch-cut-all",
+    "mActionIncreaseBrightness.svg": "sun-bright+plus",
+    "mActionDecreaseBrightness.svg": "sun-dim+minus",
+    "mActionIncreaseContrast.svg": "half-disc+plus",
+    "mActionDecreaseContrast.svg": "half-disc+minus",
+    "mActionIncreaseGamma.svg": "gamma+plus",
+    "mActionDecreaseGamma.svg": "gamma+minus",
     # ---- Mesh -------------------------------------------------------------
     "mActionMeshDigitizing.svg": "triangle-square-circle",
     "mActionMeshSelectPolygon.svg": "lasso-polygon",
@@ -448,7 +448,7 @@ ICON_MAP = {
     "mIconClearText.svg": "backspace",
     "mActionSetProjection.svg": "world-cog",
     "mActionFeatureArray.svg": "grid-dots",
-    "mActionMoveFeatureCopy.svg": "copy",
+    "mActionMoveFeatureCopy.svg": "feat-move+plus",
     "unlocked.svg": "lock-open",
     "locked.svg": "lock",
     # ---- GPS --------------------------------------------------------------
@@ -508,7 +508,7 @@ ICON_MAP = {
     "mActionSelect.svg": "pointer",
     "mActionEditNodesItem.svg": "vector",
     "mActionCreateAnnotationLayer.svg": "note+plus",
-    "mActionMultiEdit.svg": "forms",
+    "mActionMultiEdit.svg": "rows-edit",
     "mActionProcessSelected.svg": "pencil-bolt",
     "mIconHistory.svg": "history",
     "mActionToggleSelectedLayers.svg": "eye",
@@ -637,25 +637,25 @@ ICON_MAP = {
     "mActionSaveAsPython.svg": "brand-python",
     "mAddToProject.svg": "file-import",
     "algorithms/mAlgorithmAddGeometryAttributes.svg": "ruler-measure",
-    "algorithms/mAlgorithmBasicStatistics.svg": "chart-bar",
-    "algorithms/mAlgorithmBuffer.svg": "border-outer",
+    "algorithms/mAlgorithmBasicStatistics.svg": "stats-chart",
+    "algorithms/mAlgorithmBuffer.svg": "op-buffer",
     "algorithms/mAlgorithmCellStatistics.svg": "grid-dots",
     "algorithms/mAlgorithmCellStatisticsPercentRank.svg": "percentage",
     "algorithms/mAlgorithmCellStatisticsPercentile.svg": "percentage",
-    "algorithms/mAlgorithmCentroids.svg": "circle-dot",
-    "algorithms/mAlgorithmCheckGeometry.svg": "shield-check",
-    "algorithms/mAlgorithmClip.svg": "cut",
+    "algorithms/mAlgorithmCentroids.svg": "geom-centroid",
+    "algorithms/mAlgorithmCheckGeometry.svg": "geom-fix",
+    "algorithms/mAlgorithmClip.svg": "op-clip",
     "algorithms/mAlgorithmCollect.svg": "packages",
-    "algorithms/mAlgorithmConcaveHull.svg": "polygon",
+    "algorithms/mAlgorithmConcaveHull.svg": "hull",
     "algorithms/mAlgorithmConstantRaster.svg": "grid-4x4",
-    "algorithms/mAlgorithmConvexHull.svg": "hexagon",
-    "algorithms/mAlgorithmCreateGrid.svg": "layout-grid",
-    "algorithms/mAlgorithmDelaunay.svg": "triangles",
-    "algorithms/mAlgorithmDifference.svg": "layers-difference",
-    "algorithms/mAlgorithmDissolve.svg": "layers-union",
-    "algorithms/mAlgorithmDistanceMatrix.svg": "table",
-    "algorithms/mAlgorithmExtractLayerExtent.svg": "crop",
-    "algorithms/mAlgorithmExtractVertices.svg": "point",
+    "algorithms/mAlgorithmConvexHull.svg": "hull",
+    "algorithms/mAlgorithmCreateGrid.svg": "grid-create",
+    "algorithms/mAlgorithmDelaunay.svg": "mesh-tin",
+    "algorithms/mAlgorithmDifference.svg": "op-difference",
+    "algorithms/mAlgorithmDissolve.svg": "op-dissolve",
+    "algorithms/mAlgorithmDistanceMatrix.svg": "distance-matrix",
+    "algorithms/mAlgorithmExtractLayerExtent.svg": "geom-bounds",
+    "algorithms/mAlgorithmExtractVertices.svg": "geom-vertices",
     "algorithms/mAlgorithmFillNoData.svg": "paint",
     "algorithms/mAlgorithmFuzzifyGaussian.svg": "wave-sine",
     "algorithms/mAlgorithmFuzzifyLarge.svg": "wave-sine",
@@ -663,41 +663,41 @@ ICON_MAP = {
     "algorithms/mAlgorithmFuzzifyNear.svg": "wave-sine",
     "algorithms/mAlgorithmFuzzifyPower.svg": "wave-sine",
     "algorithms/mAlgorithmFuzzifySmall.svg": "wave-sine",
-    "algorithms/mAlgorithmIntersect.svg": "layers-intersect",
+    "algorithms/mAlgorithmIntersect.svg": "op-intersect",
     "algorithms/mAlgorithmLineDensity.svg": "grain",
     "algorithms/mAlgorithmLineIntersections.svg": "x",
-    "algorithms/mAlgorithmLineToPolygon.svg": "polygon",
+    "algorithms/mAlgorithmLineToPolygon.svg": "geom-to-polygon",
     "algorithms/mAlgorithmMeanCoordinates.svg": "target",
-    "algorithms/mAlgorithmMergeLayers.svg": "arrows-join",
+    "algorithms/mAlgorithmMergeLayers.svg": "layers-merge",
     "algorithms/mAlgorithmMultiToSingle.svg": "arrows-split",
     "algorithms/mAlgorithmNearestNeighbour.svg": "chart-dots",
     "algorithms/mAlgorithmNetworkAnalysis.svg": "route",
     "algorithms/mAlgorithmNormalRaster.svg": "dice",
-    "algorithms/mAlgorithmOffsetLines.svg": "baseline-density-medium",
-    "algorithms/mAlgorithmPolygonToLine.svg": "line",
+    "algorithms/mAlgorithmOffsetLines.svg": "feat-offset",
+    "algorithms/mAlgorithmPolygonToLine.svg": "geom-to-line",
     "algorithms/mAlgorithmRandomExponentialRaster.svg": "dice",
     "algorithms/mAlgorithmRandomGammaRaster.svg": "dice",
-    "algorithms/mAlgorithmRandomPointsInPolygons.svg": "chart-scatter",
-    "algorithms/mAlgorithmRandomPointsOnLines.svg": "chart-scatter",
-    "algorithms/mAlgorithmRandomPointsWithinExtent.svg": "chart-scatter",
-    "algorithms/mAlgorithmRandomPointsWithinPolygon.svg": "chart-scatter",
+    "algorithms/mAlgorithmRandomPointsInPolygons.svg": "random-in-polygon",
+    "algorithms/mAlgorithmRandomPointsOnLines.svg": "random-on-line",
+    "algorithms/mAlgorithmRandomPointsWithinExtent.svg": "random-in-frame",
+    "algorithms/mAlgorithmRandomPointsWithinPolygon.svg": "random-in-polygon",
     "algorithms/mAlgorithmRandomPoissonRaster.svg": "dice",
     "algorithms/mAlgorithmRandomRaster.svg": "dice",
     "algorithms/mAlgorithmRasterCalculator.svg": "calc-raster",
     "algorithms/mAlgorithmRectanglesOvalsDiamonds.svg": "shape-2",
     "algorithms/mAlgorithmRegularPoints.svg": "grid-dots",
     "algorithms/mAlgorithmRoundRastervalues.svg": "decimal",
-    "algorithms/mAlgorithmSelectDistance.svg": "radar",
+    "algorithms/mAlgorithmSelectDistance.svg": "sel-distance",
     "algorithms/mAlgorithmSelectRandom.svg": "dice",
-    "algorithms/mAlgorithmSimplify.svg": "ease-in-out-control-points",
+    "algorithms/mAlgorithmSimplify.svg": "feat-simplify",
     "algorithms/mAlgorithmSingleToMulti.svg": "arrows-join",
     "algorithms/mAlgorithmSplitLayer.svg": "arrows-split",
     "algorithms/mAlgorithmSumLengthLines.svg": "sum",
-    "algorithms/mAlgorithmSumPoints.svg": "sum",
-    "algorithms/mAlgorithmSymmetricalDifference.svg": "layers-difference",
-    "algorithms/mAlgorithmUnion.svg": "layers-union",
+    "algorithms/mAlgorithmSumPoints.svg": "count-points",
+    "algorithms/mAlgorithmSymmetricalDifference.svg": "op-symdiff",
+    "algorithms/mAlgorithmUnion.svg": "op-union",
     "algorithms/mAlgorithmUniqueValues.svg": "list",
-    "algorithms/mAlgorithmVoronoi.svg": "hexagons",
+    "algorithms/mAlgorithmVoronoi.svg": "voronoi",
     # ---- Python console / script editors --------------------------------
     "console/iconClassBrowserConsole.svg": "list-tree",
     "console/iconCodepadConsole.svg": "code",
@@ -740,23 +740,23 @@ ICON_MAP = {
     "processing/menu.png": "menu-2",
     "processing/gdaltools/24-to-8-bits.png": "color-swatch",
     "processing/gdaltools/8-to-24-bits.png": "palette",
-    "processing/gdaltools/contour.png": "chart-area-line",
-    "processing/gdaltools/grid.png": "grid-dots",
-    "processing/gdaltools/merge.png": "arrows-join",
+    "processing/gdaltools/contour.png": "ras-contour",
+    "processing/gdaltools/grid.png": "ras-idw",
+    "processing/gdaltools/merge.png": "ras-merge",
     "processing/gdaltools/nearblack.png": "contrast",
-    "processing/gdaltools/polygonize.png": "polygon",
-    "processing/gdaltools/projection-add.png": "world-cog",
+    "processing/gdaltools/polygonize.png": "ras-polygonize",
+    "processing/gdaltools/projection-add.png": "ras-reproject",
     "processing/gdaltools/projection-export.png": "file-export",
-    "processing/gdaltools/proximity.png": "radar",
-    "processing/gdaltools/raster-clip.png": "crop",
+    "processing/gdaltools/proximity.png": "ras-proximity",
+    "processing/gdaltools/raster-clip.png": "ras-clip-extent",
     "processing/gdaltools/raster-info.png": "info-circle",
     "processing/gdaltools/raster-overview.png": "pyramid",
-    "processing/gdaltools/rasterize.png": "grid-4x4",
+    "processing/gdaltools/rasterize.png": "ras-rasterize",
     "processing/gdaltools/sieve.png": "filter",
     "processing/gdaltools/tiles.png": "layout-grid",
-    "processing/gdaltools/translate.png": "transform",
+    "processing/gdaltools/translate.png": "ras-convert",
     "processing/gdaltools/vrt.png": "stack-2",
-    "processing/gdaltools/warp.png": "world",
+    "processing/gdaltools/warp.png": "ras-reproject",
     # ---- Everything else QGIS draws (1.3): layout designer, form widgets,
     # shape tools, indicators, tasks, certificates, console, georeferencer.
     # Left to QGIS in every style: mouse cursors, the easing-curve previews
@@ -792,8 +792,8 @@ ICON_MAP = {
     "mActionLabelAnchorCenter.svg": "focus-centered", "mActionLabelAnchorCustom.svg": "target",
     "mActionLabelAnchorEnd.svg": "arrow-bar-to-right", "mActionLabelAnchorStart.svg": "arrow-bar-to-left",
     "mActionLink.svg": "link", "mActionUnlink.svg": "link-off", "mActionLockExtent.svg": "lock",
-    "mActionMapSettings.svg": "settings", "mActionMoveFeatureCopyLine.svg": "arrows-move",
-    "mActionMoveFeatureLine.svg": "arrows-move", "mActionMoveVertex.svg": "point",
+    "mActionMapSettings.svg": "settings", "mActionMoveFeatureCopyLine.svg": "feat-move+plus",
+    "mActionMoveFeatureLine.svg": "feat-move", "mActionMoveVertex.svg": "point",
     "mActionNewComposer.svg": "layout+star", "mActionNewFileGeodatabase.svg": "database+plus",
     "mActionNewFolder.svg": "folder+plus", "mActionPanHighlightFeature.svg": "hand-stop",
     "mActionScaleHighlightFeature.svg": "zoom-scan", "mActionPropertyItem.svg": "list-details",
@@ -915,14 +915,14 @@ ICON_MAP = {
     "ribbon/close.svg": "file-x",
     "ribbon/exit.svg": "logout",
     "ribbon/revert.svg": "arrow-back-up",
-    "ribbon/reselect.svg": "history",
+    "ribbon/reselect.svg": "sel-again",
     "ribbon/snapping.svg": "magnet",
-    "ribbon/export.svg": "file-export",
-    "ribbon/import.svg": "file-import",
-    "ribbon/template.svg": "template",
+    "ribbon/export.svg": "layers-export",
+    "ribbon/import.svg": "file-dwg",
+    "ribbon/template.svg": "file-template",
     "ribbon/recent.svg": "clock",
-    "ribbon/open-from.svg": "cloud-download",
-    "ribbon/save-to.svg": "cloud-upload",
+    "ribbon/open-from.svg": "cloud-down",
+    "ribbon/save-to.svg": "cloud-up",
     "ribbon/layouts.svg": "layout",
     "ribbon/models.svg": "sitemap",
     "ribbon/paste-as.svg": "clipboard",
@@ -935,20 +935,20 @@ ICON_MAP = {
     "ribbon/measure.svg": "ruler-measure",
     "ribbon/elevation.svg": "mountain",
     "ribbon/decorations.svg": "frame",
-    "ribbon/preview.svg": "eye",
+    "ribbon/preview.svg": "screen-colors",
     "ribbon/panels.svg": "layout-sidebar",
     "ribbon/full-screen.svg": "maximize",
     "ribbon/map-only.svg": "arrows-maximize",
     "ribbon/add-layer.svg": "stack-2",
     "ribbon/create-layer.svg": "stack-2+star",
     "ribbon/embed.svg": "box-multiple",
-    "ribbon/layer-definition.svg": "file-code",
+    "ribbon/layer-definition.svg": "file-qlr",
     "ribbon/crs.svg": "world-cog",
     "ribbon/project-crs.svg": "world",
     "ribbon/properties.svg": "adjustments",
     "ribbon/manage.svg": "settings",
     "ribbon/profiles.svg": "user",
-    "ribbon/tools.svg": "tool",
+    "ribbon/tools.svg": "toolbox",
     "ribbon/calculator.svg": "calc-mesh",
     "ribbon/docs.svg": "book",
     "ribbon/bug.svg": "bug",
@@ -956,6 +956,46 @@ ICON_MAP = {
     "ribbon/community.svg": "users",
     "ribbon/support.svg": "lifebuoy",
     "ribbon/web.svg": "world-www",
+    # Icons of QGIS 4.4's own this map lacked.
+    "mActionFileNewFromTemplate.svg": "file-template",
+    "algorithms/mAlgorithmInterpolation.svg": "ras-idw",
+    "algorithms/mAlgorithmRelief.svg": "relief",
+    # Commands whose QGIS icon is shared with others (studio_ribbon.COMMAND_ICONS).
+    "ribbon/copy-layer.svg": "layer-copy",
+    "ribbon/paste-layer.svg": "layer-paste",
+    "ribbon/copy-style.svg": "style-copy",
+    "ribbon/paste-style.svg": "style-paste",
+    "ribbon/georeference.svg": "georeference",
+    "ribbon/export-dxf.svg": "file-dxf",
+    "ribbon/add-layer-definition.svg": "file-qlr+plus",
+    "ribbon/layer-visibility.svg": "layers-eye",
+    "ribbon/layer-scale.svg": "layers-scale",
+    "ribbon/docs-cpp.svg": "docs-cpp",
+    "ribbon/docs-python.svg": "docs-python",
+    "ribbon/docs-plugin.svg": "docs-plugin",
+    "ribbon/plugin-menu.svg": "puzzle",
+    "ribbon/vector-menu.svg": "vector-layer",
+    "ribbon/raster-menu.svg": "raster-grid",
+    "ribbon/mesh-menu.svg": "mesh-tin",
+    "ribbon/database-menu.svg": "database",
+    "ribbon/web-menu.svg": "world",
+    "ribbon/settings-menu.svg": "settings",
+    "ribbon/help-menu.svg": "help-circle",
+    # Processing algorithms QGIS gives a general icon (studio_ribbon.ALGORITHM_ICONS).
+    "ribbon/fix-geometries.svg": "geom-fix",
+    "ribbon/reproject-layer.svg": "geom-reproject",
+    "ribbon/bounding-geometry.svg": "geom-bounds",
+    "ribbon/geometry-by-expression.svg": "geom-expression",
+    "ribbon/join-by-location.svg": "join-location",
+    "ribbon/join-summary.svg": "join-summary",
+    "ribbon/package-layers.svg": "box-layer",
+    "ribbon/hillshade.svg": "hillshade",
+    "ribbon/slope.svg": "slope",
+    "ribbon/aspect.svg": "aspect",
+    "ribbon/clip-by-mask.svg": "ras-mask",
+    "ribbon/tin-interpolation.svg": "ras-tin",
+    "ribbon/spline.svg": "ras-spline",
+    "ribbon/resampling.svg": "ras-resample",
 }
 
 # Images QGIS keeps in its theme folder that are no icons of a command and
@@ -1013,6 +1053,9 @@ EXTERNAL = {
     "processing/gdaltools/vrt.png": "python/plugins/processing/images/gdaltools/vrt.png",
     "processing/gdaltools/warp.png": "python/plugins/processing/images/gdaltools/warp.png",
 }
+
+# Where QGIS 4.4 and later keep EXTERNAL's GDAL images: (old, new) folder.
+EXTERNAL_MOVED = ("python/plugins/processing/images/gdaltools/", "python/plugins/gdalprovider/images/")
 
 # Visible stroke width (in 24x24 icon units) of every glyph, and how much a
 # glyph is enlarged around the centre: Tabler glyphs leave a ~3 unit margin,
@@ -1488,7 +1531,7 @@ for _alias, _source in (("layer-point", "point"), ("layer-line", "line"), ("laye
 
 
 # Glyphs drawn only for Colourful Pro (PRO_DRAWN): the line drawing used
-# by the other styles (Monochrome, the fallback's outlines).
+# by the classic colour styles, and by Monochrome where _TOOL_LINES has none.
 GLYPH_ALIASES = {
     "db-postgres": "database", "db-oracle": "database", "db-mssql": "database", "db-hana": "database",
     "db-spatialite": "feather", "web-wms": "world", "web-wfs": "world-share", "web-wcs": "world-download",
@@ -1498,6 +1541,348 @@ GLYPH_ALIASES = {
     "field-json": "braces", "field-array-text": "brackets", "field-array-int": "brackets",
     "field-array-real": "brackets", "field-date": "calendar", "field-datetime": "calendar-time",
     "field-time": "clock", "field-bool": "toggle-left", "field-geom": "shape",
+    # Tools drawn as the data and what is done to it (_TOOL_DRAWN).
+    "feat-move": "arrows-move", "feat-rotate": "rotate-clockwise", "feat-scale": "arrows-diagonal",
+    "feat-simplify": "ease-in-out-control-points", "feat-ring": "circle-dashed", "feat-ring-filled": "circle-dashed",
+    "feat-part": "squares", "feat-reshape": "vector-bezier-2", "feat-offset": "baseline-density-medium",
+    "feat-fillet": "border-corner-rounded", "feat-reverse": "arrows-exchange", "feat-trim": "arrow-autofit-width",
+    "feat-split": "slice", "feat-split-parts": "arrows-split", "feat-merge": "arrows-join",
+    "feat-merge-table": "arrow-merge", "edits-revert": "arrow-back-up", "edits-revert-all": "arrow-back-up",
+    "pencils": "pencil-cog", "sel-rect": "marquee-2", "sel-polygon": "lasso-polygon", "sel-freehand": "lasso",
+    "sel-circle": "circle-dashed", "sel-form": "forms", "sel-location": "map-pin-search", "sel-distance": "radar",
+    "sel-clear": "deselect", "sel-again": "history", "pan-selected": "focus-centered", "zoom-selected": "zoom-check",
+    "zoom-previous": "arrow-back", "zoom-following": "arrow-forward", "zoom-one": "zoom-reset", "scissors": "cut",
+    "rows-edit": "forms", "floppy-edit": "file-export", "cloud-down": "cloud-download", "cloud-up": "cloud-upload",
+    "file-template": "template", "file-dwg": "file-import", "sources": "database", "layers-export": "file-export",
+    "file-qlr": "file-code", "screen-colors": "eye", "medal": "heart", "label-edit": "adjustments",
+    "label-move": "arrows-move", "label-rotate": "rotate", "label-eye": "eye", "label-pin": "pinned",
+    "label-pinned": "pin", "symbol-rotate": "rotate-dot", "symbol-offset": "arrows-move-horizontal",
+    "text-on-line": "text-direction-ltr", "text-in-frame": "text-size", "note-form": "forms",
+    "note-html": "file-code", "stretch-view": "chart-histogram", "stretch-all": "chart-bar",
+    "stretch-cut-view": "chart-histogram", "stretch-cut-all": "chart-bar", "sun-bright": "brightness-up",
+    "sun-dim": "brightness-down", "half-disc": "contrast", "gamma": "sun-high", "op-union": "layers-union",
+    "op-intersect": "layers-intersect", "op-difference": "layers-difference", "op-symdiff": "layers-difference",
+    "op-dissolve": "layers-union", "op-clip": "cut", "op-buffer": "border-outer", "geom-centroid": "circle-dot",
+    "geom-vertices": "point", "geom-to-polygon": "polygon", "geom-to-line": "line", "hull": "hexagon",
+    "layers-merge": "arrows-join", "grid-create": "layout-grid", "count-points": "sum", "distance-matrix": "table",
+    "stats-chart": "chart-bar", "voronoi": "hexagons", "geom-fix": "shield-check", "geom-bounds": "crop",
+    "random-in-polygon": "chart-scatter", "random-on-line": "chart-scatter", "random-in-frame": "chart-scatter",
+    "ras-contour": "chart-area-line", "ras-merge": "arrows-join", "ras-polygonize": "polygon",
+    "ras-reproject": "world-cog", "ras-proximity": "radar", "ras-clip-extent": "crop", "ras-rasterize": "grid-4x4",
+    "ras-convert": "transform", "ras-idw": "grid-dots", "layer-copy": "copy", "layer-paste": "clipboard",
+    "style-copy": "copy", "style-paste": "clipboard", "georeference": "map-pins", "file-dxf": "file-export",
+    "layers-eye": "eye", "layers-scale": "eye", "docs-cpp": "book", "docs-python": "book", "docs-plugin": "book",
+    "geom-reproject": "world-cog", "geom-expression": "math-function", "join-location": "map-pin",
+    "join-summary": "sum", "box-layer": "package", "hillshade": "mountain", "slope": "angle", "aspect": "compass",
+    "ras-mask": "crop", "ras-tin": "triangles", "ras-spline": "wave-sine", "ras-resample": "grid-dots",
+    "relief": "mountain",
+}
+
+
+# ---- Line drawings of the tools (_TOOL_DRAWN's, for Monochrome) --------------
+# The same pictures in lines: a light tint of the icon's own colour is what
+# Colourful Pro shows in strong colour (a result, what is selected), dashes
+# are what was there before; the tool in the lower right corner, the lines
+# under it left out (_open). Monochrome only: the classic colour styles keep
+# GLYPH_ALIASES' drawings, which their recipes colour.
+def _ln(d):
+    return f'<path d="{d}"/>'
+
+
+def _tint(d):
+    """A shape outlined and lightly filled."""
+    return f'<path d="{d}" fill="currentColor" fill-opacity=".25"/>'
+
+
+def _shade(d):
+    """A light fill without an outline."""
+    return f'<path d="{d}" fill="currentColor" fill-opacity=".25" stroke="none"/>'
+
+
+def _circle_line(x, y, r):
+    return f"M{x - r:g} {y:g}a{r:g} {r:g} 0 1 0 {2 * r:g} 0a{r:g} {r:g} 0 1 0 {-2 * r:g} 0"
+
+
+def _spots(*points, r=1.7):
+    """Solid points."""
+    return "".join(f'<path d="{_circle_line(x, y, r)}" fill="currentColor" stroke="none"/>' for x, y in points)
+
+
+def _pieces(points, keep):
+    """The parts of a polyline keep(a, b) returns for each of its sides, as
+    path data: parts that meet stay one line."""
+    out, end = [], None
+    for a, b in zip(points, points[1:]):
+        for start, stop in keep(a, b):
+            if start != end:
+                out.append(f"M{start[0]:.2f} {start[1]:.2f}")
+            out.append(f"L{stop[0]:.2f} {stop[1]:.2f}")
+            end = stop
+    return "".join(out)
+
+
+def _open(points, left=12, top=12):
+    """A closed shape without what lies right of `left` and below `top`."""
+    def keep(a, b):
+        steps, parts, start = 60, [], None
+        for k in range(steps + 1):
+            at = (a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps)
+            at = a if k == 0 else b if k == steps else at
+            if at[0] <= left or at[1] <= top:
+                start = start or at
+                last = at
+            elif start:
+                parts.append((start, last))
+                start = None
+        return parts + ([(start, last)] if start else [])
+    return _ln(_pieces(points + points[:1], keep))
+
+
+def _dashes(points, count=3, share=.5):
+    """A polyline dashed: `count` dashes on each side, from corner to corner."""
+    def keep(a, b):
+        unit = 1 / (count - 1 + share)
+        return [tuple((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in (k * unit, (k + share) * unit))
+                for k in range(count)]
+    return _ln(_pieces(points, keep))
+
+
+def _arcs(cx, cy, r, *spans):
+    """Parts of a circle, from and to degrees clockwise from the right."""
+    def at(degrees):
+        angle = math.radians(degrees)
+        return f"{cx + r * math.cos(angle):.2f} {cy + r * math.sin(angle):.2f}"
+    return _ln("".join(f"M{at(a)}A{r} {r} 0 {int(b - a > 180)} 1 {at(b)}" for a, b in spans))
+
+
+# The data: a feature, whole or leaving its corner to a tool; a small one
+# above a tool; a raster; layers; letters of a label.
+_LAND_AT = ((3, 8), (11, 3), (21, 7), (19, 17), (9, 21), (3, 16))
+_LAND_LINE = "M" + "L".join(f"{x} {y}" for x, y in _LAND_AT) + "Z"
+_LAND_OPEN = _open(_LAND_AT)
+_PLOT = "M3 6l6 -3l8 2l-2 6l-8 2z"
+_CELLS_OPEN = _shade("M3 3h7v7h-7z") + _ln("M11 17h-8v-14h14v8M3 10h14M10 3v14")
+_CELLS_SMALL = _shade("M3 3h4v4h-4zM7 7h4v4h-4z") + _ln("M3 3h8v8h-8zM7 3v8M3 7h8")
+_CELLS_CORNER = _shade("M13 13h4v4h-4zM17 17h4v4h-4z") + _ln("M13 13h8v8h-8zM17 13v8M13 17h8")
+_LAYERS_OPEN = _ln("M12 3l-9 4.5l9 4.5l9 -4.5z") + _ln("M3 12l6 3M3 16.5l6 3")
+_ABC = _ln("M3 10v-4.5a2 2 0 0 1 4 0v4.5M3 7.5h4") + _ln("M10.5 3v7M10.5 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0") + _ln(
+    "M21 6.5a2 2 0 1 0 0 3")
+_GLASS = _ln("M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0") + _ln("M21 21l-6 -6")
+_PAGE = _ln("M14 3v4a1 1 0 0 0 1 1h4") + _ln(
+    "M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z")
+_PAGE_TOP = _ln("M14 3v4a1 1 0 0 0 1 1h4") + _ln("M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4")
+_SHEET_BEHIND = _ln("M4 16a1.5 1.5 0 0 1 -1 -1.5v-9.5a2 2 0 0 1 2 -2h9.5a1.5 1.5 0 0 1 1.5 1")
+_NOTE = _ln("M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-7l-5 4v-4h-2a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2z")
+_BOOK = _ln("M19 3h-13a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h13z") + _ln("M19 17h-13a2 2 0 0 0 -2 2")
+_HILLS = "M3 20l7 -13l4 6l2 -2.5l5 9.5z"
+_CURVE = _ln("M3 18c3.5 -1 3 -14 6.5 -14s3 5.5 6.5 7")
+# The tools.
+_GO = _ln("M12 18h9M18 15l3 3l-3 3")
+_ROUND = _arcs(16.5, 17, 4, (30, 320)) + _ln("M20.5 11.5v3.5h-3.5")
+_ROUND_BACK = _arcs(16.5, 17, 4, (220, 510)) + _ln("M12.5 11.5v3.5h3.5")
+_PENCIL_LINE = _ln("M18.4 13.1a1.8 1.8 0 0 1 2.5 2.5l-5.4 5.4h-2.5v-2.5z") + _ln("M16.9 14.6l2.5 2.5")
+_CHECKED = _ln("M13 17.5l3 3l5.5 -6")
+_WORLD = _ln(_circle_line(17, 17, 4)) + _ln("M13 17h8M17 13v8")
+_PLACE = _ln("M17.5 22c-2 -2 -3.5 -3.6 -3.5 -5.5a3.5 3.5 0 0 1 7 0c0 1.9 -1.5 3.5 -3.5 5.5z") + _spots((17.5, 16.5), r=1)
+_LOOK = _ln("M12 17.5c2.5 -4 7 -4 9.5 0c-2.5 4 -7 4 -9.5 0") + _spots((16.75, 17.5), r=1.3)
+_SMALL_GLASS = _ln(_circle_line(16, 16, 3.5)) + _ln("M21 21l-2.5 -2.5")
+_SUM = _ln("M20.5 14h-6l3 3.5l-3 3.5h6")
+_TACK = "M14 13h6M15 13v3l-1.5 2h7l-1.5 -2v-3"
+_BRUSH_LINE = _ln("M21 11.5l-4.5 5") + _ln("M16.5 16.5c-2 -.5 -3.5 .5 -3.5 2c0 1.2 -.5 2 -1.5 2.5c3 .5 5.5 -.5 5.5 -3z")
+_POINTER = _ln("M12 12l9 3.5l-4 1.5l-1.5 4z")
+_INTO = _ln("M15 5h2.5a1.5 1.5 0 0 1 1.5 1.5v3.5M16.5 8l2.5 2.5l2.5 -2.5")
+_INWARDS = _ln("M3 18h6M7 16l2 2l-2 2M21 18h-6M17 16l-2 2l2 2")
+
+
+def _sun_lines(start, end):
+    """A sun whose rays run from `start` to `end` off its middle."""
+    rays = [(math.cos(math.radians(a)), math.sin(math.radians(a))) for a in range(0, 360, 45)]
+    return _ln(_circle_line(12, 12, 3)) + _ln("".join(
+        f"M{12 + x * start:.2f} {12 + y * start:.2f}L{12 + x * end:.2f} {12 + y * end:.2f}" for x, y in rays))
+
+
+def _database_lines(text):
+    """The top of a database over its server's letters."""
+    return _ln("M4 5.5a8 2.5 0 1 0 16 0a8 2.5 0 1 0 -16 0M4 5.5v5.5M20 5.5v5.5") + text
+
+
+def _globe_lines(text):
+    """The top of a globe over its service's letters."""
+    return _ln("M5.3 12a7 7 0 1 1 13.4 0M5.5 7.5h13M9.5 12c-1 -3 0 -7 2.5 -9c2.5 2 3.5 6 2.5 9") + text
+
+
+def _letters(**at):
+    """Small capitals, 6 units high at the bottom edge, each from the left
+    edge given."""
+    return "".join(_ln(_CAPITALS[letter].format(*(f"{x + step:g}" for step in (0, 3, 3.5)))) for letter, x in at.items())
+
+
+# Their paths: {0} the left edge, {1} and {2} 3 and 3.5 units right of it.
+_CAPITALS = {
+    "A": "M{0} 21v-4.5a1.5 1.5 0 0 1 3 0v4.5M{0} 18.5h3",
+    "C": "M{1} 16.5a1.5 1.5 0 0 0 -3 0v3a1.5 1.5 0 0 0 3 0",
+    "F": "M{0} 21v-6h3M{0} 18h2.5",
+    "G": "M{2} 16.5a1.75 1.5 0 0 0 -3.5 0v3a1.75 1.5 0 0 0 3.5 0v-1h-1.5",
+    "H": "M{0} 15v6M{2} 15v6M{0} 18h3.5",
+    "M": "M{0} 21v-6l2 3l2 -3v6",
+    "O": "M{0} 16.75a1.75 1.75 0 0 1 3.5 0v2.5a1.75 1.75 0 0 1 -3.5 0z",
+    "P": "M{0} 21v-6h2a1.75 1.75 0 0 1 0 3.5h-2",
+    "R": "M{0} 21v-6h2a1.75 1.75 0 0 1 0 3.5h-2M{0} 18.5h1.5l2 2.5",
+    "S": "M{2} 15h-2a1.5 1.5 0 0 0 0 3h.5a1.5 1.5 0 0 1 0 3h-2",
+    "W": "M{0} 15l1 6l1.5 -4l1.5 4l1 -6",
+}
+
+_TOOL_LINES = {
+    "feat-move": _ln(_PLOT) + _GO,
+    "feat-rotate": _ln(_PLOT) + _ROUND,
+    "feat-scale": _tint("M3 14h7v7h-7z") + _ln("M3 10.5v-7.5h18v18h-7.5M12.5 11.5l4.5 -4.5M13 7h4v4"),
+    "feat-simplify": _ln("M3 9l2.5 -5l3 4l3 -5l3 5l3 -4l3.5 5") + _ln("M3 20l9 -6l9 6"),
+    "feat-offset": _dashes(((3, 14), (9, 5), (21, 5)), 3, .6) + _ln("M9 21l5.5 -8h6.5"),
+    "feat-reverse": _ln("M3 3.5l4.5 8.5l4.5 -8.5h7") + _ROUND,
+    "feat-ring": _ln(_LAND_LINE) + _ln("M8 10l4 -2l3.5 3l-2 4l-5 .5z"),
+    "feat-ring-filled": _ln(_LAND_LINE) + '<path d="M8 10l4 -2l3.5 3l-2 4l-5 .5z" fill="currentColor"/>',
+    "feat-part": _ln("M3 6l6 -3l11 1l1 6l-9 2.5l-8 -1z") + _tint("M4 16l7 -.5l1 5l-7 .5z"),
+    "feat-split": _ln("M9 5l-6 3v9l6 3z") + _tint("M15 5l6 3v9l-6 3z") + _ln("M12 3v18"),
+    "feat-split-parts": _tint("M9 5l-6 3v9l6 3z") + _tint("M15 5l6 3v9l-6 3z") + _ln("M12 3v18"),
+    "feat-merge": _tint("M3 3h18v10h-18z") + _dashes(((12, 3), (12, 13)), 3) + _INWARDS,
+    "feat-merge-table": _ln("M3 3h18v10h-18zM3 8h18M12 8v5") + _INWARDS,
+    "feat-trim": _ln("M14 3v18") + _ln("M3 8h11M17 8h1M20.5 8h.5") + _ln("M3 16h1M7 16h7M11.5 13.5l2.5 2.5l-2.5 2.5"),
+    "feat-reshape": _tint("M8 13c0 5 3 8 7 8s6 -5 6 -12c-4 4 -9 5 -13 4z")
+                    + _ln("M8 13c-3.5 -1 -5 -2.5 -5 -5c0 -4 4 -5 8 -5s10 1 10 6"),
+    "feat-fillet": _tint("M3 3h7a11 11 0 0 1 11 11v7h-18z") + _ln("M15 3h1M20 3h1v1M21 8v1"),
+    "edits-revert": _ln("M7 3l-4 4l4 4M3 7h10") + _PENCIL_LINE,
+    "edits-revert-all": _ln("M7 3l-4 4l4 4M12 3l-4 4l4 4M8 7h9") + _PENCIL_LINE,
+    "pencils": _ln("M7 21h4l9 -9a2.8 2.8 0 1 0 -4 -4l-9 9z") + _ln("M14 10l4 4")
+               + _ln("M3 16v-3l8.5 -8.5a2.8 2.8 0 0 1 2.5 -1"),
+    "sel-rect": _ln("M3 6v-3h3M10 3h3M17 3h3v3M20 10v1M3 10v3M3 17v3h3M10 20h1") + _POINTER,
+    "sel-circle": _arcs(11.5, 11.5, 8.5, (95, 125), (145, 175), (195, 225), (245, 275), (295, 325), (345, 360)) + _POINTER,
+    "sel-polygon": _ln("M20 11l1 -8l-9 3.5l-9 -3.5l2 17l6 -1") + _POINTER,
+    "sel-freehand": _ln("M19.5 11.5c2.5 -5 1 -9 -4 -7.5s-5.5 -1.5 -9 -.5s-4 5 -2.5 7.5s-1.5 5 0 7.5s4 1 6.5 .5")
+                    + _POINTER,
+    "sel-form": _shade("M17 9h4v12h-13v-4h9z") + _ln("M3 3h14v14h-14zM6.5 7.5h7M6.5 12h4") + _ln("M20 9h1v12h-12v-1"),
+    "sel-location": _tint(_PLOT) + _PLACE,
+    "sel-distance": _arcs(12, 12, 9, *((a, a + 28) for a in range(0, 360, 45))) + _spots((12, 12), r=2.2)
+                    + _ln("M12 12l6.4 -6.4"),
+    "sel-clear": _tint("M3 3h10.5v10.5h-10.5z") + _ln("M15 15l6 6M21 15l-6 6"),
+    "sel-again": _tint("M3 3h8v8h-8z") + _ROUND_BACK,
+    "pan-selected": _tint("M8.5 8.5h7v7h-7z") + _ln("M10 5l2 -2l2 2M10 19l2 2l2 -2M5 10l-2 2l2 2M19 10l2 2l-2 2"),
+    "zoom-selected": _GLASS + '<path d="M7.5 7.5h5v5h-5z" fill="currentColor"/>',
+    "zoom-previous": _GLASS + _ln("M7 10h6M9 8l-2 2l2 2"),
+    "zoom-following": _GLASS + _ln("M7 10h6M11 8l2 2l-2 2"),
+    "zoom-one": _GLASS + _ln("M8.5 8.5l2 -1.5v6"),
+    "rows-edit": _ln("M3 4h18M3 9.5h13M3 15h7") + _PENCIL_LINE,
+    "floppy-edit": _ln("M10 20h-4a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h10l4 4v2.5") + _ln("M8 4v5h7v-5") + _PENCIL_LINE,
+    "file-template": _PAGE + _ln("M8.5 12h7M8.5 16h2.5M14.5 16h1"),
+    "file-dwg": _PAGE_TOP + _ln("M3 15v6h1.5a2 2 0 0 0 2 -2v-2a2 2 0 0 0 -2 -2z") + _ln("M9.5 15l1 6l1.8 -4l1.8 4l1 -6")
+                + _ln("M21 16.5a1.5 1.5 0 0 0 -3 0v3a1.5 1.5 0 0 0 3 0v-1"),
+    "file-dxf": _PAGE_TOP + _ln("M3 15v6h1.5a2 2 0 0 0 2 -2v-2a2 2 0 0 0 -2 -2z") + _ln("M10 15l4 6M14 15l-4 6")
+                + _ln("M18 21v-6h3M18 18h2.5"),
+    "file-qlr": _PAGE + _tint("M8 12.5l4 -2l4 2l-4 2z") + _ln("M8 16l4 2l4 -2"),
+    "sources": _ln("M10 5.5a5.5 2.5 0 1 0 11 0a5.5 2.5 0 1 0 -11 0M10 5.5v3M21 5.5v8.5a5 2.5 0 0 1 -3 2M21 10a5 2.5 0 0 1 -4 2")
+               + _tint("M3 14.5l6 -3l6 3l-6 3z") + _ln("M3 18l6 3l6 -3"),
+    "layers-export": _LAYERS_OPEN + _GO,
+    "layers-eye": _LAYERS_OPEN + _LOOK,
+    "layers-scale": _LAYERS_OPEN + _SMALL_GLASS,
+    "screen-colors": _ln("M3 4h18v12h-18zM7 20h10M12 16v4") + _shade("M12 4h9v12h-9z") + _ln("M12 4v12"),
+    "layer-copy": _SHEET_BEHIND + _ln("M8 8h13v13h-13z") + _tint("M11 14.5l3.5 -2l3.5 2l-3.5 2z"),
+    "layer-paste": _ln("M9 5h-4v16h14v-16h-4M9 3h6v4h-6z") + _tint("M8 14l4 -2.2l4 2.2l-4 2.2z"),
+    "style-copy": _SHEET_BEHIND + _ln("M10 21h-2v-13h13v1") + _BRUSH_LINE,
+    "style-paste": _ln("M9 5h-4v16h4M19 9v-4h-4M9 3h6v4h-6z") + _BRUSH_LINE,
+    "docs-cpp": _BOOK + _ln("M11.5 7.5a2.5 2.5 0 1 0 0 5M14 10h3M15.5 8.5v3"),
+    "docs-python": _BOOK + _ln("M8 13v-6h1.5a1.8 1.8 0 0 1 0 3.6h-1.5M13 8.5l1.8 3M16.5 8.5l-2.7 4.5"),
+    "docs-plugin": _BOOK + _ln("M8 8h2a1.5 1.5 0 0 1 3 0h2.5v5h-7.5z"),
+    "medal": _ln("M7 3l3 7M17 3l-3 7M12 3v3") + _ln(_circle_line(12, 15.5, 5.5)) + _spots((12, 15.5), r=2),
+    "georeference": _CELLS_OPEN + _PLACE,
+    "label-edit": _ABC + _PENCIL_LINE,
+    "label-move": _ABC + _ln("M8 17.5h13M18 14.5l3 3l-3 3"),
+    "label-rotate": _ABC + _ROUND,
+    "label-eye": _ABC + _LOOK,
+    "label-pin": _ABC + _ln(_TACK + "M17 18v3.5"),
+    "label-pinned": _ABC + f'<path d="{_TACK}" fill="currentColor"/>' + _ln("M17 18v3.5"),
+    "symbol-rotate": _tint("M8 3l5 9h-10z") + _ROUND,
+    "symbol-offset": _dashes(((7, 3), (11, 10), (3, 10), (7, 3)), 2, .7) + _tint("M16.5 12l4.5 9h-9z")
+                     + _ln("M3 17h6M7 15l2 2l-2 2"),
+    "text-on-line": _ABC + _ln("M3 18c3 -4 6 -4 9 -1.5s6 2.5 9 -1.5"),
+    "text-in-frame": _ln("M4 4h16v16h-16zM8.5 9.5v-1.5h7v1.5M12 8v8"),
+    "note-form": _NOTE + _ln("M7 8.5h1.5M12 8.5h5M7 12.5h1.5M12 12.5h5"),
+    "note-html": _NOTE + _ln("M9.5 8l-2.5 2.5l2.5 2.5M14.5 8l2.5 2.5l-2.5 2.5"),
+    "stretch-view": _CURVE + _ln("M3 21h7") + _SMALL_GLASS,
+    "stretch-all": _CURVE + _ln("M3 21h7") + _CELLS_CORNER,
+    "stretch-cut-view": _CURVE + _ln("M3 3v18M17 3v6.5") + _SMALL_GLASS,
+    "stretch-cut-all": _CURVE + _ln("M3 3v18M17 3v6.5") + _CELLS_CORNER,
+    "sun-bright": _sun_lines(5.5, 9),
+    "sun-dim": _sun_lines(6, 7.2),
+    "half-disc": _ln(_circle_line(12, 12, 9)) + '<path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+    "gamma": _ln("M5 5.5c3.5 -2 5.5 2.5 7 9l5 -10.5M12 14.5c-1.5 3 -2 6.5 0 6.5s1.5 -3.5 0 -6.5"),
+    "op-union": _tint("M3 3h12v6h6v12h-12v-6h-6z") + _ln("M9 9h6v6h-6z"),
+    "op-intersect": _ln("M3 3h12v12h-12zM9 9h12v12h-12z") + '<path d="M9 9h6v6h-6z" fill="currentColor" fill-opacity=".5"/>',
+    "op-difference": _tint("M3 3h12v6h-6v6h-6z") + _ln("M18 9h3v3M21 16v1M21 20v1h-1M16 21h-1M12 21h-3v-3"),
+    "op-symdiff": _tint("M3 3h12v6h-6v6h-6z") + _tint("M15 9h6v12h-12v-6h6z"),
+    "op-dissolve": _tint("M3 5l8 -2l10 3l-1 13l-9 2l-8 -4z") + _dashes(((11, 3), (12, 12), (3, 12.5)), 2)
+                   + _dashes(((20.5, 11.5), (12, 12), (11, 21)), 2),
+    "op-clip": _ln("M3 8h5M8 16v5h-5v-13M16 16v5h-8") + _tint("M8 8h8v8h-8z") + _ln("M8 8v-5M16 16h5"),
+    "op-buffer": _ln("M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1 -5 5h-8a5 5 0 0 1 -5 -5v-8a5 5 0 0 1 5 -5z")
+                 + _tint("M8.5 8.5h7v7h-7z"),
+    "geom-fix": _LAND_OPEN + _CHECKED,
+    "geom-reproject": _open(_LAND_AT, 11, 11) + _WORLD,
+    "geom-bounds": _ln("M3 3h18v18h-18z") + _tint("M7 11l5 -4l5 3l-1.5 6l-6.5 1z"),
+    "geom-centroid": _ln(_LAND_LINE) + _spots((11.5, 12), r=2.3),
+    "geom-vertices": _ln("M4.5 8l8 -4l7.5 7l-5 8.5l-9 -1.5z") + _spots((4.5, 8), (12.5, 4), (20, 11), (15, 19.5), (6, 18), r=2.3),
+    "geom-to-polygon": _ln("M3 11v-8h8") + _INTO + _tint("M11 15l5 -2l5 2l-1.5 6h-6.5z"),
+    "geom-to-line": _tint("M3 5l5 -2l4 3l-1.5 5l-6 .5z") + _INTO + _ln("M9 21l2.5 -6l4.5 4l5 -4.5"),
+    "geom-expression": _open(_LAND_AT, 11, 11) + _ln("M17 12.5c-2 -.5 -2.5 1 -2.8 3l-.7 5.5M12.5 16h4")
+                       + _ln("M17.5 17l4 4.5M21.5 17l-4 4.5"),
+    "join-location": _LAND_OPEN + _PLACE,
+    "join-summary": _LAND_OPEN + _SUM,
+    "grid-create": _ln("M3 3h18v18h-18zM9 3v18M15 3v18M3 9h18M3 15h18"),
+    "count-points": _ln(_LAND_LINE) + _spots((8, 10), (14.5, 8.5), (9.5, 16), (15.5, 14)),
+    "distance-matrix": _ln("M3 3h6v18M3 9h12v12M3 15h18v6h-18v-18") + _shade("M3 3h6v6h-6zM9 9h6v6h-6zM15 15h6v6h-6z"),
+    "hull": _tint("M4.5 6l10.5 -2l5 8l-5 8l-10 -3z")
+            + _spots((4.5, 6), (15, 4), (20, 12), (15, 20), (5, 17), (11, 9), (12.5, 14.5)),
+    "voronoi": _ln("M3 3h18v18h-18zM10 3l-1 7l-6 3M9 10l6 2.5l6 -3.5M15 12.5l-2 8.5")
+               + _spots((6, 6.5), (15.5, 7), (18, 16), (8, 16), r=1.2),
+    "random-in-polygon": _ln(_LAND_LINE) + _spots((7.5, 10), (12, 7), (16.5, 10), (11, 13), (8.5, 17), (15, 15.5), r=1.3),
+    "random-in-frame": _ln("M3 3h18v18h-18z") + _spots((7, 7), (14, 6.5), (17, 11.5), (10.5, 12), (7, 17), (15, 17), r=1.4),
+    "random-on-line": _ln("M3 19l6 -13l6 10l6 -12") + _spots((5.5, 13.5), (9, 6), (13, 12.5), (18.5, 9), r=2.2),
+    "layers-merge": _ln("M3 5.5l4.5 -2.5l4.5 2.5l-4.5 2.5zM12 5.5l4.5 -2.5l4.5 2.5l-4.5 2.5z")
+                    + _ln("M12 10v5M10 13l2 2l2 -2") + _ln("M8 16l-4 1.8l8 3.7l8 -3.7l-4 -1.8"),
+    "stats-chart": _ln("M3 21v-7h4v7zM7 21v-13h4v13zM11 11v-8h4v7") + _SUM,
+    "box-layer": _tint("M6.5 5l5.5 -2.5l5.5 2.5l-5.5 2.5z") + _ln("M12 8v5M10 11l2 2l2 -2")
+                 + _ln("M8 11.5l-4 1.5l8 3.5l8 -3.5l-4 -1.5M4 13v5l8 3.5l8 -3.5v-5M12 16.5v5"),
+    "hillshade": _ln(_HILLS) + _shade("M3 20l7 -13l0 5l2 3l-1 5zM16 10.5l0 4l1 5.5h-4z") + _ln(_circle_line(18.5, 5, 2)),
+    "slope": _ln("M3 20h18v-14z") + _ln("M10 20a7 7 0 0 0 -1.4 -4.2") + _ln("M13 4l-8 6M5 6v4h4"),
+    "aspect": _ln(_circle_line(12, 12, 9)) + _ln("M5.6 5.6l12.8 12.8M18.4 5.6l-12.8 12.8")
+              + _shade("M12 12l-6.4 -6.4a9 9 0 0 1 12.8 0z"),
+    "relief": _ln("M3 20l9 -16l9 16z") + _ln("M6 15h12M9 9.5h6") + _shade("M12 4l-3 5.5h6z"),
+    "ras-reproject": _CELLS_OPEN.replace("M11 17h-8v-14h14v8M3 10h14M10 3v14", "M10 17h-7v-14h14v7M3 10h14M10 3v14") + _WORLD,
+    "ras-clip-extent": _ln("M7 3v14h14M3 7h14v14") + _ln("M12 7v10M7 12h10") + _shade("M7 7h5v5h-5zM12 12h5v5h-5z"),
+    "ras-mask": _CELLS_OPEN + _tint("M13 15.5l4 -2.5l4 3l-1.5 5h-5z"),
+    "ras-contour": _ln("M3 13c-.5 -6 4 -10 9.5 -10s9 4 8.5 9.5s-4 8.5 -9.5 8.5s-8 -3.5 -8.5 -8z")
+                   + _ln("M7.5 12.5c0 -3 2 -5 5 -5s4.5 2 4 5s-2 4 -4.5 4s-4.5 -1.5 -4.5 -4z") + _spots((12, 12), r=1.3),
+    "ras-polygonize": _CELLS_SMALL + _INTO + _ln("M11 15.5l5 -2.5l5 2.5l-1.5 5.5h-7z"),
+    "ras-rasterize": _ln("M3 5l5 -2l4 3l-1.5 5l-6 .5z") + _INTO + _CELLS_CORNER,
+    "ras-convert": _CELLS_SMALL + _INTO + _ln("M11 13.5h6l3 3v5h-9z"),
+    "ras-merge": _shade("M3 3h4.5v5h-4.5zM16.5 3h4.5v5h-4.5z") + _ln("M3 3h8v10h-8zM13 3h8v10h-8zM3 8h8M13 8h8") + _INWARDS,
+    "ras-proximity": _ln(_circle_line(12, 12, 9)) + _ln(_circle_line(12, 12, 5)) + _spots((12, 12), r=2),
+    "ras-idw": _ln("M3 3h18v18h-18z") + _ln(_circle_line(9.5, 10, 4)) + _spots((9.5, 10), r=2) + _spots((17, 7), r=1.2)
+               + _spots((16, 16.5), r=1.7),
+    "ras-tin": _ln("M3 6l9 -3l9 4l-2 13h-14zM12 3l-1 8l10 -4M3 6l8 5l-6 9M11 11l8 9") + _shade("M12 3l-1 8l10 -4zM11 11l-6 9h14z"),
+    "ras-spline": _ln("M3 8c4 -6 7 -4 9 -2s6 2 9 -2v12c-3 4 -7 4 -9 2s-5 -4 -9 2z") + _spots((6.5, 9), (12, 12), (17.5, 12.5)),
+    "ras-resample": _tint("M3 3h8v8h-8z") + _INTO + _CELLS_CORNER,
+    # Data drawn as in Colourful Pro: cells, a triangle mesh; and their
+    # calculators.
+    "raster-grid": _ln("M3 3h18v18h-18zM9 3v18M15 3v18M3 9h18M3 15h18")
+                   + _shade("M3 3h6v6h-6zM15 3h6v6h-6zM9 9h6v6h-6zM3 15h6v6h-6zM15 15h6v6h-6z"),
+    "mesh-tin": _ln("M3 13l6 -10l12 3l-2 14l-12 1zM9 3l3 9l9 -6M3 13l9 -1l-5 9M12 12l7 8"),
+    "calc-raster": _CELLS_OPEN + _ln("M13 13h8v8h-8zM13 16h8M17 18.5h.01"),
+    "calc-mesh": _ln("M11 17l-7 2l-1 -9l6 -7l10 2l.5 5M9 3l1 8l9 -6M3 10l7 1l-6 8") + _ln("M13 13h8v8h-8zM13 16h8M17 18.5h.01"),
+    "db-postgres": _database_lines(_letters(P=7, G=13.5)),
+    "db-oracle": _database_lines(_letters(O=7, R=13.5)),
+    "db-mssql": _database_lines(_letters(M=6.5, S=13.5)),
+    "db-hana": _database_lines(_letters(H=7, A=13.5)),
+    "web-wms": _globe_lines(_letters(W=3, M=10.5, S=17)),
+    "web-wfs": _globe_lines(_letters(W=3, F=11, S=17)),
+    "web-wcs": _globe_lines(_letters(W=3, C=11, S=17)),
 }
 
 
@@ -1505,6 +1890,8 @@ GLYPH_ALIASES = {
 def _glyph_body(name):
     if name.startswith(COLOR_PREFIX):
         return COLOR_GLYPHS[name[len(COLOR_PREFIX):]]
+    if name in _TOOL_LINES:
+        return _TOOL_LINES[name]
     name = GLYPH_ALIASES.get(name, name)
     if name in CUSTOM_GLYPHS:
         return CUSTOM_GLYPHS[name]
@@ -3004,7 +3391,7 @@ def _square_corners(segments):
 def _color_paths(glyph):
     """The paths of a glyph's Colourful drawing: its own (COLOR_GLYPHS) or
     the line drawing, with square corners."""
-    name = COLOR_PREFIX + glyph if glyph in COLOR_GLYPHS else glyph
+    name = COLOR_PREFIX + glyph if glyph in COLOR_GLYPHS else GLYPH_ALIASES.get(glyph, glyph)
     return tuple((_square_corners(segments), attrs) for segments, attrs in _glyph_paths(name))
 
 
@@ -3465,6 +3852,456 @@ PRO_DRAWN = {
     "sql-raised": _database_tag("SQL", "purple"),
     "world-www": _browser_www,
 }
+
+
+# ---- Geoprocessing tools: what each one does to the data -------------------
+# One set of objects throughout: a green polygon is vector data, coloured
+# cells a raster, strong blue the result of an overlay, pale blue what went
+# into it; a small tool in the lower right corner (as the calculators').
+_RESULT, _INPUT, _LAND = "#4f8fd6", "#dbe8f7", "#8cc9a9"
+_POINT = "#d9534a"
+
+
+def _drawn(body):
+    """A drawing with nothing to work out from the size or the theme."""
+    def draw(px, mode):  # pylint: disable=unused-argument
+        return _pro_svg(px, body)
+    return draw
+
+
+def _shape(d, fill, stroke="#000000", extra=""):
+    return f'<path d="{d}" fill="{fill}" stroke="{stroke}"{extra}/>'
+
+
+def _line(d, stroke="#000000", extra=""):
+    return f'<path d="{d}" fill="none" stroke="{stroke}" stroke-linecap="round"{extra}/>'
+
+
+def _dots(points, r=1.8, fill=_POINT, stroke="#000000"):
+    return "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{fill}" stroke="{stroke}"/>' for x, y in points)
+
+
+def _nodes(points, half=1.6, fill="#ffffff"):
+    return "".join(f'<rect x="{x - half:g}" y="{y - half:g}" width="{2 * half:g}" height="{2 * half:g}" fill="{fill}" '
+                   'stroke="#000000"/>' for x, y in points)
+
+
+def _with_cells(body, x0=1.5, y0=1.5, width=15, cells=3):
+    """A raster and, over it, `body`."""
+    def draw(px, mode):  # pylint: disable=unused-argument
+        return _pro_svg(px, _raster_cells(x0, y0, width, cells, px) + body)
+    return draw
+
+
+# Tools in the corner.
+_GLOBE = ('<circle cx="16.8" cy="16.8" r="5.7" fill="#4f8fd6" stroke="#000000"/>'
+          '<path d="M11.1 16.8H22.5M16.8 11.1C13.8 13.5 13.8 20 16.8 22.5M16.8 11.1C19.8 13.5 19.8 20 16.8 22.5" '
+          'fill="none" stroke="#ffffff"/>')
+_WRENCH = _shape("M22.6 12.9A4.6 4.6 0 0 1 16.6 18.2L12.6 22.2A1.7 1.7 0 0 1 10.2 19.8L14.2 15.8A4.6 4.6 0 0 1 19.5 9.8"
+                 "L17.1 12.3L17.6 14.8L20.1 15.3Z", "#8b96a3")
+_MARKER = (_shape("M17 22.5C13.5 18.5 12 16.5 12 14.5A5 5 0 0 1 22 14.5C22 16.5 20.5 18.5 17 22.5Z", _POINT)
+           + '<circle cx="17" cy="14.5" r="1.8" fill="#ffffff" stroke="none"/>')
+_FIELD = _shape("M2.5 4.5L11 1.5L19.5 5.5L18 15.5L8 18.5L1.5 12Z", _LAND)
+
+# Overlays: two squares, what stays in strong blue.
+_SQUARE_A, _SQUARE_B = "M1.5 1.5H15.5V15.5H1.5Z", "M8.5 8.5H22.5V22.5H8.5Z"
+_CORNER_A, _CORNER_B = "M1.5 1.5H15.5V8.5H8.5V15.5H1.5Z", "M15.5 8.5H22.5V22.5H8.5V15.5H15.5Z"
+_SHARED = "M8.5 8.5H15.5V15.5H8.5Z"
+
+# Lines as thick as a shape (Colourful Pro draws every stroke 1 px wide).
+def _band(points, width=2.4, fill="#2f6fb5"):
+    """A polyline `width` units wide, as a filled shape with mitred corners."""
+    def normal(a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        length = math.hypot(dx, dy)
+        return -dy / length, dx / length
+    sides = [normal(a, b) for a, b in zip(points, points[1:])]
+    left, right = [], []
+    for k, (x, y) in enumerate(points):
+        before, after = sides[max(0, k - 1)], sides[min(k, len(sides) - 1)]
+        nx, ny = before[0] + after[0], before[1] + after[1]
+        scale = width / max(0.6, nx * after[0] + ny * after[1]) / 2
+        left.append((x + nx * scale, y + ny * scale))
+        right.append((x - nx * scale, y - ny * scale))
+    d = "M" + "L".join(f"{x:.2f} {y:.2f}" for x, y in left + right[::-1]) + "Z"
+    return f'<path d="{d}" fill="{fill}" stroke="none"/>'
+
+
+def _turn(cx, cy, r, width=2.4, back=False, fill="#2f6fb5"):
+    """A round arrow about (cx, cy), clockwise (`back`: the other way)."""
+    def at(radius, degrees):
+        angle = math.radians(degrees)
+        x = math.cos(angle) * radius
+        return f"{cx + (-x if back else x):.2f} {cy + math.sin(angle) * radius:.2f}"
+    out, inn, end, sweep = r + width / 2, r - width / 2, 315, (0, 1) if back else (1, 0)
+    return (f'<path d="M{at(out, 60)}A{out} {out} 0 1 {sweep[0]} {at(out, end)}L{at(out + 1.7, end - 6)}L{at(r + .6, end + 52)}'
+            f'L{at(max(.2, inn - 1.7), end - 6)}L{at(inn, end)}A{inn} {inn} 0 1 {sweep[1]} {at(inn, 60)}Z" fill="{fill}" '
+            'stroke="none"/>')
+
+
+def _arrow(x, y, length=11, half=4.2, degrees=0, fill="#2f6fb5"):
+    """A solid arrow, its tip at (x, y), pointing right turned by `degrees`."""
+    body, head = half * .42, half * 1.15
+    return (f'<path d="M{x} {y}L{x - head:g} {y - half:g}V{y - body:g}H{x - length:g}V{y + body:g}H{x - head:g}V{y + half:g}Z" '
+            f'fill="{fill}" stroke="none" transform="rotate({degrees} {x} {y})"/>')
+
+
+_SELECTED, _STEEL, _AMBER = "#f7d24a", "#8b96a3", "#e9a23b"
+_CURSOR = _shape("M10.5 8.5L22.5 15L17.3 16.4L20.2 21.2L17.6 22.6L14.9 17.8L11.4 21.5Z", "#ffffff")
+_SMALL_FIELD = "M1.5 5L8 1.5L17.5 3.5L15.5 12.5L6.5 14.5Z"
+_PENCIL = (_shape("M19.2 9.3L22.6 12.7L13.5 21.8L9.3 22.7L10.2 18.4Z", "#f2b134")
+           + _shape("M10.2 18.4L13.5 21.8L9.3 22.7Z", "#5d6874"))
+_LENS = ('<path d="M14.6 16.8L16.8 14.6L22.6 20.4L20.4 22.6Z" fill="#8b96a3" stroke="#000000"/>'
+         '<circle cx="9.7" cy="9.7" r="8.2" fill="#dbe8f7" stroke="#000000"/>')
+_SMALL_LENS = ('<path d="M18.2 19.8L19.8 18.2L22.8 21.2L21.2 22.8Z" fill="#5d6874" stroke="#000000"/>'
+               '<circle cx="15.2" cy="15.2" r="4.9" fill="#dbe8f7" stroke="#000000"/>')
+_EYE = (_shape("M7.5 16.7C10 12.9 12.3 11.5 15 11.5S20 12.9 22.5 16.7C20 20.5 17.7 21.9 15 21.9S10 20.5 7.5 16.7Z", "#ffffff")
+        + '<circle cx="15" cy="16.7" r="3.3" fill="#2f6fb5" stroke="none"/>'
+          '<circle cx="15" cy="16.7" r="1.4" fill="#26292d" '
+        'stroke="none"/>')
+_PIN = (_shape("M13.5 10.5H20.5V12L19.5 13V16L21.5 18V19H12.5V18L14.5 16V13L13.5 12Z", _POINT)
+        + '<rect x="16.3" y="19" width="1.5" height="4" fill="#5d6874" stroke="none"/>')
+_CLOUD = _shape("M6 14.5A4.6 4.6 0 0 1 5.5 5.5A6.3 6.3 0 0 1 17.2 4.3A5.2 5.2 0 0 1 18.3 14.5Z", "#a3c4eb")
+_FLOPPY = (_shape("M1.5 1.5H15.5L18.5 4.5V18.5H1.5Z", _RESULT) + _shape("M5.5 1.5H13.5V7.5H5.5Z", "#dfe4ea")
+           + _shape("M4.5 11.5H15.5V18.5H4.5Z", "#ffffff"))
+_BOARD = (_shape("M3.5 3.5H20.5V22.5H3.5Z", "#b98a5a") + _shape("M6.5 6.5H17.5V19.5H6.5Z", "#ffffff")
+          + _shape("M8.5 1.5H15.5V5.5H8.5Z", "#8b96a3"))
+_SHEETS = _shape("M1.5 1.5H14.5V14.5H1.5Z", "#dfe4ea") + _shape("M6.5 6.5H20.5V20.5H6.5Z", "#ffffff")
+_BRUSH = (_shape("M21 9L22.8 10.8L17.2 17.6L14.6 15Z", "#c98f4e")
+          + _shape("M14.6 15L17.2 17.6C17.5 21 14 22.7 9.5 22.5C12 21 11 16.5 14.6 15Z", "#2f7fd6"))
+_BUBBLE = _shape("M1.5 2.5H22.5V17.5H11L6 22.5V17.5H1.5Z", "#ffffff")
+_STACK = (_shape("M1.5 13.5L12 8.5L22.5 13.5L12 18.5Z", "#4f8fd6")
+    + _shape("M1.5 9.5L12 4.5L22.5 9.5L12 14.5Z", _LAND)
+          + _shape("M1.5 6L12 1.2L22.5 6L12 11Z", "#f2c46b"))
+_HISTOGRAM = _shape("M1.5 21.5V17L4.5 15L7 7.5L9.5 2.5L12.5 6.5L15 12L18 14.5L22.5 17V21.5Z", "#8fb4de")
+_CUTS = "".join(f'<rect x="{x}" y="1.5" width="1.8" height="20.5" fill="#d9534a" stroke="none"/>' for x in (4, 17))
+
+
+def _abc(tool, fill="#eccc78"):
+    """A label (abc) and what is done to it."""
+    def draw(px, mode):  # pylint: disable=unused-argument
+        return _pro_svg(px, _shape("M1.5 1.5H16.5L21 7L16.5 12.5H1.5Z", fill)
+            + _letters("abc", 8, 9.4, "#26292d", 9.6) + tool)
+    return draw
+
+
+def _lettered(body, text, size, y, fill, x=12, style=""):
+    """A drawing and letters on it."""
+    def draw(px, mode):  # pylint: disable=unused-argument
+        return _pro_svg(px, body + _letters(text, size, y, fill, x, style))
+    return draw
+
+
+def _book(colour, mark):
+    """A documentation book: its colour and its mark say of what."""
+    return _shape("M3.5 4A2.5 2.5 0 0 1 6 1.5H20.5V22.5H6A2.5 2.5 0 0 1 3.5 20Z", colour) + _shape(
+        "M3.5 20A2.3 2.3 0 0 1 6 17.8H20.5V22.5H6A2.5 2.5 0 0 1 3.5 20Z", "#ffffff") + mark
+
+
+def _with_corner_cells(body):
+    """A drawing with a small raster in its corner (the whole raster)."""
+    def draw(px, mode):  # pylint: disable=unused-argument
+        return _pro_svg(px, body + _raster_cells(12, 12, 10.5, 2, px))
+    return draw
+
+
+def _resample(px, mode):  # pylint: disable=unused-argument
+    """Coarse cells turning into fine ones."""
+    return _pro_svg(px, _raster_cells(1.5, 1.5, 12, 2, px) + _raster_cells(10.5, 10.5, 12, 4, px))
+
+
+def _merge_rasters(px, mode):  # pylint: disable=unused-argument
+    return _pro_svg(px, _raster_cells(1.5, 2.5, 10, 2, px) + _raster_cells(12.5, 2.5, 10, 2, px) + _TOGETHER)
+
+
+def _tin_surface(px, mode):  # pylint: disable=unused-argument
+    """TIN interpolation: triangles in the raster's colours, their points."""
+    points = ((2.5, 5), (12, 2.5), (21.5, 6), (11, 11.5), (3, 20), (20, 20.5))
+    return _pro_svg(px, _mesh(points, ((0, 1, 3), (1, 2, 3), (0, 3, 4), (3, 2, 5), (4, 3, 5)),
+                              ("#abdda4", "#ffffbf", "#7fbfd4", "#fdc274", "#f08a4b"), px) + _dots(points, 1.7))
+
+
+_HALF_A, _HALF_B = "M1.5 8L8.5 3.5V20.5L3 18Z", "M15.5 3.5L22.5 6.5L20.5 18L15.5 20.5Z"
+_CUT = '<rect x="10.8" y="1" width="2.4" height="22" fill="#d9534a" stroke="none"/>'
+_TABLE = (_shape("M1.5 1.5H22.5V14.5H1.5Z", "#ffffff") + _shape("M1.5 1.5H22.5V5.5H1.5Z", "#6193c9")
+          + _line("M1.5 10H22.5M12 5.5V14.5"))
+_TOGETHER = _arrow(11, 19, 9, 3.6) + _arrow(13, 19, 9, 3.6, 180)
+
+_TOOL_DRAWN = {
+    # Digitizing: the feature and what happens to it.
+    "feat-move": _drawn(_shape(_SMALL_FIELD, _LAND) + _arrow(22.8, 17.2, 13, 5.4)),
+    "feat-rotate": _drawn(_shape(_SMALL_FIELD, _LAND) + _turn(16.3, 16.3, 4.6)),
+    "feat-scale": _drawn(_shape("M1.5 1.5H22.5V22.5H1.5Z", "#dcefe3") + _shape("M1.5 12.5H11.5V22.5H1.5Z", _LAND)
+                         + _arrow(20.5, 3.5, 11.5, 4.6, -45)),
+    "feat-simplify": _drawn(_band(((1.5, 9.5), (4, 4), (6.5, 7.5), (9, 2), (12, 6), (15, 2.5), (17.5, 7.5), (20, 5), (22.5, 10)),
+                                  1.6, _STEEL) + _band(((2.5, 21), (10.5, 13.5), (21.5, 21)), 2.2)
+                            + _nodes(((2.8, 20.8), (10.5, 14), (21.2, 20.8)), 1.5)),
+    "feat-offset": _drawn(_band(((2, 14.5), (8.5, 4), (21.5, 2.5)), 2.2, _STEEL)
+                          + _band(((8, 21.5), (13.5, 12), (22.5, 10.5)), 2.6)
+                          + _arrow(12.4, 10.9, 5.6, 2.8, 52, _AMBER)),
+    "feat-reverse": _drawn(_band(((2, 2.5), (8, 13), (14, 3.5), (21.5, 3.5)), 2, "#5fa883")
+                           + _nodes(((2.8, 3), (8, 12), (14, 3.8), (20.8, 3.5)), 1.4) + _turn(16.6, 16.6, 4.4)),
+    "feat-ring": _drawn(_shape("M3 5L13 1.5L22.5 8L19.5 20L7 22.5L1.5 14ZM8 10L7.5 15L14 16.5L16 10L12 7.5Z", _LAND,
+                               extra=' fill-rule="evenodd"')),
+    "feat-ring-filled": _drawn(_shape("M3 5L13 1.5L22.5 8L19.5 20L7 22.5L1.5 14Z", "#dcefe3")
+                               + _shape("M8 10L7.5 15L14 16.5L16 10L12 7.5Z", "#4d9a6c")),
+    "feat-part": _drawn(_shape("M1.5 4L9 1.5L14 5L12 13L4 14.5Z", "#d5dae0")
+                        + _shape("M13.5 12L20 8.5L22.5 15L18 22.5L10.5 20Z", _LAND)),
+    "feat-split": _drawn(_shape(_HALF_A, _LAND) + _shape(_HALF_B, "#7fb0e3") + _CUT),
+    "feat-split-parts": _drawn(_shape(_HALF_A, _LAND) + _shape(_HALF_B, _LAND) + _CUT),
+    "feat-merge": _drawn(_shape("M1.5 3.5L11 1.5L22.5 3V13L12 14.5L1.5 12.5Z", _LAND)
+                         + _line("M11.5 2V14", "#ffffff", ' stroke-dasharray="2 2"') + _TOGETHER),
+    "feat-merge-table": _drawn(_TABLE + _TOGETHER),
+    "feat-trim": _drawn('<rect x="12.5" y="1" width="3" height="22" fill="#e9a23b" stroke="none"/>'
+                        '<rect x="1.5" y="5" width="11" height="3.6" fill="#2f6fb5" stroke="none"/>'
+                        '<rect x="17" y="5" width="2.2" height="3.6" fill="#f0b6b0" stroke="none"/>'
+                        '<rect x="20.4" y="5" width="2.2" height="3.6" fill="#f0b6b0" stroke="none"/>'
+                        '<rect x="1.5" y="15.4" width="4" height="3.6" fill="#2f6fb5" stroke="none"/>'
+                        + _arrow(12.5, 17.2, 6, 3.4, 0, "#7fb0e3")),
+    "feat-reshape": _drawn(_shape("M8 12C10 9 16 8 22.5 9.5C22 17 18 22.5 13 22.5S7 17 8 12Z", _SELECTED)
+                           + _shape("M1.5 8C1.5 3 7 1 12 2.5S22 4 22.5 9.5C18 13.5 12 14.5 7 14S1.5 12 1.5 8Z", _LAND)),
+    "feat-fillet": _drawn(_shape("M1.5 1.5H10.5A12 12 0 0 1 22.5 13.5V22.5H1.5Z", _LAND)
+                          + _line("M13.5 1.5H22.5V10.5", _POINT, ' stroke-dasharray="2 2"')),
+    "edits-revert": _drawn(_PENCIL + _arrow(1.2, 6.8, 13, 5.4, 180, _AMBER)),
+    "edits-revert-all": _drawn(f'<g transform="translate(-7 -1)">{_PENCIL}</g>'
+                               + _PENCIL + _arrow(1.2, 5.8, 12, 4.8, 180, _AMBER)),
+    "pencils": _drawn(f'<g transform="translate(-16.5 -14) scale(1.5)">{_PENCIL}</g>'
+                      f'<g transform="translate(-10 -12.5) scale(1.5)">{_PENCIL}</g>'),
+    # Selecting: how the area is drawn, around selected (yellow) features.
+    "sel-rect": _drawn(_line("M1.5 1.5H20.5V18.5H1.5Z", extra=' stroke-dasharray="2.6 2"')
+                       + _shape("M4.5 4.5H14.5V14.5H4.5Z", _SELECTED) + _CURSOR),
+    "sel-circle": _drawn('<circle cx="11" cy="11" r="9.5" fill="none" stroke="#000000" stroke-dasharray="2.6 2"/>'
+                         '<circle cx="10" cy="10" r="5.5" fill="#f7d24a" stroke="#000000"/>' + _CURSOR),
+    "sel-polygon": _drawn(_line("M1.5 3L11 6L21.5 1.5L20 18L3.5 20Z", extra=' stroke-dasharray="2.6 2"')
+                          + _shape("M5 7L11 9L16 7L15 14.5L6.5 15.5Z", _SELECTED) + _CURSOR),
+    "sel-freehand": _drawn(_line("M2 8C1 2 8 1 12 2.5S22 2 21 9S18 18 12 19S4 21 3 16S3 12 2 8Z",
+                                 extra=' stroke-dasharray="2.6 2"')
+                           + _shape("M5 8C5 5 9 5 11.5 6S17 6 16 10S10 16 7.5 14.5S5 11 5 8Z", _SELECTED) + _CURSOR),
+    "sel-form": _drawn(_shape("M8.5 8.5H22.5V22.5H8.5Z", _SELECTED) + _shape("M1.5 1.5H16.5V15.5H1.5Z", "#ffffff")
+                       + _shape("M4 4.5H14V7H4Z", "#a3c4eb") + _shape("M4 10H14V12.5H4Z", "#a3c4eb")),
+    "sel-location": _drawn(_shape(_SMALL_FIELD, _SELECTED) + _MARKER),
+    "sel-distance": _drawn('<circle cx="12" cy="12" r="10.5" fill="#fdf3cc" stroke="#000000" stroke-dasharray="2.6 2"/>'
+                           '<circle cx="12" cy="12" r="3.2" fill="#d9534a" stroke="#000000"/>'
+                           + _dots(((6.5, 8), (16.5, 6.5), (17.5, 16)), 1.7, _SELECTED)),
+    "sel-clear": _drawn(_shape("M1.5 1.5H12.5V12.5H1.5Z", _SELECTED) + _shape("M5.5 5.5H17.5V17.5H5.5Z", _SELECTED)
+                        + '<circle cx="16.5" cy="16.5" r="6" fill="#d9534a" stroke="none"/>'
+                        '<circle cx="16.5" cy="16.5" r="3.7" fill="#ffffff" stroke="none"/>'
+                        + _band(((13.5, 13.5), (19.5, 19.5)), 2, _POINT)),
+    "sel-again": _drawn(_shape("M1.5 1.5H14.5V14.5H1.5Z", _SELECTED) + _turn(15.8, 15.8, 5, back=True)),
+    # Map navigation.
+    "pan-selected": _drawn(_shape("M7 7H17V17H7Z", _SELECTED) + "".join(
+        _arrow(x, y, 6, 3.6, a) for x, y, a in ((23, 12, 0), (12, 23, 90), (1, 12, 180), (12, 1, 270)))),
+    "zoom-selected": _drawn(_LENS + _shape("M5.5 5.5H14V14H5.5Z", _SELECTED)),
+    "zoom-previous": _drawn(_LENS + _arrow(3.6, 9.7, 12, 4.6, 180)),
+    "zoom-following": _drawn(_LENS + _arrow(15.8, 9.7, 12, 4.6)),
+    "zoom-one": _lettered(_LENS, "1:1", 8.5, 12.8, "#2f6fb5", 9.7),
+    # Clipboard, files, project.
+    "scissors": _drawn(_shape("M5.5 1.5L14.5 13.5L12.3 15.5L5 4Z", "#dfe4ea")
+                       + _shape("M18.5 1.5L9.5 13.5L11.7 15.5L19 4Z", "#b8c1cb")
+                       + '<circle cx="7" cy="18.5" r="4" fill="#d9534a" stroke="#000000"/>'
+                         '<circle cx="17" cy="18.5" r="4" '
+                       'fill="#d9534a" stroke="#000000"/>'
+                       '<circle cx="7" cy="18.5" r="1.8" fill="#ffffff" stroke="none"/>'
+                       '<circle cx="17" cy="18.5" r="1.8" fill="#ffffff" stroke="none"/>'),
+    "rows-edit": _drawn("".join(_shape(f"M1.5 {y}H18.5V{y + 4}H1.5Z", _SELECTED) for y in (2, 8.5, 15)) + _PENCIL),
+    "floppy-edit": _drawn(_FLOPPY + _PENCIL),
+    "cloud-down": _drawn(_CLOUD + _arrow(12, 23, 13, 5, 90)),
+    "cloud-up": _drawn(_CLOUD + _arrow(12, 9.5, 13, 5, 270)),
+    "file-template": _drawn(_shape("M4.5 1.5H14.5L19.5 6.5V22.5H4.5Z", "#ffffff")
+                            + _shape("M14.5 1.5V6.5H19.5Z", "#dfe4ea")
+                            + '<rect x="7" y="9" width="10" height="3" fill="#4f8fd6" stroke="none"/>'
+                              '<rect x="7" y="13.5" '
+                            'width="4" height="6.5" fill="#8cc9a9" stroke="none"/>'
+                            '<rect x="12.5" y="13.5" width="4.5" height="6.5" '
+                            'fill="#f2c46b" stroke="none"/>'),
+    "file-dwg": _page_tag("DWG", "red"),
+    "file-dxf": _page_tag("DXF", "orange"),
+    "file-qlr": _page_tag("QLR", "purple"),
+    "sources": _drawn('<path d="M9.5 4V14A6.5 2.5 0 0 0 22.5 14V4" fill="#7fb0e3" stroke="#000000"/>'
+                      '<ellipse cx="16" cy="4" rx="6.5" ry="2.5" fill="#dbe8f7" stroke="#000000"/>'
+                      '<path d="M9.5 9A6.5 2.5 0 0 0 22.5 9" fill="none" stroke="#000000"/>'
+                      + _shape("M1.5 18.5L9 15L16.5 18.5L9 22Z", "#4f8fd6")
+                      + _shape("M1.5 14.5L9 11L16.5 14.5L9 18Z", _LAND)),
+    "layer-copy": _drawn(_SHEETS + _shape("M9 11L14 9L18 12L16.5 17.5L10.5 18Z", _LAND)),
+    "layer-paste": _drawn(_BOARD + _shape("M8.5 11L12.5 8.5L16 11.5L14.5 17L9.5 17.5Z", _LAND)),
+    "style-copy": _drawn(_SHEETS + _BRUSH),
+    "style-paste": _drawn(_BOARD + _BRUSH),
+    "layers-export": _drawn(_STACK + _arrow(23, 18.3, 12, 4.8)),
+    "layers-eye": _drawn(_STACK + _EYE),
+    "layers-scale": _drawn(_STACK + _SMALL_LENS),
+    "screen-colors": _drawn(_shape("M9 17H15V20.5H17.5V22.5H6.5V20.5H9Z", _STEEL)
+                            + _shape("M1.5 2.5H22.5V17.5H1.5Z", "#ffffff")
+                            + "".join(f'<rect x="{x}" y="5" width="4" height="10" fill="{c}" stroke="none"/>'
+                                      for x, c in ((4, "#d9534a"), (8, "#f2c46b"), (12, "#8cc9a9"), (16, "#9aa4ae")))),
+    "docs-cpp": _lettered(_book("#3f73a8", ""), "C++", 8.6, 13, "#ffffff", 12.2),
+    "docs-python": _lettered(_book("#e0a92e", ""), "Py", 10.5, 13.4, "#26292d", 12.2),
+    "docs-plugin": _drawn(_book("#4f9a4f", _shape("M8 8H10.7A1.8 1.8 0 1 1 13.8 8H16.5V10A1.6 1.6 0 1 1 16.5 13V15H8Z", "#ffffff"))),
+    "medal": _drawn(_shape("M6 1.5H11L14 10H9Z", "#3f73a8") + _shape("M18 1.5H13L10 10H15Z", _POINT)
+                    + '<circle cx="12" cy="15.5" r="7" fill="#f2b134" stroke="#000000"/>'
+                    + _shape("M12 11L13.4 14L16.6 14.4L14.2 16.6L14.8 19.8L12 18.2L9.2 19.8L9.8 16.6L7.4 14.4L10.6 14Z", "#fff3cf", "none")),
+    "georeference": _with_cells(_dots(((3, 3), (14, 3.2)), 2.2) + _MARKER, 2.5, 2.5, 14, 3),
+    # Labels, point symbols, annotations.
+    "label-edit": _abc(_PENCIL),
+    "label-move": _abc(_arrow(22.8, 18, 13, 5)),
+    "label-rotate": _abc(_turn(16.6, 16.8, 4.3)),
+    "label-eye": _abc(_EYE),
+    "label-pin": _abc(_PIN),
+    "label-pinned": _abc(_PIN, "#a5dc8a"),
+    "symbol-rotate": _drawn(_shape("M7.5 1.5L13.5 14.5H1.5Z", _POINT) + _turn(16.4, 16.2, 4.7)),
+    "symbol-offset": _drawn(_shape("M6.5 1.5L11.5 11.5H1.5Z", "#f1cfcb") + _shape("M17 11L22.5 22.5H11.5Z", _POINT)
+                            + _arrow(11.8, 19.5, 8.5, 3.8, 0)),
+    "text-on-line": _drawn(_band(((1.5, 20.5), (6, 18), (10, 17.8), (14, 19), (18, 18.8), (22.5, 15)), 2)
+                           + f'<text x="4.6" y="14.6" text-anchor="middle" font-size="11" {_FONT} fill="#d9772f" stroke="none" '
+                           'transform="rotate(-14 4.6 14.6)">a</text>'
+                           f'<text x="11.8" y="14" text-anchor="middle" font-size="11" {_FONT} fill="#d9772f" stroke="none" '
+                           'transform="rotate(6 11.8 14)">b</text>'
+                           f'<text x="19.2" y="13.2" text-anchor="middle" font-size="11" {_FONT} fill="#d9772f" stroke="none" '
+                           'transform="rotate(-16 19.2 13.2)">c</text>'),
+    "text-in-frame": _lettered(_shape("M2.5 2.5H21.5V21.5H2.5Z", "#ffffff")
+                               + _nodes(((2.5, 2.5), (21.5, 2.5), (2.5, 21.5),
+                               (21.5, 21.5)), 1.5, "#4f8fd6"), "T", 15, 17.4, "#2f6fb5"),
+    "note-form": _drawn(_BUBBLE + _shape("M4.5 5H8.5V8H4.5Z", "#f2c46b") + _shape("M10.5 5H19.5V8H10.5Z", "#a3c4eb")
+                        + _shape("M4.5 11H8.5V14H4.5Z", "#f2c46b") + _shape("M10.5 11H19.5V14H10.5Z", "#a3c4eb")),
+    "note-html": _lettered(_BUBBLE, "&lt;/&gt;", 9.5, 13.4, "#c5672a"),
+    # Raster display.
+    "stretch-view": _drawn(_HISTOGRAM + _SMALL_LENS),
+    "stretch-all": _with_corner_cells(_HISTOGRAM),
+    "stretch-cut-view": _drawn(_HISTOGRAM + _CUTS + _SMALL_LENS),
+    "stretch-cut-all": _with_corner_cells(_HISTOGRAM + _CUTS),
+    "sun-bright": _drawn("".join(f'<rect x="10.9" y="1" width="2.2" height="4.6" fill="#e9a23b" stroke="none" '
+                                 f'transform="rotate({a} 12 12)"/>' for a in range(0, 360, 45))
+                         + '<circle cx="12" cy="12" r="5.6" fill="#f7d24a" stroke="#000000"/>'),
+    "sun-dim": _drawn("".join(f'<rect x="10.9" y="3.4" width="2.2" height="2.4" fill="#9aa4ae" stroke="none" '
+                              f'transform="rotate({a} 12 12)"/>' for a in range(0, 360, 45))
+                      + '<circle cx="12" cy="12" r="5" fill="#e3d9b4" stroke="#000000"/>'),
+    "half-disc": _drawn('<circle cx="12" cy="12" r="10.5" fill="#ffffff" stroke="#000000"/>'
+                        + _shape("M12 1.5A10.5 10.5 0 0 1 12 22.5Z", "#3d4650")),
+    "gamma": _text_only("γ", 21, 16, "#7d5bb5"),
+    # Overlays and geometry.
+    "op-union": _drawn(_shape(_CORNER_A, _RESULT) + _shape(_CORNER_B, _RESULT) + _shape(_SHARED, _RESULT)),
+    "op-intersect": _drawn(_shape(_SQUARE_A, _INPUT) + _shape(_SQUARE_B, _INPUT) + _shape(_SHARED, _RESULT)),
+    "op-difference": _drawn(_shape(_SQUARE_B, _INPUT) + _shape(_CORNER_A, _RESULT)),
+    "op-symdiff": _drawn(_shape(_CORNER_A, _RESULT) + _shape(_CORNER_B, _RESULT) + _shape(_SHARED, "#ffffff")),
+    "op-dissolve": _drawn(_shape("M2 4.5L10 1.5L22.5 4L20.5 20.5L11 22.5L1.5 18Z", _RESULT)
+                          + _line("M10 2L12 12L2 13M12 12L21.5 11.5M12 12L11 22", "#ffffff", ' stroke-dasharray="2 2"')),
+    "op-clip": _drawn(_shape("M1.5 6.5H17.5V22.5H1.5Z", _INPUT) + _shape("M6.5 6.5H17.5V17.5H6.5Z", _RESULT)
+                      + _line("M6.5 1.5V17.5H22.5")),
+    "op-buffer": _drawn(_shape("M8 1.5H16A6.5 6.5 0 0 1 22.5 8V16A6.5 6.5 0 0 1 16 22.5H8A6.5 6.5 0 0 1 1.5 16V8"
+                               "A6.5 6.5 0 0 1 8 1.5Z", _INPUT) + _shape("M7.5 7.5H16.5V16.5H7.5Z", _RESULT)),
+    "geom-fix": _drawn(_FIELD + _WRENCH),
+    "geom-reproject": _drawn(_FIELD + _GLOBE),
+    "geom-bounds": _drawn(_shape("M1.5 2.5H22.5V21.5H1.5Z", "#f6dfa8")
+                          + _shape("M8 5L19 7L20 15L12 19.5L4 13Z", _LAND)),
+    "geom-centroid": _drawn(_shape("M3 5L13 1.5L22.5 8L19.5 20L7 22.5L1.5 14Z", _LAND) + _dots(((12, 12),), 3)),
+    "geom-vertices": _drawn(_line("M4 8L13 4L20 12L15 20L5 18Z", "#8b96a3")
+                            + _dots(((4, 8), (13, 4), (20, 12), (15, 20), (5, 18)), 2.4)),
+    "geom-to-polygon": _drawn(_line("M1.5 9.5V1.5H10.5", "#2f6fb5")
+                              + _dots(((1.8, 9.5), (1.8, 1.8), (10.5, 1.8)), 1.3,
+                              "#2f6fb5", "none") + _shape("M10.5 12L18 8L22.5 14L19 22.5H10.5Z", _LAND)
+                              + _arrow(9, 18.5, 7, 3.4)),
+    "geom-to-line": _drawn(_shape("M1.5 5L7 1.5L13.5 3.5L12.5 11.5L4 12.5Z", _LAND)
+                           + _line("M10.5 21.5L13 14.5L18 18L22 9.5", "#2f6fb5")
+                           + _dots(((10.8, 21.5), (13, 14.5), (18, 18), (22, 9.5)), 1.4, "#2f6fb5", "none")
+                           + _arrow(9, 19, 7.2, 3.4)),
+    "geom-expression": lambda px, mode: _pro_svg(px, _FIELD + _letters(
+        '<tspan fill="#2f6fb5">f</tspan><tspan fill="#d9772f">x</tspan>', 13, 22, "#2f6fb5", 17, 'font-style="italic" ')),
+    "join-location": _drawn(_FIELD + _MARKER),
+    "join-summary": lambda px, mode: _pro_svg(px, _FIELD + _letters("Σ", 15, 22.5, "#2f6fb5", 17.5)),
+    "grid-create": _drawn(_shape("M1.5 1.5H22.5V22.5H1.5Z", "#ffffff")
+                          + _line("M8.5 1.5V22.5M15.5 1.5V22.5M1.5 8.5H22.5M1.5 15.5H22.5",
+                          "#4f8fd6") + '<rect x="9" y="9" width="6" height="6" fill="#a3c4eb" stroke="none"/>'),
+    "count-points": _drawn(_shape("M3 5L13 1.5L22.5 8L19.5 20L7 22.5L1.5 14Z", _LAND)
+                           + _dots(((7.5, 9), (14.5, 7.5), (10, 15.5), (16.5, 14)), 1.9)),
+    # Rasters.
+    "ras-reproject": _with_cells(_GLOBE),
+    "ras-clip-extent": _with_cells(_band(((6, 1), (6, 18), (23, 18)), 1.8, "#5d6874")
+                                   + _band(((1, 6), (18, 6), (18, 23)), 1.8, "#5d6874"), 6, 6, 12, 3),
+    "ras-mask": _with_cells(_shape("M9.5 11.5L17 8.5L22.5 13L20 21.5L11.5 22.5Z", _LAND)),
+    "ras-contour": _drawn(_shape("M2 14C1 7 6 2 12.5 1.5S23 6 22.5 13S17 23 11 22.5S3 20 2 14Z", "#f3e2c4")
+                          + _shape("M5.5 13.5C5 9 8.5 5.5 12.5 5.5S19 8.5 18.5 13S15 18.5 11 18.5S6 17 5.5 13.5Z", "#e0b988")
+                          + _shape("M9 12.5C9 10.5 10.5 9 12.5 9S15.5 10.5 15.2 12.5S13.5 15 12 15S9 14.5 9 12.5Z", "#b97f4b")),
+    "ras-polygonize": _with_cells(_shape("M11.5 14L18 10.5L22.5 15L20 22.5H12.5Z", _LAND)
+                                  + _nodes(((11.8, 14), (18, 10.8), (22, 15), (19.8, 22), (12.8, 22)), 1.1), 1.5, 1.5, 12, 3),
+    "ras-idw": _with_cells(_dots(((4.5, 5), (18, 7), (12, 12.5), (6, 19), (19.5, 18.5)), 2.2), 1.5, 1.5, 21, 4),
+    "ras-tin": _tin_surface,
+    "ras-spline": _drawn(_shape("M1.5 9C6 1 10 3 13.5 6S20 9 22.5 4V15C20 20 17 20 13.5 17S6 13 1.5 20.5Z", "#abdda4")
+                         + _line("M1.5 14.5C6 7 10 8.5 13.5 11.5S20 14.5 22.5 9.5M8.5 4V15M16 7.5V18.5", "#ffffff")
+                         + _dots(((4.5, 6.5), (12, 11), (19.5, 12)), 2)),
+    "ras-resample": _resample,
+    "ras-merge": _merge_rasters,
+    "ras-convert": _with_cells(_shape("M11.5 9.5H18.5L22.5 13.5V22.5H11.5Z", "#ffffff")
+                               + _shape("M18.5 9.5V13.5H22.5Z", "#dfe4ea")
+                               + _arrow(20.5, 17.8, 12.5, 3.6), 1.5, 1.5, 12, 3),
+    "hillshade": _drawn('<circle cx="18.5" cy="5" r="3.5" fill="#f7d24a" stroke="#000000"/>'
+                        + _shape("M1.5 21.5L10 4.5L14.5 12.5L16.5 10L22.5 21.5Z", "#e3e6ea")
+                        + _shape("M10 4.5L8.5 12L11 15L9.5 21.5H1.5Z", "#6b7580")
+                        + _shape("M16.5 10L15.5 16L17 21.5H12.5Z", "#6b7580")),
+    "slope": _drawn(_shape("M1.5 21.5H22.5V3.5Z", "#b7d7a0")
+                    + _shape("M1.5 21.5H11A9.5 9.5 0 0 0 8.7 15.3Z", "#e9a23b")
+                    + _arrow(5.5, 11, 11.5, 4, 139.5, _POINT)),
+    "aspect": _drawn('<circle cx="12" cy="12" r="10.5" fill="#ffffff" stroke="#000000"/>'
+                     + _shape("M12 12L4.6 4.6A10.5 10.5 0 0 1 19.4 4.6Z", "#4f8fd6")
+                     + _shape("M12 12L19.4 4.6A10.5 10.5 0 0 1 19.4 19.4Z", "#f2c46b")
+                     + _shape("M12 12L19.4 19.4A10.5 10.5 0 0 1 4.6 19.4Z", "#d9534a")
+                     + _shape("M12 12L4.6 19.4A10.5 10.5 0 0 1 4.6 4.6Z", "#8cc9a9")
+                     + '<circle cx="12" cy="12" r="2.6" fill="#ffffff" stroke="#000000"/>'),
+    "relief": _drawn(_shape("M1.5 21.5L10 3.5L14.5 11L16.5 8.5L22.5 21.5Z", "#8cc9a9")
+                     + _shape("M4.8 14.5L10 3.5L14.5 11L16.5 8.5L19.3 14.5Z", "#f2c46b")
+                     + _shape("M7.6 8.5L10 3.5L13 8.5Z", "#b97f4b")),
+    "ras-rasterize": lambda px, mode: _pro_svg(px, _shape("M1.5 5L7 1.5L14 4L12.5 12.5L4 13.5Z", _LAND)
+                                               + _raster_cells(10.5, 10.5, 12, 3, px)),
+    "ras-proximity": _drawn('<circle cx="12" cy="12" r="10.5" fill="#7fbfd4" stroke="#000000"/>'
+                            '<circle cx="12" cy="12" r="7.4" '
+                            'fill="#ffffbf" stroke="#000000"/>'
+                            '<circle cx="12" cy="12" r="4.2" fill="#f08a4b" stroke="#000000"/>'
+                            '<circle cx="12" cy="12" r="1.5" fill="#26292d" stroke="none"/>'),
+    "layers-merge": _drawn(_shape("M1.5 5L7.5 1.5L13.5 5L7.5 8.5Z", _LAND)
+                           + _shape("M10.5 5L16.5 1.5L22.5 5L16.5 8.5Z", "#7fb0e3")
+                           + _arrow(12, 15, 5.5, 3.6, 90) + _shape("M3.5 18L12 13.8L20.5 18L12 22.5Z", "#f2c46b")
+                           + _arrow(12, 16, 6.5, 3.6, 90)),
+    "box-layer": _drawn(_shape("M2.5 12.5L12 9L21.5 12.5V19L12 22.8L2.5 19Z", "#c99a66")
+                        + _shape("M2.5 12.5L12 16V22.8L2.5 19Z", "#dcb488")
+                        + _shape("M2.5 12.5L12 9L21.5 12.5L12 16Z", "#8a6440")
+                        + _shape("M5.5 5L12 1.5L18.5 5L12 8.5Z", _LAND) + _arrow(12, 14.3, 7, 3.4, 90)),
+    "distance-matrix": _drawn(_shape("M1.5 1.5H8.5V8.5H1.5Z", "#4f8fd6") + _shape("M1.5 8.5H8.5V15.5H1.5Z", "#a3c4eb")
+                              + _shape("M8.5 8.5H15.5V15.5H8.5Z", "#4f8fd6")
+                              + _shape("M1.5 15.5H8.5V22.5H1.5Z", "#dbe8f7")
+                              + _shape("M8.5 15.5H15.5V22.5H8.5Z", "#a3c4eb")
+                              + _shape("M15.5 15.5H22.5V22.5H15.5Z", "#4f8fd6")
+                              + _band(((12.5, 5.5), (19.5, 11.5)), 1.6, _STEEL)
+                              + _dots(((12.5, 5), (20, 11.5)), 2.2)),
+    "hull": _drawn(_shape("M4 5L15 2.5L21.5 11L17 20.5L5 19Z", "#fdf3cc")
+                   + _dots(((4, 5), (15, 2.5), (21.5, 11), (17, 20.5),
+                   (5, 19), (10.5, 9), (13.5, 14.5)), 1.9)),
+    "voronoi": _drawn(_shape("M1.5 1.5H11L9 10L1.5 12.5Z", "#8cc9a9")
+                      + _shape("M11 1.5H22.5V9L15 12.5L9 10Z", "#f2c46b")
+                      + _shape("M22.5 9V22.5H13.5L15 12.5Z", "#7fb0e3")
+                      + _shape("M1.5 12.5L9 10L15 12.5L13.5 22.5H1.5Z", "#f0b6b0")
+                      + _dots(((5.5, 6), (15.5, 6.5), (18.5, 16.5), (7.5, 16.5)), 1.4)),
+    "random-in-polygon": _drawn(_shape("M3 5L13 1.5L22.5 8L19.5 20L7 22.5L1.5 14Z", "#dcefe3")
+                                + _dots(((6, 10), (12.5, 5.5), (18, 9.5), (11.5, 13.5), (7.5, 18.5), (16.5, 17)), 1.7)),
+    "random-in-frame": _drawn(_shape("M1.5 1.5H22.5V22.5H1.5Z", "#ffffff")
+                              + _dots(((6, 6), (13.5, 5), (18.5, 10), (10, 12.5), (5.5, 18), (15.5, 18)), 1.7)),
+    "random-on-line": _drawn(_band(((1.5, 18), (8, 6), (15, 16), (22.5, 4.5)), 2, "#7fb0e3")
+                             + _dots(((4.2, 13), (8, 6.5), (12.5, 12.5), (19, 10)), 2)),
+    "stats-chart": _lettered(_shape("M1.5 13.5H6.5V22.5H1.5Z", "#7fb0e3")
+                             + _shape("M6.5 8.5H11.5V22.5H6.5Z", "#8cc9a9")
+                             + _shape("M11.5 4.5H16.5V22.5H11.5Z", "#f2c46b"), "Σ", 14, 21.8, "#2f6fb5", 18),
+}
+
+
+# The blue of arrows and letters, on dark themes lighter (it faded there).
+_ACTION, _ACTION_DARK = "#2f6fb5", "#78b2ee"
+
+
+def _for_theme(drawn):
+    def draw(px, mode):
+        svg = drawn(px, mode)
+        return svg.replace(_ACTION, _ACTION_DARK) if mode == "dark" else svg
+    return draw
+
+
+PRO_DRAWN.update({glyph: _for_theme(drawn) for glyph, drawn in _TOOL_DRAWN.items()})
 
 
 # Colourful Pro drawings with darker exterior outlines: the layer stack's

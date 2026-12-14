@@ -17,7 +17,7 @@ Two views of the same file:
   group's rows or a dropdown's list, never clicked; {title} and {id} in
   them stand for the label and objectName of the command they are for.
 - YAML: the file as text (format in ribbon.yaml's header), checked before it
-  is used.
+  is used; Ctrl+F finds and Ctrl+H replaces in it (QGIS's own search bar).
 
 The tree's entries map onto ribbon.yaml's sources: a command of a toolbar
 ("toolbar:" with "actions:"), a command of the main window ("main:"), a
@@ -28,17 +28,20 @@ the visual view writes the file in ribbon.yaml's own layout.
 """
 import json
 import os
+import re
 
 import yaml
+from qgis.gui import QgsCodeEditor, QgsCodeEditorColorScheme, QgsCodeEditorWidget
 from qgis.PyQt import sip
+from qgis.PyQt.Qsci import QsciLexerCustom, QsciScintilla
 from qgis.PyQt.QtCore import (
-    QDir, QDirIterator, QItemSelectionModel, QMimeData, QProcess, QRegularExpression, QSize, Qt, QTimer, QUrl,
+    QDir, QDirIterator, QItemSelectionModel, QMimeData, QProcess, QSize, Qt, QTimer, QUrl,
     pyqtSignal,
 )
-from qgis.PyQt.QtGui import QBrush, QColor, QDesktopServices, QFont, QFontDatabase, QIcon, QPalette, QPixmap, QSyntaxHighlighter, QTextCharFormat, QTextCursor
+from qgis.PyQt.QtGui import QBrush, QDesktopServices, QIcon, QKeySequence, QPalette, QPixmap
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView, QAction, QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel,
-    QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSplitter, QTabWidget, QToolBar,
+    QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton, QSizePolicy, QSplitter, QTabWidget, QToolBar,
     QTreeWidget, QTreeWidgetItem, QTreeWidgetItemIterator, QVBoxLayout, QWidget, QWidgetAction,
 )
 
@@ -144,6 +147,7 @@ def tabs_from_data(data):
                 "title": group["title"], "layout": group.get("layout", studio_ribbon.LABELS),
                 "large": list(group.get("large") or ()), "labelled": list(group.get("labelled") or ()),
                 "rows": [list(r) for r in group.get("rows") or ()],
+                "id": group.get("id"),
                 "entries": entries,
             })
         tabs.append({"title": tab["title"], "groups": groups})
@@ -181,7 +185,10 @@ def data_from_tabs(tabs):
                     last["main"].append(entry["name"])
                 else:
                     sources.append({"main": [entry["name"]]})
-            item = {"title": group["title"], "sources": sources}
+            item = {"title": group["title"]}
+            if group.get("id"):
+                item["id"] = group["id"]
+            item["sources"] = sources
             if group.get("large"):
                 item["large"] = list(dict.fromkeys(group["large"]))
             if group.get("labelled"):
@@ -239,6 +246,8 @@ def dump(data, head=None):
         lines.append("    groups:")
         for group in tab["groups"]:
             lines.append(f"      - title: {_quoted(group['title'])}")
+            if group.get("id"):
+                lines.append(f"        id: {_quoted(group['id'])}")
             if not group["sources"]:
                 lines.append("        sources: []")
             else:
@@ -275,6 +284,12 @@ def dump(data, head=None):
             lines.append("")
             lines.append(f"{section}:")
             lines += [f"  {_quoted(k)}: {_quoted(v)}" for k, v in data[section].items()]
+    if data.get("hidden"):
+        lines.append("")
+        _names(lines, "", "hidden", data["hidden"])
+    if data.get("setup_tab"):
+        lines.append("")
+        lines.append("setup_tab: true")
     return "\n".join(lines) + "\n"
 
 
@@ -308,6 +323,9 @@ class Catalog:
     def __init__(self, window):
         self._window = window
         self.actions = {}
+        # See refresh().
+        self._names = None
+        self._missing = set()
         # [(objectName, title, [action names])], toolbar of each action.
         self.toolbars = []
         self.toolbar_titles = {}
@@ -361,17 +379,45 @@ class Catalog:
                 self.unnamed.setdefault(name, []).append((studio_ribbon.clean(action.text()), action.icon()))
         return name, self.menu_titles[name], children
 
+    def refresh(self):
+        """Look again for commands not found so far (a plugin may have
+        added them). Until then they stay unknown: a search of the whole
+        window takes ~40 ms, and the tree asks for each several times."""
+        self._names = None
+        self._missing = set()
+
+    def _in_window(self, name):
+        """Whether an action or menu below the window is named `name`: one
+        walk of the window for all names."""
+        if self._names is None:
+            self._names = {child.objectName() for kind in (QAction, QMenu) for child in self._window.findChildren(kind)}
+        return name in self._names
+
     def action(self, name):
         """The action named `name` (a menu's own action for a menu), or None."""
         action = self.actions.get(name)
         if action is not None and not sip.isdeleted(action):
             return action
-        action = self._window.findChild(QAction, name)
+        if name in self._missing:
+            return None
+        if self._in_window(name):
+            action = self._window.findChild(QAction, name)
+            if action is None:
+                menu = self._window.findChild(QMenu, name)
+                action = menu.menuAction() if menu is not None else None
+        else:
+            action = None
         if action is None:
-            menu = self._window.findChild(QMenu, name)
-            action = menu.menuAction() if menu is not None else None
+            # A menu's item owned by no widget below the window (QGIS 4's
+            # Processing algorithms).
+            action = studio_ribbon._menu_bar_action(self._window.menuBar(), name)  # pylint: disable=protected-access
+        if action is None:
+            # An algorithm in no menu: the ribbon makes its own action.
+            action = studio_ribbon.algorithm_action(name)
         if action is not None:
             self.actions[name] = action
+        else:
+            self._missing.add(name)
         return action
 
     def label(self, name):
@@ -391,30 +437,123 @@ class Catalog:
 
 # ---- The YAML view ----------------------------------------------------------
 
-class _YamlHighlighter(QSyntaxHighlighter):
-    """Comments, keys and quoted names of ribbon.yaml in colours of their own."""
+class _YamlLexer(QsciLexerCustom):
+    """Comments, keys, quoted names and anchors of ribbon.yaml in the colours
+    of QGIS's code editors (QScintilla's own YAML lexer leaves quoted names
+    plain)."""
 
-    def __init__(self, document, palette):
-        super().__init__(document)
-        dark = palette.color(QPalette.ColorRole.Base).lightness() < 128
-        self._rules = []
-        for pattern, color, bold in (
-                (r'"(?:[^"\\]|\\.)*"', "#8fc97a" if dark else "#3b7d23", False),
-                (r"^\s*(?:-\s+)?[A-Za-z_]+(?=:)", "#7fb4ff" if dark else "#1f5fbf", True),
-                (r"[&*][A-Za-z_]\w*", "#e0a050" if dark else "#a0581b", False),
-                (r"#.*$", palette.color(QPalette.ColorRole.PlaceholderText).name(), False)):
-            text_format = QTextCharFormat()
-            text_format.setForeground(QColor(color))
-            if bold:
-                text_format.setFontWeight(QFont.Weight.DemiBold)
-            self._rules.append((QRegularExpression(pattern), text_format))
+    _Role = QgsCodeEditorColorScheme.ColorRole
+    # Style number -> (name, colour role).
+    STYLES = (
+        ("Default", _Role.Default),
+        ("Comment", _Role.Comment),
+        ("Key", _Role.Class),
+        ("String", _Role.DoubleQuote),
+        ("Anchor", _Role.Keyword),
+    )
+    DEFAULT, COMMENT, KEY, STRING, ANCHOR = range(5)
+    # A quoted name comes before a comment: it may hold a "#".
+    TOKENS = re.compile(
+        r"""(?P<string>"(?:[^"\\]|\\.)*"|'(?:[^']|'')*')"""
+        r"""|(?P<comment>(?:^|(?<=\s))\#.*)"""
+        r"""|(?P<key>(?<![^\s{,])[A-Za-z_]\w*(?=:(?:\s|$)))"""
+        r"""|(?P<anchor>(?<![\w/])[&*][A-Za-z_]\w*)""")
+    GROUPS = {"string": STRING, "comment": COMMENT, "key": KEY, "anchor": ANCHOR}
 
-    def highlightBlock(self, text):  # pylint: disable=invalid-name
-        for expression, text_format in self._rules:
-            matches = expression.globalMatch(text)
-            while matches.hasNext():
-                match = matches.next()
-                self.setFormat(match.capturedStart(), match.capturedLength(), text_format)
+    def language(self):
+        return "YAML"
+
+    def description(self, style):
+        return self.STYLES[style][0] if 0 <= style < len(self.STYLES) else ""
+
+    def styleText(self, start, end):  # pylint: disable=invalid-name
+        editor = self.editor()
+        if editor is None:
+            return
+        # Whole lines: the patterns look at a line's start. Scintilla counts
+        # in UTF-8 bytes.
+        first = editor.SendScintilla(QsciScintilla.SCI_LINEFROMPOSITION, start)
+        start = editor.SendScintilla(QsciScintilla.SCI_POSITIONFROMLINE, first)
+        text = editor.text().encode("utf-8")[start:end].decode("utf-8", "replace")
+        self.startStyling(start)
+        for line in text.splitlines(keepends=True):
+            done = 0
+            for match in self.TOKENS.finditer(line):
+                self._style(line[done:match.start()], self.DEFAULT)
+                self._style(match.group(), self.GROUPS[match.lastgroup])
+                done = match.end()
+            self._style(line[done:], self.DEFAULT)
+
+    def _style(self, text, style):
+        if text:
+            self.setStyling(len(text.encode("utf-8")), style)
+
+
+class _YamlEditor(QgsCodeEditor):
+    """ribbon.yaml's text in a code editor of QGIS: its font and colours are
+    those of the Python console and the expression editor, so the theme's
+    (its qscintilla.ini) or the ones chosen in Settings > Options."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._styling = False
+        # The file has Unix line ends on every system.
+        self.setEolMode(QsciScintilla.EolMode.EolUnix)
+        self.setLineNumbersVisible(True)
+        self.setFoldingVisible(False)
+        self.setWrapMode(QsciScintilla.WrapMode.WrapNone)
+        self.setIndentationsUseTabs(False)
+        self.setTabWidth(2)
+        self.setAutoIndent(True)
+        self.initializeLexer()
+
+    def initializeLexer(self):  # pylint: disable=invalid-name
+        role = QgsCodeEditorColorScheme.ColorRole
+        font = self.lexerFont()
+        lexer = _YamlLexer(self)
+        lexer.setDefaultFont(font)
+        lexer.setDefaultColor(self.lexerColor(role.Default))
+        lexer.setDefaultPaper(self.lexerColor(role.Background))
+        lexer.setFont(font, -1)
+        lexer.setPaper(self.lexerColor(role.Background), -1)
+        for style, (_name, color) in enumerate(lexer.STYLES):
+            lexer.setColor(self.lexerColor(color), style)
+        previous = self.lexer()
+        self.setLexer(lexer)
+        if previous is not None:
+            previous.deleteLater()
+        self.runPostLexerConfigurationTasks()
+        # The line numbers: QGIS leaves them Scintilla's light grey for a
+        # lexer made in Python.
+        self.setMarginsForegroundColor(self.lexerColor(role.MarginForeground))
+        self.setMarginsBackgroundColor(self.lexerColor(role.MarginBackground))
+
+    def changeEvent(self, event):  # pylint: disable=invalid-name
+        """Another theme while the window is open: its colours."""
+        super().changeEvent(event)
+        if event.type() in (event.Type.PaletteChange, event.Type.StyleChange) and not getattr(self, "_styling", True):
+            # Once for a theme's many events, and after QGIS knows its name.
+            self._styling = True
+            QTimer.singleShot(0, self._restyle)
+
+    def _restyle(self):
+        if sip.isdeleted(self):
+            return
+        self.initializeLexer()
+        self._styling = False
+
+    def load(self, text):
+        """Show `text`, with nothing to undo."""
+        self.setText(text)
+        self.SendScintilla(QsciScintilla.SCI_EMPTYUNDOBUFFER)
+
+    def content(self):
+        return self.text().replace("\r\n", "\n").replace("\r", "\n")
+
+    def show_line(self, line):
+        """Put the cursor at the start of `line` (from 0), mid-view."""
+        self.setCursorPosition(line, 0)
+        self.SendScintilla(QsciScintilla.SCI_VERTICALCENTRECARET)
 
 
 # ---- The visual view ------------------------------------------------------
@@ -912,6 +1051,38 @@ def _resources(root):
     return sorted(found, key=str.lower)
 
 
+def _free_width(label):
+    """`label` takes the width it is given: one long word (a path, an
+    objectName) would otherwise be its least width and widen the window."""
+    policy = label.sizePolicy()
+    policy.setHorizontalPolicy(QSizePolicy.Policy.Ignored)
+    label.setSizePolicy(policy)
+
+
+class _ElidedLabel(QLabel):
+    """One line of text, shortened in the middle to the width it is given
+    (a path keeps its file name), whole in the tooltip."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._whole = ""
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        _free_width(self)
+
+    def set_whole(self, text):
+        self._whole = text
+        self.setToolTip(text)
+        self._elide()
+
+    def resizeEvent(self, event):  # pylint: disable=invalid-name
+        super().resizeEvent(event)
+        self._elide()
+
+    def _elide(self):
+        self.setText(self.fontMetrics().elidedText(
+            self._whole, Qt.TextElideMode.ElideMiddle, self.contentsRect().width()))
+
+
 class RibbonEditorDialog(QDialog):
     """See the module docstring."""
 
@@ -924,8 +1095,10 @@ class RibbonEditorDialog(QDialog):
         (studio_ribbon.AUTO, "Auto"),
     )
 
-    def __init__(self, iface, parent=None):
+    def __init__(self, iface, parent, progress):
         super().__init__(parent)
+        # The plugin's StatusProgress: filling the tree takes seconds.
+        self._progress = progress
         self.setWindowTitle(_t("Ribbon Editor"))
         self._fit_screen(parent)
         self._catalog = Catalog(iface.mainWindow())
@@ -940,6 +1113,8 @@ class RibbonEditorDialog(QDialog):
         self._overrides = {}
         # Buttons' icons of one's own (ribbon.yaml icons:), by objectName.
         self._icon_overrides = {}
+        # ribbon.yaml hidden:, kept as it is when the tree is written.
+        self._hidden_names = []
         self._dim = self.palette().color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text)
 
         self._views = QTabWidget()
@@ -949,6 +1124,7 @@ class RibbonEditorDialog(QDialog):
 
         self._message = QLabel()
         self._message.setWordWrap(True)
+        _free_width(self._message)
         self._message.setTextFormat(Qt.TextFormat.RichText)
         # The window's title says whether there are changes, checked once
         # edits rest (writing the tree out on every keystroke lags).
@@ -984,13 +1160,13 @@ class RibbonEditorDialog(QDialog):
         self._load()
 
     def _fit_screen(self, parent):
-        """At most 1180 x 760, and no more than nine tenths of the screen's
+        """At most 860 x 600, and no more than nine tenths of the screen's
         free width and four fifths of its height (the window's title and the
         taskbar stay clear), centred on it."""
         screen = (parent.screen() if parent is not None else None) or QApplication.primaryScreen()
         free = screen.availableGeometry()
-        width = min(1180, int(free.width() * 0.9))
-        height = min(760, int(free.height() * 0.8))
+        width = min(860, int(free.width() * 0.9))
+        height = min(600, int(free.height() * 0.8))
         self.resize(width, height)
         self.move(free.x() + (free.width() - width) // 2, free.y() + (free.height() - height) // 2)
 
@@ -1027,12 +1203,21 @@ class RibbonEditorDialog(QDialog):
         tools.addStretch(1)
         moves.addStretch(1)
 
+        # ribbon.yaml setup_tab: (studio_ribbon.SETUP_TAB). Not in the tree:
+        # the ribbon fills that tab by itself.
+        self._setup_tab = QCheckBox(_t("Show the “{tab}” tab").format(tab=tr(studio_ribbon.SETUP_TAB, "title")))
+        self._setup_tab.setToolTip(_t(
+            "A last tab with the menus and commands that are nowhere else on the ribbon, also the hidden ones: "
+            "handy while setting the ribbon up. It fills by itself."))
+        self._setup_tab.toggled.connect(lambda _on: self._tree_changed(typing=True))
+
         left = QWidget()
         left_layout = QVBoxLayout(left)
         left_layout.setContentsMargins(0, 0, 0, 0)
         left_layout.addLayout(tools)
         left_layout.addLayout(moves)
         left_layout.addWidget(self._tree, 1)
+        left_layout.addWidget(self._setup_tab)
         left_layout.addWidget(self._properties_box())
 
         right = QWidget()
@@ -1046,13 +1231,10 @@ class RibbonEditorDialog(QDialog):
         self._unplaced.toggled.connect(self._filter_palette)
         add = QPushButton(_t("Add to Group →"))
         add.clicked.connect(self._add_chosen)
-        row = QHBoxLayout()
-        row.addWidget(self._unplaced)
-        row.addStretch(1)
-        row.addWidget(add)
         right_layout.addWidget(self._search)
-        right_layout.addLayout(row)
+        right_layout.addWidget(self._unplaced)
         right_layout.addWidget(self._palette, 1)
+        right_layout.addWidget(add)
         self._fill_palette()
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
@@ -1072,8 +1254,18 @@ class RibbonEditorDialog(QDialog):
         for value, text in self.LAYOUTS:
             self._layout.addItem(_t(text), value)
         self._layout.currentIndexChanged.connect(self._layout_changed)
+        # Groups with the same one stand for each other (ribbon.yaml id:).
+        self._group_id = QLineEdit()
+        self._group_id.setPlaceholderText(_t("(none)"))
+        self._group_id.setToolTip(_t(
+            "Groups with the same identifier stand for each other: on the super ribbon (all tabs in one "
+            "strip) only the first of them shows. Any text will do."))
+        self._group_id.textEdited.connect(self._group_id_edited)
         self._command = QComboBox()
         self._command.setEditable(True)
+        # Not as wide as its longest command.
+        self._command.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self._command.setMinimumContentsLength(20)
         self._command.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         self._command.addItem(_t("(none)"), "")
         for name in sorted(self._catalog.actions, key=lambda n: self._catalog.label(n)[0].lower()):
@@ -1084,6 +1276,7 @@ class RibbonEditorDialog(QDialog):
         self._command.lineEdit().editingFinished.connect(self._command_changed)
         self._info = QLabel()
         self._info.setWordWrap(True)
+        _free_width(self._info)
         self._info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         form.addRow(_t("Title"), self._title)
         form.addRow(_t("Button command"), self._command)
@@ -1102,13 +1295,14 @@ class RibbonEditorDialog(QDialog):
         choose_icon.clicked.connect(self._choose_icon)
         self._reset_icon = QPushButton(_t("Usual Icon"))
         self._reset_icon.clicked.connect(lambda: self._set_icon_override(self._current_key(), None))
-        self._icon_note = QLabel()
+        self._icon_note = _ElidedLabel()
         icon_layout.addWidget(self._icon_preview)
         icon_layout.addWidget(choose_icon)
         icon_layout.addWidget(self._reset_icon)
         icon_layout.addWidget(self._icon_note, 1)
         form.addRow(_t("Icon"), self._icon_row)
         form.addRow(_t("Buttons"), self._layout)
+        form.addRow(_t("Identifier"), self._group_id)
         form.addRow(self._info)
         self._show_properties(None)
         return box
@@ -1116,21 +1310,24 @@ class RibbonEditorDialog(QDialog):
     def _yaml_view(self):
         widget = QWidget()
         layout = QVBoxLayout(widget)
-        self._text = QPlainTextEdit()
-        font = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
-        self._text.setFont(font)
-        self._text.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-        self._text.setTabChangesFocus(False)
-        self._highlighter = _YamlHighlighter(self._text.document(), self._text.palette())
+        self._text = _YamlEditor()
         self._text.textChanged.connect(self._text_changed)
+        # QGIS's search and replace bar over the text (Ctrl+F, Ctrl+H, F3).
+        self._searchable = QgsCodeEditorWidget(self._text)
+        find = QPushButton(_t("Find"))
+        shortcut = QKeySequence(QKeySequence.StandardKey.Find).toString(QKeySequence.SequenceFormat.NativeText)
+        find.setToolTip(f"{_t('Find and replace in the text')} ({shortcut})")
+        find.clicked.connect(self._searchable.triggerFind)
         check = QPushButton(_t("Check"))
         check.clicked.connect(self._check_text)
         self._text_status = QLabel()
         self._text_status.setWordWrap(True)
+        _free_width(self._text_status)
         row = QHBoxLayout()
         row.addWidget(self._text_status, 1)
+        row.addWidget(find)
         row.addWidget(check)
-        layout.addWidget(self._text, 1)
+        layout.addWidget(self._searchable, 1)
         layout.addLayout(row)
         return widget
 
@@ -1498,25 +1695,41 @@ class RibbonEditorDialog(QDialog):
         item.setText(1, f"→ {shown}" if shown != title else "")
 
     def _fill_data(self, data):
-        """Show ribbon.yaml's parsed `data`: its tabs and its labels:."""
+        """Show ribbon.yaml's parsed `data`: its tabs, labels: and icons:
+        (hidden: is only kept, edited in the YAML view)."""
         self._overrides = dict(data.get("labels") or {})
         self._icon_overrides = dict(data.get("icons") or {})
+        self._hidden_names = list(data.get("hidden") or ())
+        blocked = self._setup_tab.blockSignals(True)
+        self._setup_tab.setChecked(studio_ribbon.parse_setup_tab(data))
+        self._setup_tab.blockSignals(blocked)
         self._fill_tree(tabs_from_data(data))
 
     def _fill_tree(self, tabs):
+        self._catalog.refresh()
+        with self._progress.busy(tr("Loading the ribbon into the editor…")):
+            self._fill_tree_items(tabs)
+
+    def _fill_tree_items(self, tabs):
         self._syncing = True
         tree = self._tree
         tree.clear()
+        total = sum(len(tab["groups"]) for tab in tabs)
+        filled = 0
         for tab in tabs:
             tab_item = self._make_container(tab["title"], {"kind": "tab"})
             tree.addTopLevelItem(tab_item)
             for group in tab["groups"]:
                 data = {"kind": "group", "layout": group["layout"], "large": list(group["large"]),
-                        "labelled": list(group.get("labelled") or ()), "rows": group["rows"]}
+                        "labelled": list(group.get("labelled") or ()), "rows": group["rows"],
+                        "id": group.get("id")}
                 group_item = self._make_container(group["title"], data)
                 tab_item.addChild(group_item)
                 for entry in group["entries"]:
                     group_item.addChild(self._make_entry(entry, group_item))
+                filled += 1
+                # Only the bar: events would find the tree half filled.
+                self._progress.step(filled / total, events=False)
             tab_item.setExpanded(True)
         self._syncing = False
         self._refresh_palette()
@@ -1535,7 +1748,7 @@ class RibbonEditorDialog(QDialog):
                 large = [n for n in data["large"] if n in shown or not self._catalog.found(n)]
                 labelled = [n for n in data.get("labelled", ()) if n in shown or not self._catalog.found(n)]
                 groups.append({"title": group.text(0).strip(), "layout": data["layout"], "large": large,
-                               "labelled": labelled,
+                               "labelled": labelled, "id": data.get("id"),
                                "rows": data["rows"], "entries": [self._entry_of(c) for c in _children(group)]})
             tabs.append({"title": tab.text(0).strip(), "groups": groups})
         return tabs
@@ -1571,6 +1784,10 @@ class RibbonEditorDialog(QDialog):
             data["labels"] = dict(self._overrides)
         if self._icon_overrides:
             data["icons"] = dict(self._icon_overrides)
+        if self._hidden_names:
+            data["hidden"] = list(self._hidden_names)
+        if self._setup_tab.isChecked():
+            data["setup_tab"] = True
         return dump(data)
 
     def _all_groups(self):
@@ -1763,7 +1980,8 @@ class RibbonEditorDialog(QDialog):
                               (self._icon_row, (button and not listed) or (dropdown and bool(entry_key(item.data(0, ROLE))))),
                               (self._inline, depth == ITEM and self._is_menu_item(item)),
                               (self._titled, depth == ITEM and self._is_menu_item(item)),
-                              (self._layout, depth == GROUP)):
+                              (self._layout, depth == GROUP),
+                              (self._group_id, depth == GROUP)):
             form.setRowVisible(widget, shown)
         self._info.setText("")
         if depth is None:
@@ -1778,9 +1996,9 @@ class RibbonEditorDialog(QDialog):
             blocked = self._layout.blockSignals(True)
             self._layout.setCurrentIndex(max(0, self._layout.findData(data["layout"])))
             self._layout.blockSignals(blocked)
-            if data["rows"]:
-                rows = " | ".join(", ".join(r) for r in data["rows"])
-                self._info.setText(_t("Rows (YAML): {rows}").format(rows=rows))
+            if self._group_id.text().strip() != (data.get("id") or ""):
+                self._group_id.setText(data.get("id") or "")
+            self._show_group_info(item)
             return
         entry = item.data(0, ROLE)
         if (button and not listed) or dropdown:
@@ -1821,6 +2039,7 @@ class RibbonEditorDialog(QDialog):
             self._command.setCurrentIndex(index)
         else:
             self._command.setEditText(name)
+        self._command.lineEdit().setCursorPosition(0)  # a long name from its start
         self._command.blockSignals(blocked)
 
     @staticmethod
@@ -1887,8 +2106,7 @@ class RibbonEditorDialog(QDialog):
         self._icon_preview.setPixmap(icon.pixmap(24, 24) if icon is not None and not icon.isNull() else QPixmap())
         spec = self._icon_overrides.get(key)
         self._reset_icon.setEnabled(bool(spec))
-        self._icon_note.setText(spec or "")
-        self._icon_note.setToolTip(spec or "")
+        self._icon_note.set_whole(spec or "")
 
     def _choose_icon(self):
         key = self._current_key()
@@ -2005,6 +2223,33 @@ class RibbonEditorDialog(QDialog):
         item.setData(0, ROLE, data)
         self._tree_changed()
 
+    def _group_id_edited(self, text):
+        item = self._tree.currentItem()
+        if item is None or _depth(item) != GROUP:
+            return
+        data = item.data(0, ROLE)
+        data["id"] = text.strip() or None
+        item.setData(0, ROLE, data)
+        self._show_group_info(item)
+        self._tree_changed(typing=True)
+
+    def _show_group_info(self, item):
+        """Under a group's properties: its rows, and the groups with its
+        identifier, first the one the super ribbon shows."""
+        data = item.data(0, ROLE)
+        lines = []
+        if data["rows"]:
+            rows = " | ".join(", ".join(r) for r in data["rows"])
+            lines.append(_t("Rows (YAML): {rows}").format(rows=rows))
+        if data.get("id"):
+            same = [f"{tr(tab.text(0), 'title')} > {tr(group.text(0), 'title')}"
+                    for tab in _children(self._tree.invisibleRootItem()) for group in _children(tab)
+                    if group.data(0, ROLE).get("id") == data["id"]]
+            if len(same) > 1:
+                lines.append(_t("Super ribbon: shows {shown}, leaves out {others}").format(
+                    shown=same[0], others=", ".join(same[1:])))
+        self._info.setText("\n".join(lines))
+
     # ---- The text -------------------------------------------------------------
 
     def _text_changed(self):
@@ -2016,11 +2261,11 @@ class RibbonEditorDialog(QDialog):
 
     def _set_text(self, text):
         self._syncing = True
-        self._text.setPlainText(text)
+        self._text.load(text)
         self._syncing = False
 
     def _check_text(self):
-        problem = check_text(self._text.toPlainText())
+        problem = check_text(self._text.content())
         self._show_problem(problem)
         return problem is None
 
@@ -2031,10 +2276,7 @@ class RibbonEditorDialog(QDialog):
         message, line = problem
         self._text_status.setText(f"<span style='color:#d04040'>✖ {_html(message)}</span>")
         if line is not None:
-            block = self._text.document().findBlockByNumber(line)
-            cursor = QTextCursor(block)
-            self._text.setTextCursor(cursor)
-            self._text.centerCursor()
+            self._text.show_line(line)
 
     def _view_changed(self, index):
         if index == 1 and self._tree_dirty:
@@ -2043,7 +2285,7 @@ class RibbonEditorDialog(QDialog):
             self._text_dirty = False
             self._text_status.setText("")
         elif index == 0 and self._text_dirty:
-            text = self._text.toPlainText()
+            text = self._text.content()
             problem = check_text(text)
             if problem is not None:
                 blocked = self._views.blockSignals(True)
@@ -2063,7 +2305,7 @@ class RibbonEditorDialog(QDialog):
         """The file as the views now hold it."""
         if self._tree_dirty:
             return self._tree_text()
-        return self._text.toPlainText()
+        return self._text.content()
 
     def _modified(self):
         """Whether the views differ from the file saved, by content (a
@@ -2128,7 +2370,7 @@ class RibbonEditorDialog(QDialog):
 
     def _save(self):
         if self._views.currentIndex() == 1 or not self._tree_dirty:
-            text = self._text.toPlainText()
+            text = self._text.content()
         else:
             text = self._tree_text()
         problem = check_text(text)
@@ -2189,6 +2431,17 @@ class RibbonEditorDialog(QDialog):
         self._message.setText(f"<span style='color:{color}'>{_html(text)}</span>" if text else "")
         self._message.setVisible(bool(text))
 
+    def keyPressEvent(self, event):  # pylint: disable=invalid-name
+        """Enter in the search bar finds the next match, never saves (it
+        would go on to the default button); Ctrl+F opens the bar from
+        anywhere in the YAML view."""
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and self._searchable.isAncestorOf(self.focusWidget()):
+            return
+        if event.matches(QKeySequence.StandardKey.Find) and self._views.currentIndex() == 1:
+            self._searchable.triggerFind()
+            return
+        super().keyPressEvent(event)
+
     def reject(self):  # pylint: disable=invalid-name
         """Close (the button, Escape, the window's close): asks first when
         there are changes not saved."""
@@ -2204,4 +2457,7 @@ class RibbonEditorDialog(QDialog):
 
 
 def _html(text):
-    return (text or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>")
+    """`text` for a rich label. Paths may wrap after a slash, names after
+    an underscore (a zero-width space)."""
+    text = re.sub(r"([\\/_])", "\\1\u200b", text or "")
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>")

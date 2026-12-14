@@ -9,14 +9,14 @@ label under it) and small ones (20 px icons, labelled or not) in rows,
 each group named in small capitals beneath. The sizes are ones the icons
 are pre-rendered at, so every icon is pixel-sharp.
 
-Every action of every main window toolbar is on the ribbon, by
-construction: TABS places QGIS's toolbars, a group listing no actions
-takes those of its toolbar no group names (so actions plugins add to
-QGIS's toolbars land there too), and any other toolbar (a plugin's, added
-at any time) gets a group of its own on the Plugins tab. So is every
-command of QGIS's menus: TABS places the ones on no toolbar, each menu's
-"More" group shows what else it holds (what plugins add, at any time),
-and menus plugins add to the menu bar get groups on the Plugins tab;
+TABS places QGIS's own toolbars and menus; those it does not place are not
+on the ribbon. A group listing no actions takes those of its toolbar no
+group names (so actions plugins add to QGIS's toolbars land there too), and
+each menu's "More" group shows what else the menu holds (what plugins add,
+at any time). Plugins' own toolbars and menus, added at any time, get
+groups on the Plugins tab, unless ribbon.yaml's hidden: lists them;
+ribbon.yaml's setup_tab: adds a last tab with all the ribbon has nowhere
+else (SETUP_TAB), to look through while setting the ribbon up;
 commands QGIS gives no icon get one of the theme's (ICON_FALLBACKS). The
 menu bar itself is folded away. The buttons are
 the toolbars' own actions (QToolButton.setDefaultAction), so their icons
@@ -33,24 +33,34 @@ saves them hidden). Pages are built when first shown and again when their
 toolbars change, so startup builds one page and nothing runs while the
 ribbon simply shows; all styling comes from the theme's stylesheet
 (style.qss, object names and the studioRibbon property).
+
+The super ribbon (SUPER_SETTING, off by default): in a wide window, or
+always, the pages of all tabs one after another in one strip
+(studio_superribbon); of the groups given the same id: in ribbon.yaml only
+the first shows there (repeated_groups). All pages are built then.
 """
+import contextlib
+import html
 import json
 import os
 import re
 
 import yaml
-from qgis.core import QgsSettings
+from qgis.core import Qgis, QgsApplication, QgsSettings, QgsStringUtils
+from qgis.gui import QgsCodeEditor, QgsGui
 from qgis.PyQt import sip
-from qgis.PyQt.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer
+from qgis.PyQt.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QFont, QFontInfo, QFontMetrics, QIcon, QIconEngine, QPainter, QPalette, QPixmap
 from qgis.PyQt.QtWidgets import (
     QAction, QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu, QScrollArea, QSizePolicy, QStackedWidget, QTabBar,
-    QToolBar, QToolButton, QVBoxLayout, QWidget, QWidgetAction,
+    QToolBar, QToolButton, QToolTip, QVBoxLayout, QWidget, QWidgetAction,
 )
+from qgis.utils import plugins
 
 from . import studio_toolbars
 from .studio_events import menu_of
 from .studio_i18n import label as translated_label, tr
+from .studio_superribbon import TITLES as SUPER_TITLES, PageSlide, SuperStrip
 
 HOST_NAME = "studioRibbonHost"
 # The tab shown, whether the ribbon is collapsed to its tabs, and the
@@ -70,6 +80,88 @@ STICKY_FACES_SETTING = "studio_themes/ribbonDropdownSticky"
 def sticky_faces():
     """Whether a tool chosen from a dropdown stays on its face (default on)."""
     return QgsSettings().value(STICKY_FACES_SETTING, True, type=bool)
+
+
+# Whether the menus the ribbon shows leave out the commands it has already.
+SKIP_PLACED_SETTING = "studio_themes/ribbonMenusSkipPlaced"
+
+
+def skip_placed():
+    """Whether menus shown on the ribbon (a "menu" group's submenus, a
+    dropdown's "<menu>/*") leave out commands the ribbon has elsewhere
+    (default on). Plugins' menus always show whole."""
+    return QgsSettings().value(SKIP_PLACED_SETTING, True, type=bool)
+
+
+# What the tooltips of the ribbon's buttons add to the action's own.
+TIP_ALIASES_SETTING = "studio_themes/ribbonTipAliases"
+TIP_NAMES_SETTING = "studio_themes/ribbonTipActionNames"
+
+
+def tip_aliases():
+    """Whether a button's tooltip shows the command's aliases in the Command
+    Line plugin, when it has any (default on)."""
+    return QgsSettings().value(TIP_ALIASES_SETTING, True, type=bool)
+
+
+def tip_names():
+    """Whether a button's tooltip shows its action's Qt name (default off)."""
+    return QgsSettings().value(TIP_NAMES_SETTING, False, type=bool)
+
+
+def set_tip_aliases(on):
+    QgsSettings().setValue(TIP_ALIASES_SETTING, bool(on))
+
+
+def set_tip_names(on):
+    QgsSettings().setValue(TIP_NAMES_SETTING, bool(on))
+
+
+# Whether the ribbon slides to the tab chosen (one page at a time, and as the
+# super ribbon), or shows it at once.
+ANIMATION_SETTING = "studio_themes/ribbonAnimation"
+
+
+def animated():
+    """Whether switching tabs is animated (default on)."""
+    return QgsSettings().value(ANIMATION_SETTING, True, type=bool)
+
+
+# The super ribbon (see the module docstring): off, in windows at least
+# SUPER_WIDTH wide, or always; the tabs' names on it (SUPER_TITLES); whether
+# it snaps to tabs; whether groups with the id of one before them are left
+# out of it.
+SUPER_SETTING = "studio_themes/superRibbon"
+SUPER_TITLES_SETTING = "studio_themes/superRibbonTitles"
+SUPER_SNAP_SETTING = "studio_themes/superRibbonSnap"
+SUPER_UNIQUE_SETTING = "studio_themes/superRibbonSkipRepeated"
+SUPER_MODES = ("off", "wide", "always")
+SUPER_WIDTH = 1600
+# Once on, it stays until the window is this much narrower than SUPER_WIDTH,
+# so resizing around it does not switch back and forth.
+SUPER_SLACK = 40
+# Milliseconds the window's width must rest before the ribbon switches.
+SUPER_DELAY = 150
+
+
+def super_style():
+    """(mode, names, snap, leave out repeated groups) of the super ribbon."""
+    settings = QgsSettings()
+    mode = settings.value(SUPER_SETTING, "off", type=str)
+    titles = settings.value(SUPER_TITLES_SETTING, SUPER_TITLES[0], type=str)
+    return (mode if mode in SUPER_MODES else "off", titles if titles in SUPER_TITLES else SUPER_TITLES[0],
+            settings.value(SUPER_SNAP_SETTING, False, type=bool),
+            settings.value(SUPER_UNIQUE_SETTING, True, type=bool))
+
+
+def save_super_style(mode, titles, snap, unique):
+    settings = QgsSettings()
+    settings.setValue(SUPER_SETTING, mode)
+    settings.setValue(SUPER_TITLES_SETTING, titles)
+    settings.setValue(SUPER_SNAP_SETTING, bool(snap))
+    settings.setValue(SUPER_UNIQUE_SETTING, bool(unique))
+
+
 # Qt's "no maximum" widget size.
 QWIDGETSIZE_MAX = (1 << 24) - 1
 
@@ -196,6 +288,39 @@ TABS_FILE = os.path.join(os.path.dirname(__file__), "ribbon.yaml")
 LAYOUTS = (LABELS, ICONS, AUTO)
 # The tab plugins' toolbars and menus get groups on: every ribbon.yaml has it.
 PLUGIN_TAB = "Plugins"
+# The last tab, when ribbon.yaml's setup_tab: is on (the ribbon editor's
+# checkbox): the menus' and toolbars' commands that are nowhere else on the
+# ribbon, what hidden: and SKIPPED_MENU_ITEMS leave out among them. It has
+# no groups in TABS; they are found when its page is built (_setup_groups).
+SETUP_TAB = "Ribbon Setup"
+# QGIS's own toolbars and menus (Processing's is "processing" where the
+# Python plugin makes it, as in QGIS 3.44), by objectName: on the ribbon
+# only where ribbon.yaml places them, never on PLUGIN_TAB by themselves.
+QGIS_TOOLBARS = frozenset((
+    "mFileToolBar", "mLayerToolBar", "mDataSourceManagerToolBar", "mDigitizeToolBar", "mAdvancedDigitizeToolBar",
+    "mShapeDigitizeToolBar", "mMeshToolBar", "mSnappingToolBar", "mMapNavToolBar", "mAttributesToolBar",
+    "mSelectionToolBar", "mLabelToolBar", "mAnnotationsToolBar", "mPluginToolBar", "mHelpToolBar", "mRasterToolBar",
+    "mVectorToolBar", "mDatabaseToolBar", "mWebToolBar", "mGpsToolBar",
+))
+QGIS_MENUS = frozenset((
+    "mProjectMenu", "mEditMenu", "mViewMenu", "mLayerMenu", "mSettingsMenu", "mPluginMenu", "mVectorMenu",
+    "mRasterMenu", "mDatabaseMenu", "mWebMenu", "mMeshMenu", "mHelpMenu", "mWindowMenu",
+    "mProcessingMenu", "processing",
+))
+# QGIS's own submenus; Processing's, named otherwise in other versions and
+# by the user's settings, are known by their commands (_is_qgis_menu). Any
+# other submenu is a plugin's, and always shows whole.
+QGIS_SUBMENUS = frozenset((
+    "mProjectFromTemplateMenu", "mProjectFromStorageMenu", "mRecentProjectsMenu", "mProjectToStorageMenu",
+    "menuImport_Export", "mLayoutsMenu", "mMenuProjectModels", "mMenuPasteAs", "mMenuSelect", "mMenuAnnotation",
+    "mMenuEditAttributes", "mMenuEditGeometry", "m3DMapViewsMenu", "menuData_Filtering", "mMenuMeasure",
+    "mMenuElevationProfiles", "mMenuDecorations", "mMenuPreviewMode", "mMenuLayerVisibility", "mPanelMenu",
+    "mToolbarMenu", "mNewLayerMenu", "mAddLayerMenu", "mMenuFilterTable", "AllEditsMenu", "mUserProfileMenu",
+    "mMenuPluginHelp",
+))
+# The menu plugins add theirs to, and QGIS's own commands in it.
+PLUGIN_MENU = "mPluginMenu"
+PLUGIN_MENU_OWN = ("mActionManagePlugins", "mActionShowPythonDialog")
 # A dropdown source: a button opening a list of commands and menus (a
 # command of its own on its face, if it has one); SEPARATOR in its items
 # draws a line.
@@ -366,6 +491,8 @@ def parse_tabs(data):
         if not groups and tab["title"] != PLUGIN_TAB:
             continue
         tabs.append((tab["title"], tuple(_group(g, f"tab {tab['title']!r}") for g in groups)))
+    if parse_setup_tab(data):
+        tabs.append((SETUP_TAB, ()))
     titles = [title for title, _groups in tabs]
     twice = sorted({title for title in titles if titles.count(title) > 1})
     if twice:
@@ -374,7 +501,56 @@ def parse_tabs(data):
         raise ValueError(f"ribbon.yaml: a tab titled {PLUGIN_TAB!r} is needed (plugins' toolbars go there)")
     parse_labels(data)
     parse_icons(data)
+    parse_hidden(data)
+    parse_group_ids(data)
     return tuple(tabs)
+
+
+def parse_setup_tab(data):
+    """ribbon.yaml's setup_tab: whether the ribbon has SETUP_TAB (off when
+    not given)."""
+    shown = data.get("setup_tab", False)
+    if not isinstance(shown, bool):
+        raise ValueError("ribbon.yaml: setup_tab: expected true or false")
+    return shown
+
+
+def parse_group_ids(data):
+    """The groups' id: in ribbon.yaml, as {(tab title, group's place in it):
+    id}. Groups given the same one stand for each other (repeated_groups)."""
+    found = {}
+    for tab in data["tabs"]:
+        for place, group in enumerate(tab.get("groups") or []):
+            name = group.get("id")
+            if name is None:
+                continue
+            if not isinstance(name, str) or not name:
+                raise ValueError(f"tab {tab['title']!r}, group {group['title']!r}: id: expected text")
+            found[tab["title"], place] = name
+    return found
+
+
+def repeated_groups():
+    """The groups with the id of a group before them, as {(tab index, place
+    in it)}: the super ribbon leaves them out."""
+    taken, repeated = set(), set()
+    for index, (title, groups) in enumerate(TABS):
+        for place in range(len(groups)):
+            name = GROUP_IDS.get((title, place))
+            if name is None:
+                continue
+            if name in taken:
+                repeated.add((index, place))
+            taken.add(name)
+    return repeated
+
+
+def parse_hidden(data):
+    """ribbon.yaml's hidden: names of toolbars, menus and commands the
+    ribbon does not show by itself (a plugin's toolbar or menu on
+    PLUGIN_TAB, a command among a toolbar's or menu's others); what a group
+    names shows all the same."""
+    return frozenset(_names(data.get("hidden") or [], "ribbon.yaml: hidden"))
 
 
 def parse_icons(data):
@@ -440,8 +616,10 @@ def load_tabs(path=TABS_FILE):
 
 def _startup_tabs():
     """(tabs, file read, why the profile's file was not read or None);
-    LABEL_OVERRIDES from the same file."""
-    global LABEL_OVERRIDES, ICON_OVERRIDES  # pylint: disable=global-statement
+    LABEL_OVERRIDES, ICON_OVERRIDES, HIDDEN and GROUP_IDS from the same
+    file."""
+    global LABEL_OVERRIDES, ICON_OVERRIDES, HIDDEN, GROUP_IDS  # pylint: disable=global-statement
+    LABEL_OVERRIDES, ICON_OVERRIDES, HIDDEN, GROUP_IDS = {}, {}, frozenset(), {}
     try:
         path = user_tabs_file()
     except (ImportError, RuntimeError):
@@ -453,6 +631,8 @@ def _startup_tabs():
                 data = yaml.safe_load(stream)
             LABEL_OVERRIDES = parse_labels(data)
             ICON_OVERRIDES = parse_icons(data)
+            HIDDEN = parse_hidden(data)
+            GROUP_IDS = parse_group_ids(data)
             return tabs, path, None
         except (OSError, ValueError, yaml.YAMLError) as error:
             try:
@@ -462,16 +642,25 @@ def _startup_tabs():
                     Qgis.MessageLevel.Warning)
             except (ImportError, RuntimeError):
                 pass
-            LABEL_OVERRIDES = {}
-            ICON_OVERRIDES = {}
+            GROUP_IDS = _default_group_ids()
             return load_tabs(), TABS_FILE, f"{error}"
+    GROUP_IDS = _default_group_ids()
     return load_tabs(), TABS_FILE, None
+
+
+def _default_group_ids():
+    with open(TABS_FILE, encoding="utf-8") as stream:
+        return parse_group_ids(yaml.safe_load(stream))
 
 
 # Buttons' texts of one's own (ribbon.yaml labels:), by objectName.
 LABEL_OVERRIDES = {}
 # Buttons' icons of one's own (ribbon.yaml icons:), by objectName.
 ICON_OVERRIDES = {}
+# What the ribbon does not show by itself (ribbon.yaml hidden:).
+HIDDEN = frozenset()
+# The groups' identifiers (ribbon.yaml id:), by tab title and place in it.
+GROUP_IDS = {}
 
 
 # The tabs shown, the file they came from and the profile file's error.
@@ -480,7 +669,8 @@ TABS, TABS_SOURCE, TABS_ERROR = _startup_tabs()
 
 def reload_tabs_file():
     """Read ribbon.yaml again (the editor saved it): TABS, TABS_SOURCE,
-    TABS_ERROR, LABEL_OVERRIDES and ICON_OVERRIDES as at startup."""
+    TABS_ERROR, LABEL_OVERRIDES, ICON_OVERRIDES, HIDDEN and GROUP_IDS as
+    at startup."""
     global TABS, TABS_SOURCE, TABS_ERROR  # pylint: disable=global-statement
     TABS, TABS_SOURCE, TABS_ERROR = _startup_tabs()
 # The tab shown when none was chosen yet.
@@ -507,29 +697,60 @@ ICON_FALLBACKS = {
     "mActionCloseProject": "ribbon/close.svg", "mActionExit": "ribbon/exit.svg",
     "mActionRevertProject": "ribbon/revert.svg", "mActionSnappingOptions": "ribbon/snapping.svg",
     "mActionReselect": "ribbon/reselect.svg",
-    "mActionDxfExport": "ribbon/export.svg", "mActionDwgImport": "ribbon/import.svg",
+    "mActionDxfExport": "ribbon/export-dxf.svg", "mActionDwgImport": "ribbon/import.svg",
     "mProjectFromTemplateMenu": "ribbon/template.svg", "mRecentProjectsMenu": "ribbon/recent.svg",
     "mProjectFromStorageMenu": "ribbon/open-from.svg", "mProjectToStorageMenu": "ribbon/save-to.svg",
     "mLayoutsMenu": "ribbon/layouts.svg", "mMenuProjectModels": "ribbon/models.svg",
     "mMenuPasteAs": "ribbon/paste-as.svg", "mMenuAnnotation": "ribbon/annotation.svg",
     "mActionManage3DMapViews": "ribbon/manage.svg", "mActionManageElevationProfiles": "ribbon/manage.svg",
     "mMenuDecorations": "ribbon/decorations.svg", "mMenuPreviewMode": "ribbon/preview.svg",
-    "mMenuLayerVisibility": "ribbon/preview.svg", "mPanelMenu": "ribbon/panels.svg",
+    "mMenuLayerVisibility": "ribbon/layer-visibility.svg", "mPanelMenu": "ribbon/panels.svg",
     "mActionToggleFullScreen": "ribbon/full-screen.svg", "mActionTogglePanelsVisibility": "ribbon/panels.svg",
     "mActionToggleMapOnly": "ribbon/map-only.svg",
     "mAddLayerMenu": "ribbon/add-layer.svg", "mNewLayerMenu": "ribbon/create-layer.svg",
-    "mActionEmbedLayers": "ribbon/embed.svg", "mActionAddLayerDefinition": "ribbon/layer-definition.svg",
+    "mActionEmbedLayers": "ribbon/embed.svg", "mActionAddLayerDefinition": "ribbon/add-layer-definition.svg",
     "mMenuFilterTable": "ribbon/filter.svg", "mActionLayerSaveAs": "ribbon/export.svg",
-    "mActionSaveLayerDefinition": "ribbon/layer-definition.svg", "mActionSetLayerScaleVisibility": "ribbon/preview.svg",
+    "mActionSaveLayerDefinition": "ribbon/layer-definition.svg",
+    "mActionSetLayerScaleVisibility": "ribbon/layer-scale.svg",
     "mActionSetLayerCRS": "ribbon/crs.svg", "mActionSetProjectCRSFromLayer": "ribbon/project-crs.svg",
     "mActionLayerProperties": "ribbon/properties.svg", "mActionLayerSubsetString": "ribbon/filter.svg",
     "mUserProfileMenu": "ribbon/profiles.svg", "mActionShowMeshCalculator": "ribbon/calculator.svg",
-    "mActionHelpAPI": "ribbon/docs.svg", "mActionHelpPyQgisAPI": "ribbon/docs.svg", "mMenuPluginHelp": "ribbon/docs.svg",
+    "mActionHelpAPI": "ribbon/docs-cpp.svg", "mActionHelpPyQgisAPI": "ribbon/docs-python.svg",
+    "mMenuPluginHelp": "ribbon/docs-plugin.svg",
     "mActionReportaBug": "ribbon/bug.svg", "mActionDonate": "ribbon/donate.svg",
     "mActionGetInvolved": "ribbon/community.svg", "mActionNeedSupport": "ribbon/support.svg",
-    "MetaSearch": "ribbon/web.svg",
+    "MetaSearch": "ribbon/web.svg", "mMenuMeasure": "ribbon/measure.svg",
+    "mVectorMenu": "ribbon/vector-menu.svg", "mRasterMenu": "ribbon/raster-menu.svg",
+    "mMeshMenu": "ribbon/mesh-menu.svg", "mDatabaseMenu": "ribbon/database-menu.svg", "mWebMenu": "ribbon/web-menu.svg",
+    "mSettingsMenu": "ribbon/settings-menu.svg", "mHelpMenu": "ribbon/help-menu.svg",
+    "mPluginMenu": "ribbon/plugin-menu.svg", "mLayerMenu": "ribbon/add-layer.svg",
 }
-GENERIC_MENU_ICON = "ribbon/tools.svg"
+# Other menus without an icon: QGIS's own, and plugins'.
+GENERIC_MENU_ICON, PLUGIN_MENU_ICON = "ribbon/tools.svg", "ribbon/plugin-menu.svg"
+# The ribbon's own icons (studio_icons ICON_MAP names) for commands QGIS
+# draws with an icon other commands share (one Copy icon for features,
+# layers and styles), by objectName; ribbon.yaml's icons: come first.
+COMMAND_ICONS = {
+    "mActionCopyLayer": "ribbon/copy-layer.svg", "mActionPasteLayer": "ribbon/paste-layer.svg",
+    "mActionCopyStyle": "ribbon/copy-style.svg", "mActionPasteStyle": "ribbon/paste-style.svg",
+    "mActionShowGeoreferencer": "ribbon/georeference.svg",
+}
+# The same for Processing algorithms: hundreds share QGIS's general tool
+# icon, or their provider's. By name without the provider when it has one
+# meaning in all of them (qgis: and native: name the same tools).
+ALGORITHM_ICONS = {
+    "fixgeometries": "ribbon/fix-geometries.svg", "reprojectlayer": "ribbon/reproject-layer.svg",
+    "minimumboundinggeometry": "ribbon/bounding-geometry.svg",
+    "geometrybyexpression": "ribbon/geometry-by-expression.svg",
+    "joinattributesbylocation": "ribbon/join-by-location.svg", "joinbylocationsummary": "ribbon/join-summary.svg",
+    "package": "ribbon/package-layers.svg", "tininterpolation": "ribbon/tin-interpolation.svg",
+    "hillshade": "ribbon/hillshade.svg", "slope": "ribbon/slope.svg", "aspect": "ribbon/aspect.svg",
+    "gdal:cliprasterbymasklayer": "ribbon/clip-by-mask.svg",
+    "sagang:thinplatespline": "ribbon/spline.svg", "sagang:resampling": "ribbon/resampling.svg",
+}
+# From this many pages built at once (about 0.1 s each) the status bar shows
+# it (studio_progress).
+LONG_PAGES = 4
 # The toolbar whose actions are the buttons right of the tabs (other
 # toolbars, plugins', get a group on PLUGIN_TAB).
 CORNER_TOOLBAR = "mHelpToolBar"
@@ -621,6 +842,12 @@ LABELS_BY_NAME = {
 # Widgets QGIS puts on toolbars that the ribbon leaves out: the snapping
 # widget's own container (its buttons and fields are on the ribbon).
 SKIPPED_WIDGETS = ("QgsSnappingWidget",)
+# Actions QGIS hides and shows itself as a setting changes, disabling them
+# while hidden: the snapping toolbar's type, tolerance and units (hidden in
+# Advanced Configuration mode) and its Edit Advanced Configuration (shown
+# only there). The ribbon keeps them in place, greyed while hidden, so
+# switching the mode does not rebuild the page and move its buttons.
+STEADY = frozenset(("mTypeAction", "mToleranceAction", "mUnitAction", "mEditAdvancedConfigAction"))
 
 
 def label_for(key, own, override=True):
@@ -701,6 +928,149 @@ def _key(action):
     return menu.objectName() if menu is not None else ""
 
 
+# The Command Line plugin (qgis-command-line): its folder's name, with "-"
+# or "_" depending on how it was installed.
+COMMAND_LINE_PLUGIN = "qgis_command_line"
+
+
+def command_aliases(action):
+    """The aliases that run `action` in the Command Line plugin, those in
+    QGIS's language first; none when it is not loaded. It names commands by
+    their action's objectName, Processing algorithms by their id, and
+    actions without a name by where it found them ("act:...")."""
+    registry = next((getattr(plugin, "registry", None) for name, plugin in plugins.items()
+                     if name.replace("-", "_") == COMMAND_LINE_PLUGIN), None)
+    if registry is None:
+        return []
+    try:
+        name = action.objectName()
+        if name.startswith(ALGORITHM_PREFIX):
+            return registry.ordered_aliases(name[len(ALGORITHM_PREFIX):])
+        if name and not name.startswith("qt_"):
+            return registry.ordered_aliases(name)
+        # Listing its commands takes a while: only when one can match.
+        if menu_of(action) is None and any(target.startswith("act:") for _alias, target in registry.aliases.items()):
+            wanted = sip.unwrapinstance(action)
+            for command in registry.all():
+                found = command.payload
+                if isinstance(found, QAction) and not sip.isdeleted(found) and sip.unwrapinstance(found) == wanted:
+                    return registry.ordered_aliases(command.id)
+    except Exception:  # pylint: disable=broad-except
+        # Another plugin's code, maybe of another version: no aliases then,
+        # never an error for hovering over a button.
+        pass
+    return []
+
+
+# Whether Qt shows a tooltip as rich text (PyQt6 has no Qt.mightBeRichText).
+_RICH_TEXT = re.compile(r"<(b|i|u|p|br|div|span|strong|em|html|qt|body|font|table|h[1-6]|ul|ol|img|a|code|pre)\b[^>]*>",
+                        re.IGNORECASE)
+
+
+def button_tip(tip, action, named=True):
+    """A ribbon button's tooltip: `tip`, its action's own, and under it the
+    command's aliases (tip_aliases) and `action`'s Qt name (tip_names), a
+    line each, told apart by the Command Line's monospaced font alone: no
+    captions, to keep the tooltip small. `named` False: `action` is the
+    ribbon's own and has neither."""
+    lines = []
+    if action is not None and named:
+        aliases = command_aliases(action) if tip_aliases() else []
+        if aliases:
+            lines.append(" ".join(aliases))
+        name = _key(action) if tip_names() else ""
+        if name:
+            lines.append(name)
+    if not lines:
+        return tip
+    if not _RICH_TEXT.search(tip):
+        tip = html.escape(tip).replace("\n", "<br>")
+    family = html.escape(QgsCodeEditor.getMonospaceFont().family(), quote=True)
+    return f"<div>{tip}</div>" * bool(tip) + "".join(
+        f"<div style=\"font-family: '{family}'; white-space: nowrap\">{html.escape(line)}</div>" for line in lines)
+
+
+def _menu_bar_action(menu_bar, name):
+    """The action named `name` in `menu_bar`'s menus or their submenus, or
+    None. Some actions are children of no widget below the main window,
+    only items of a menu (QGIS 4's Processing algorithms, owned by a
+    parentless QgsAppProcessingUtils): findChild cannot reach them."""
+    if menu_bar is None or not name:
+        return None
+    pending = [menu_of(a) for a in menu_bar.actions()]
+    seen = set()
+    while pending:
+        menu = pending.pop()
+        if menu is None or sip.isdeleted(menu) or sip.unwrapinstance(menu) in seen:
+            continue
+        seen.add(sip.unwrapinstance(menu))
+        for action in menu.actions():
+            if action.objectName() == name:
+                return action
+            pending.append(menu_of(action))
+    return None
+
+
+# The objectNames QGIS gives its menus' Processing algorithms: this and the
+# algorithm's id ("mProcessingUserMenu_native:buffer").
+ALGORITHM_PREFIX = "mProcessingUserMenu_"
+
+
+def _is_qgis_menu(menu):
+    """Whether `menu` is QGIS's own, not a plugin's."""
+    return (menu.objectName() in QGIS_MENUS or menu.objectName() in QGIS_SUBMENUS
+            or any(_key(a).startswith(ALGORITHM_PREFIX) for a in menu.actions()))
+
+
+def _is_plugin_item(action, menu):
+    """Whether `action`, an item of `menu`, is a plugin's menu, or a
+    plugin's command in the Plugins menu."""
+    sub = menu_of(action)
+    if sub is not None:
+        return not _is_qgis_menu(sub)
+    return menu.objectName() == PLUGIN_MENU and _key(action) not in PLUGIN_MENU_OWN
+
+
+def command_icon(name):
+    """The ribbon's own icon for the command `name` (COMMAND_ICONS,
+    ALGORITHM_ICONS): a studio_icons ICON_MAP name, or None to show the
+    icon the command has."""
+    if not name.startswith(ALGORITHM_PREFIX):
+        return COMMAND_ICONS.get(name)
+    algorithm = name[len(ALGORITHM_PREFIX):]
+    return ALGORITHM_ICONS.get(algorithm) or ALGORITHM_ICONS.get(algorithm.rpartition(":")[2])
+
+
+def menu_icon(action):
+    """The icon of a menu (its `action`) that has none of its own, or None
+    when `action` opens no menu."""
+    menu = menu_of(action)
+    if menu is None:
+        return None
+    return GENERIC_MENU_ICON if _is_qgis_menu(menu) else PLUGIN_MENU_ICON
+
+
+def algorithm_action(name, parent=None):
+    """An action of our own for the Processing algorithm `name` stands for
+    (ALGORITHM_PREFIX and its id), or None when no provider has it. QGIS
+    makes actions only for the algorithms in its menus or on its toolbar;
+    this one has the same name, text and icon. It does nothing when clicked
+    until connected (StudioRibbon._algorithm_action)."""
+    if not name.startswith(ALGORITHM_PREFIX):
+        return None
+    algorithm = QgsApplication.processingRegistry().algorithmById(name[len(ALGORITHM_PREFIX):])
+    if algorithm is None:
+        return None
+    text = algorithm.displayName()
+    if (QgsGui.higFlags() & QgsGui.HigFlag.HigMenuTextIsTitleCase
+            and not algorithm.flags() & Qgis.ProcessingAlgorithmFlag.DisplayNameIsLiteral):
+        text = QgsStringUtils.capitalize(text, Qgis.Capitalization.TitleCase)
+    action = QAction(algorithm.icon(), text + "…", parent)
+    action.setObjectName(name)
+    action.setToolTip(action.text())
+    return action
+
+
 class _GapEngine(QIconEngine):
     """An icon with an empty strip right of it (`under` False) or under it,
     so Qt leaves that much more room between a button's icon and label."""
@@ -742,6 +1112,22 @@ class _Button(QToolButton):
             self.setProperty("studioDensity", "compact")
         self.setAutoRaise(True)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
+    def event(self, event):
+        """The tooltip is put together as it shows (button_tip), so it has
+        the aliases and settings of that moment and QGIS's actions keep
+        their own."""
+        if event.type() != QEvent.Type.ToolTip:
+            return super().event(event)
+        action = self.defaultAction()
+        # A dropdown without a command of its own shows the ribbon's action.
+        dropdown = getattr(self, "_dropdown", None)
+        named = dropdown is None or action is not dropdown[1]
+        tip = button_tip(self.toolTip(), action, named)
+        if not tip:
+            return super().event(event)
+        QToolTip.showText(event.globalPos(), tip, self, QRect(), self.toolTipDuration())
+        return True
 
     def actionEvent(self, event):  # pylint: disable=invalid-name
         super().actionEvent(event)
@@ -880,7 +1266,10 @@ class _Tabs(QTabBar):
 class Ribbon(QWidget):
     """The tabs and the current page (see the module docstring). Pages
     are built by `build(index, page)` when first shown and after
-    invalidate()."""
+    invalidate(). As the super ribbon (set_super) it shows them all in one
+    strip instead (studio_superribbon)."""
+
+    resized = pyqtSignal()
 
     def __init__(self, titles, build, corner, parent=None):
         super().__init__(parent)
@@ -943,6 +1332,13 @@ class Ribbon(QWidget):
             page.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             page.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             self.pages.addWidget(page)
+        self.super_on = False
+        self.strip = SuperStrip(titles)
+        self.strip.reached.connect(self._strip_reached)
+        self._following = False
+        self.pages.addWidget(self.strip)
+        self._slide = PageSlide(self.pages)
+        self.set_animated(animated())
         layout.addWidget(self.pages)
         self.tabs.currentChanged.connect(self._show_page)
         self.tabs.tabBarDoubleClicked.connect(lambda _index: self.collapse.toggle())
@@ -959,27 +1355,102 @@ class Ribbon(QWidget):
         """The page's toolbars changed: built again now if it shows, else
         when it is next shown."""
         self._built.discard(index)
-        if index == self.tabs.currentIndex():
+        if self.super_on:
+            self._ensure_built(index)
+            self._fit_strip()
+        elif index == self.tabs.currentIndex():
             self._show_page(index)
 
     def _show_page(self, index):
         if index < 0:
             return
+        if self.super_on:
+            # Scrolled there already (_strip_reached).
+            if not self._following:
+                self.strip.show_section(index)
+            return
         self._ensure_built(index)
-        self.pages.setCurrentIndex(index)
+        shown = self.pages.currentIndex()
+        if (self._animated and shown != index and self.pages.isVisible()
+                and self.pages.currentWidget() is not self.strip):
+            self._slide.run(lambda: self.pages.setCurrentIndex(index), index > shown)
+        else:
+            self.pages.setCurrentIndex(index)
         self._fit_height()
+
+    def set_animated(self, on):
+        """Slide to the tab chosen (`on`), or show it at once."""
+        self._animated = self.strip.animated = on
+        if not on:
+            self._slide.stop()
 
     def _ensure_built(self, index):
         if index not in self._built:
             self._built.add(index)
             page = self.pages.widget(index)
-            old = page.takeWidget()
-            page.setWidget(self._build(index, old))
+            # The page it replaces may be of the other kind of ribbon.
+            old = page.takeWidget() or self.strip.take_page(index)
+            new = self._build(index, old)
+            if self.super_on:
+                self.strip.set_page(index, new)
+            else:
+                page.setWidget(new)
+
+    def set_super(self, on, progress):
+        """All tabs' pages in one strip (`on`), or one page at a time. Every
+        page is built anew: the strip leaves some groups out. `progress` is
+        called with the share of them built, 0..1."""
+        if on == self.super_on:
+            return
+        self.super_on = on
+        self._slide.stop()
+        self._built.clear()
+        index = self.tabs.currentIndex()
+        self.setUpdatesEnabled(False)
+        try:
+            if on:
+                for each in range(self.tabs.count()):
+                    self._ensure_built(each)
+                    progress((each + 1) / self.tabs.count())
+                self.pages.setCurrentWidget(self.strip)
+                self._fit_height()
+                self._fit_strip()
+                self.strip.show_section(self.tabs.currentIndex(), animate=False)
+            else:
+                for each in range(self.tabs.count()):
+                    self.tabs.setTabVisible(each, True)
+                self._show_page(index)
+        finally:
+            self.setUpdatesEnabled(True)
+
+    def _fit_strip(self):
+        """The strip's sections changed: a tab whose groups are all left out
+        has none, and is not shown."""
+        for index in range(self.tabs.count()):
+            shown = self.strip.has_section(index)
+            if self.tabs.isTabVisible(index) != shown:
+                self.tabs.setTabVisible(index, shown)
+        self.strip.refit()
+
+    def _strip_reached(self, index):
+        """The strip was scrolled to tab `index`: the current one now."""
+        self._following = True
+        try:
+            self.tabs.setCurrentIndex(index)
+        finally:
+            self._following = False
+
+    def resizeEvent(self, event):  # pylint: disable=invalid-name
+        super().resizeEvent(event)
+        if event.size().width() != event.oldSize().width():
+            # Its pictures are of the old width.
+            self._slide.stop()
+            self.resized.emit()
 
     def prebuild_next(self):
         """Build one page not built yet (in idle time, so the first click
         on each tab shows it at once); False when every page is built."""
-        for index in range(self.pages.count()):
+        for index in range(self.tabs.count()):
             if index not in self._built:
                 self._ensure_built(index)
                 return True
@@ -1033,7 +1504,11 @@ class Ribbon(QWidget):
         self.tabs.update()
 
     def wheelEvent(self, event):  # pylint: disable=invalid-name
-        """The wheel scrolls a page wider than the window sideways."""
+        """The wheel scrolls a page wider than the window sideways (the
+        super ribbon's strip: SuperStrip.wheelEvent)."""
+        if self.super_on:
+            super().wheelEvent(event)
+            return
         page = self.pages.currentWidget()
         bar = page.horizontalScrollBar() if page is not None else None
         if bar is None or bar.maximum() <= 0:
@@ -1117,11 +1592,14 @@ class StudioRibbon(QObject):
     WINDOW_EVENTS = (QEvent.Type.ChildPolished,)
     MENU_BAR_EVENTS = (QEvent.Type.StyleChange, QEvent.Type.ActionAdded, QEvent.Type.ActionRemoved)
     MENU_EVENTS = (QEvent.Type.ActionAdded, QEvent.Type.ActionRemoved)
-    TOOLBAR_EVENTS = (QEvent.Type.ActionAdded, QEvent.Type.ActionRemoved, QEvent.Type.ActionChanged)
+    TOOLBAR_EVENTS = (QEvent.Type.ActionAdded, QEvent.Type.ActionRemoved, QEvent.Type.ActionChanged,
+                      QEvent.Type.Show, QEvent.Type.Hide)
 
-    def __init__(self, iface, hub, icons=None):
+    def __init__(self, iface, hub, icons, progress):
         super().__init__()
         self._iface = iface
+        # The plugin's StatusProgress: building many pages shows there.
+        self._progress = progress
         self._hub = hub
         # The plugin's IconSwapper: the theme's icons for the commands
         # placed (swap_action), also those QGIS gives none (adopt); the
@@ -1154,6 +1632,10 @@ class StudioRibbon(QObject):
         # spec, and the spec of each, by C++ object.
         self._dropdowns = {}
         self._dropdown_of = {}
+        # Stand-ins for submenus shown without what the ribbon has already,
+        # by the C++ object of the submenu's action (SETUP_TAB's: ("setup",
+        # that)): (action, stand-in).
+        self._shortened = {}
         # The tool shown on each dropdown's face (see FACES_SETTING), the
         # dropdowns' buttons by dropdown name, and the tools watched.
         self._faces = self._load_faces()
@@ -1163,8 +1645,18 @@ class StudioRibbon(QObject):
         # the spec of each, by C++ object.
         self._labels = {}
         self._label_of = {}
+        # Our own actions for Processing algorithms QGIS has none for, by
+        # objectName (see _algorithm_action).
+        self._algorithms = {}
         # Widgets borrowed from toolbars: [(widget, toolbar, action)].
         self._borrowed = []
+        # The ribbon's widgets for STEADY actions, by C++ object.
+        self._steady = {}
+        # Toolbars shown by the user while the ribbon shows (by C++
+        # object): their widgets stay theirs, not borrowed. And a toolbar
+        # whose action is being put back (its events are the ribbon's own).
+        self._shown = {}
+        self._putting_back = None
         # Action visibility as last seen, by C++ object (ActionChanged is
         # frequent; only a visibility change changes a page). Python ids
         # are no keys: QGIS's objects get a new wrapper on each access.
@@ -1182,6 +1674,11 @@ class StudioRibbon(QObject):
         self._size_choice = "auto"
         self._density = DEFAULT_DENSITY
         self._corner = None
+        # The super ribbon: the wait for the window's width to rest.
+        self._super_timer = QTimer(self)
+        self._super_timer.setSingleShot(True)
+        self._super_timer.setInterval(SUPER_DELAY)
+        self._super_timer.timeout.connect(self._fit_super)
 
     def _index_tabs(self):
         """What TABS places, looked up while pages are built: the tabs of
@@ -1189,7 +1686,15 @@ class StudioRibbon(QObject):
         the actions named per toolbar."""
         self._tab_of = {}
         self._menu_tabs = {}
+        # SETUP_TAB's index, if it is shown: built again whenever any
+        # toolbar or menu changes.
+        self._setup_tabs = {i for i, (title, _groups) in enumerate(TABS) if title == SETUP_TAB}
+        # Menus whose commands a dropdown lists ("<menu>/*").
+        self._contents_menus = set()
         self._placed_names = set()
+        # Toolbars a group shows "the others" of: all they hold is on the
+        # ribbon. Of any other toolbar only the actions named are.
+        self._whole_toolbars = {CORNER_TOOLBAR}
         # Names dropdowns hold (their own command and their items): not
         # among a toolbar's other buttons, nor in a menu's "More" group.
         self._dropdown_names = set()
@@ -1205,12 +1710,16 @@ class StudioRibbon(QObject):
                     if source == DROPDOWN:
                         held = {item_menu(n) or n for n in (names[0],) + names[2]
                                 if isinstance(n, str) and n != SEPARATOR}
+                        self._contents_menus |= {
+                            item_menu(n) for n in names[2] if isinstance(n, str) and item_menu(n)}
                         self._dropdown_names |= held
                         self._placed_names |= held
                         continue
                     self._placed_names.update(names or ())
                     if source != "@":
                         self._tab_of.setdefault(source, set()).add(index)
+                        if names is None:
+                            self._whole_toolbars.add(source)
         # Actions named in TABS, per toolbar: a group listing none takes
         # the others.
         self._named = {}
@@ -1224,6 +1733,11 @@ class StudioRibbon(QObject):
         """ribbon.yaml changed (the editor saved it): read it again and,
         when the ribbon shows, put it up anew in the new tabs, on the tab
         shown before when it is still there."""
+        # The bar moves only once the window is painted again, below.
+        with self._progress.busy(tr("Building the ribbon…")):
+            self._reload_tabs()
+
+    def _reload_tabs(self):
         active = self._ribbon is not None
         window = self._window if active else None
         if window is not None and not sip.isdeleted(window):
@@ -1252,8 +1766,25 @@ class StudioRibbon(QObject):
                 action.setIcon(QIcon())
         self._adopted = []
         if self._ribbon is not None:
-            for index in range(self._ribbon.tabs.count()):
+            self._build_again(range(self._ribbon.tabs.count()))
+
+    def _pages_built(self, done):
+        """The share of the pages built, 0..1, in the status bar. Only the
+        bar is painted: events would find the ribbon half built."""
+        self._progress.step(done, events=False)
+
+    def _build_again(self, indexes):
+        """The pages `indexes` changed (Ribbon.invalidate). The super ribbon
+        builds them all now: many show in the status bar."""
+        indexes = list(indexes)
+        long = self._ribbon.super_on and len(indexes) >= LONG_PAGES
+        with self._progress.busy(tr("Building the ribbon…")) if long else contextlib.nullcontext():
+            for number, index in enumerate(indexes, 1):
+                if self._ribbon is None:
+                    return
                 self._ribbon.invalidate(index)
+                if long:
+                    self._pages_built(number / len(indexes))
 
     def set_style(self, position, names, size, weight, ribbon_size="auto", density=DEFAULT_DENSITY):
         """The groups' names (where they go, which name shows, their font:
@@ -1303,8 +1834,7 @@ class StudioRibbon(QObject):
             self._ribbon.fit_height()
             if changed:
                 self._fill_corner()  # Help's buttons, in the new row height
-            for index in range(self._ribbon.tabs.count()):
-                self._ribbon.invalidate(index)
+            self._build_again(range(self._ribbon.tabs.count()))
 
     def _icon_size_changed(self, *_args):
         """QGIS's toolbar icon size changed: the buttons and rows follow
@@ -1320,12 +1850,22 @@ class StudioRibbon(QObject):
     def activate(self):
         if self._ribbon is not None:
             return
+        # The super ribbon builds every page at once, else only one is.
+        long = super_style()[0] != "off"
+        with self._progress.busy(tr("Building the ribbon…")) if long else contextlib.nullcontext():
+            if self._ribbon is None:
+                self._activate()
+
+    def _activate(self):
         window = self._iface.mainWindow()
         self._window = window
         # Buttons in the sizes of QGIS's toolbar icon size (followed live)
         # or the ribbon's own size, in the density set.
         set_sizes(self._toolbar_size(), self._density, self._label_height())
         window.iconSizeChanged.connect(self._icon_size_changed)
+        registry = QgsApplication.processingRegistry()
+        registry.providerAdded.connect(self._provider_changed)
+        registry.providerRemoved.connect(self._provider_changed)
         self._hidden = []
         hidden_before = QgsSettings().value(HIDDEN_SETTING, [], type=list) or []
         for toolbar in self._toolbars():
@@ -1374,10 +1914,47 @@ class StudioRibbon(QObject):
         titles = [title for title, _groups in TABS]
         tab = settings.value(TAB_SETTING, DEFAULT_TAB, type=str)
         tab = tab if tab in titles else DEFAULT_TAB
+        self.apply_super(width=window.width())
         self._ribbon.show_tab(titles.index(tab) if tab in titles else 0)
         self._ribbon.tabs.currentChanged.connect(self._tab_changed)
+        self._ribbon.resized.connect(self._super_timer.start)
         self._ribbon.collapse.toggled.connect(lambda collapsed: QgsSettings().setValue(COLLAPSED_SETTING, collapsed))
         QTimer.singleShot(PREBUILD_DELAY, self._prebuild)
+
+    # ---- The super ribbon -------------------------------------------------
+
+    def apply_super(self, width=None):
+        """Show the ribbon as the super ribbon's settings say (changed in
+        the settings dialog); `width`: the window's, while the ribbon has
+        none yet."""
+        if self._ribbon is None:
+            return
+        _mode, titles, snap, unique = super_style()
+        self._ribbon.strip.snap = snap
+        if titles != getattr(self._ribbon, "_super_titles", None):
+            self._ribbon._super_titles = titles  # pylint: disable=protected-access
+            self._ribbon.strip.set_titles(titles)
+        if unique != getattr(self._ribbon, "_super_unique", unique) and self._ribbon.super_on:
+            self._mark({index for index, _place in repeated_groups()})
+        self._ribbon._super_unique = unique  # pylint: disable=protected-access
+        self._fit_super(width)
+
+    def _fit_super(self, width=None):
+        """The super ribbon on or off, by its setting and the width."""
+        if self._ribbon is None:
+            return
+        mode = super_style()[0]
+        width = self._ribbon.width() if width is None else width
+        needed = SUPER_WIDTH - (SUPER_SLACK if self._ribbon.super_on else 0)
+        on = mode == "always" or (mode == "wide" and width >= needed)
+        if on == self._ribbon.super_on:
+            return
+        with self._progress.busy(tr("Building the ribbon…")) if on else contextlib.nullcontext():
+            if self._ribbon is None:
+                return
+            self._ribbon.set_super(on, self._pages_built)
+        if not on:
+            QTimer.singleShot(PREBUILD_DELAY, self._prebuild)
 
     def _tab_changed(self, index):
         # Saved once the tabs rest: writing QGIS's settings costs a few
@@ -1403,8 +1980,15 @@ class StudioRibbon(QObject):
         if self._ribbon is None:
             return
         self._tab_timer.stop()
+        self._super_timer.stop()
         self._save_tab()
         window = self._window
+        registry = QgsApplication.processingRegistry()
+        for signal in (registry.providerAdded, registry.providerRemoved):
+            try:
+                signal.disconnect(self._provider_changed)
+            except (TypeError, RuntimeError):
+                pass
         self._give_back()
         if not sip.isdeleted(window):
             try:
@@ -1431,6 +2015,9 @@ class StudioRibbon(QObject):
                 action.deleteLater()
         self._dropdowns = {}
         self._dropdown_of = {}
+        for _source, stand_in in self._shortened.values():
+            self._drop_shortened(stand_in)
+        self._shortened = {}
         self._face_buttons = {}
         for action in self._labels.values():
             if not sip.isdeleted(action):
@@ -1471,6 +2058,7 @@ class StudioRibbon(QObject):
             return
         self._watched.append(toolbar)
         self._hub.watch(toolbar, self, self.TOOLBAR_EVENTS, self._toolbar_event)
+        self._shown[sip.unwrapinstance(toolbar)] = not toolbar.isHidden()
         for action in toolbar.actions():
             self._visible[sip.unwrapinstance(action)] = action.isVisible()
 
@@ -1496,7 +2084,7 @@ class StudioRibbon(QObject):
         was missing until now (Processing's)."""
         if event.type() != QEvent.Type.StyleChange:
             self._watch_menus()
-            self._mark({self._tab_index(PLUGIN_TAB)})
+            self._mark({self._tab_index(PLUGIN_TAB)} | self._setup_tabs)
             return
         if menu_bar.maximumHeight() != 0:
             QTimer.singleShot(0, lambda: self._fold_again(menu_bar))
@@ -1506,15 +2094,21 @@ class StudioRibbon(QObject):
         page showing one found only now is built again."""
         if self._window is None:
             return
-        for name, indexes in self._menu_tabs.items():
+        menu_bar = self._window.menuBar()
+        in_bar = [m for m in (menu_of(a) for a in (menu_bar.actions() if menu_bar is not None else ()))
+                  if m is not None]
+        wanted = dict(self._menu_tabs)
+        if self._setup_tabs:
+            # SETUP_TAB shows what is left of every menu.
+            wanted.update({m.objectName(): self._menu_tabs.get(m.objectName(), set()) | self._setup_tabs
+                           for m in in_bar if m.objectName()})
+        for name, indexes in wanted.items():
             menu = self._menus.get(name)
             if menu is not None and not sip.isdeleted(menu):
                 continue
             # A plugin's menu may have no parent (Processing's): found
             # through the menu bar.
-            menu_bar = self._window.menuBar()
-            menu = next((m for m in (menu_of(a) for a in (menu_bar.actions() if menu_bar is not None else ()))
-                         if m is not None and m.objectName() == name), None)
+            menu = next((m for m in in_bar if m.objectName() == name), None)
             menu = menu or self._window.findChild(QMenu, name)
             if menu is None:
                 continue
@@ -1524,7 +2118,23 @@ class StudioRibbon(QObject):
 
     def _menu_event(self, menu, _event):
         """A command added to or removed from a menu groups show."""
-        self._mark(self._menu_tabs.get(menu.objectName(), set()))
+        self._mark(self._menu_tabs.get(menu.objectName(), set()) | self._setup_tabs)
+
+    def _provider_changed(self, provider_id):
+        """A Processing provider (a plugin's) came or went: the tabs naming
+        its algorithms are built again."""
+        prefix = f"{ALGORITHM_PREFIX}{provider_id}:"
+        indexes = set()
+        for index, (_title, groups) in enumerate(TABS):
+            for group in groups:
+                for source, names in group[1]:
+                    if source == DROPDOWN:
+                        names = (names[0],) + tuple(names[2])
+                    elif source != "@":
+                        continue
+                    if any(isinstance(n, str) and n.startswith(prefix) for n in names):
+                        indexes.add(index)
+        self._mark(indexes)
 
     def _fold_again(self, menu_bar):
         if self._ribbon is not None and not sip.isdeleted(menu_bar):
@@ -1536,16 +2146,50 @@ class StudioRibbon(QObject):
             toolbar.hide()
 
     def _toolbar_event(self, watched, event):
+        if watched is self._putting_back:
+            return
+        if event.type() in (QEvent.Type.Show, QEvent.Type.Hide):
+            self._toolbar_shown(watched)
+            return
         if event.type() == QEvent.Type.ActionChanged:
             action = event.action()
             visible = action.isVisible()
             key = sip.unwrapinstance(action)
+            if _key(action) in STEADY:
+                # After Qt's own handling of the change, which enables a
+                # borrowed widget again.
+                self._visible[key] = visible
+                QTimer.singleShot(0, lambda action=action: None if sip.isdeleted(action) else self._sync_steady(action))
+                return
             if self._visible.get(key) is visible:
                 return
             self._visible[key] = visible
         elif event.type() == QEvent.Type.ActionAdded:
             self._visible[sip.unwrapinstance(event.action())] = event.action().isVisible()
         self._changed(watched)
+
+    def _toolbar_shown(self, toolbar):
+        """A toolbar shown or hidden (by the user, View > Toolbars, or by the
+        ribbon itself): shown, the widgets borrowed from it go back to it
+        and its tabs are built without them; hidden, they are borrowed
+        again. Show and Hide also come when the window is shown or
+        minimized: only a change of the toolbar's own state counts."""
+        key = sip.unwrapinstance(toolbar)
+        shown = not toolbar.isHidden()
+        if self._shown.get(key) is shown:
+            return
+        self._shown[key] = shown
+        if shown:
+            if any(t is toolbar for _w, t, _a in self._borrowed):
+                self._give_back(toolbar=toolbar)
+                self._changed(toolbar)
+        elif any(self._borrowable(toolbar, a) for a in toolbar.actions()):
+            self._changed(toolbar)
+
+    @staticmethod
+    def _borrowable(toolbar, action):
+        widget = toolbar.widgetForAction(action)
+        return widget is not None and not isinstance(widget, QToolButton)
 
     def _changed(self, toolbar):
         """A toolbar's actions changed: its tabs are built again, once the
@@ -1556,7 +2200,9 @@ class StudioRibbon(QObject):
         if name == CORNER_TOOLBAR:
             indexes = {-1}
         else:
-            indexes = self._tab_of.get(name) or {self._tab_index(PLUGIN_TAB)}
+            indexes = self._tab_of.get(name) or (
+                {self._tab_index(PLUGIN_TAB)} if self._on_plugin_tab(toolbar) else set())
+            indexes = indexes | self._setup_tabs
         self._mark(indexes)
 
     def _mark(self, indexes):
@@ -1572,22 +2218,35 @@ class StudioRibbon(QObject):
         dirty, self._dirty = self._dirty, set()
         if self._ribbon is None:
             return
-        for index in dirty:
-            if index == -1:
-                self._fill_corner()
-            else:
-                self._ribbon.invalidate(index)
+        if -1 in dirty:
+            self._fill_corner()
+        self._build_again(dirty - {-1})
 
     @staticmethod
     def _tab_index(title):
         return next((i for i, (name, _groups) in enumerate(TABS) if name == title), len(TABS) - 1)
 
+    def _on_plugin_tab(self, toolbar):
+        """Whether `toolbar` gets a group of its own on PLUGIN_TAB: a
+        plugin's, not placed by TABS nor hidden."""
+        name = toolbar.objectName()
+        return not (name in self._tab_of or name in QGIS_TOOLBARS or name in HIDDEN
+                    or toolbar.windowTitle() in HIDDEN)
+
+    def _menu_on_plugin_tab(self, menu):
+        """The same of a menu of the menu bar; placed in any way: its
+        commands in a group, or the menu itself a button or in a
+        dropdown."""
+        name = menu.objectName()
+        return not (name in self._menu_tabs or name in self._placed_names or name in QGIS_MENUS
+                    or name in HIDDEN or menu.title().replace("&", "") in HIDDEN)
+
     # ---- Building pages ---------------------------------------------------
 
     def _build_page(self, index, old):
         """The page of tab `index`: its groups, and on PLUGIN_TAB a group
-        per toolbar TABS does not place and one for the menus plugins add to
-        the menu bar. `old`, the page it replaces, gives back the widgets it
+        per toolbar of a plugin's TABS does not place and one for the menus
+        plugins add to the menu bar. `old`, the page it replaces, gives back the widgets it
         borrowed."""
         if old is not None:
             self._give_back(old)
@@ -1599,15 +2258,17 @@ class StudioRibbon(QObject):
         layout.setSpacing(0)
         title, groups = TABS[index]
         self._shorts_taken = set()
+        left_out = repeated_groups() if self._ribbon.super_on and super_style()[3] else ()
         all_toolbars = self._toolbars()
         toolbars = {t.objectName(): t for t in all_toolbars if t.objectName()}
-        # What "menu" sources leave out: what TABS places, every toolbar's
-        # actions (on some tab) and SKIPPED_MENU_ITEMS; and, by C++ object,
-        # what this page shows already.
-        self._covered = self._placed_names | set(SKIPPED_MENU_ITEMS) | {
-            a.objectName() for t in all_toolbars for a in t.actions() if a.objectName()}
+        # What "menu" sources leave out: what the ribbon has or hides, and
+        # SKIPPED_MENU_ITEMS; and, by C++ object, what this page shows
+        # already.
+        self._covered = self._on_ribbon(all_toolbars) | set(SKIPPED_MENU_ITEMS)
         seen = set()
-        for group in groups:
+        for place, group in enumerate(groups):
+            if (index, place) in left_out:
+                continue
             # The group's name in QGIS's language (TABS names stay English:
             # they are keys).
             widget = self._group(content, (tr(group[0], "title"),) + tuple(group[1:]), toolbars, seen)
@@ -1615,25 +2276,140 @@ class StudioRibbon(QObject):
                 layout.addWidget(widget)
         if title == PLUGIN_TAB:
             for toolbar in all_toolbars:
-                name = toolbar.objectName()
-                if name in self._tab_of or name == CORNER_TOOLBAR:
+                if not self._on_plugin_tab(toolbar):
                     continue
-                spec = (toolbar.windowTitle() or name or tr("Plugin", "title"), ((toolbar, None),), (), AUTO, None, frozenset())
+                spec = (toolbar.windowTitle() or toolbar.objectName() or tr("Plugin", "title"), ((toolbar, None),), (), AUTO, None, frozenset())
                 widget = self._group(content, spec, toolbars, seen)
                 if widget is not None:
                     layout.addWidget(widget)
             menu_bar = self._window.menuBar()
             extra = [] if menu_bar is None else [
                 a for a in menu_bar.actions()
-                if menu_of(a) is not None and menu_of(a).objectName() not in self._menu_tabs]
+                if menu_of(a) is not None and self._menu_on_plugin_tab(menu_of(a))]
             widget = self._group(content, (tr("Menus", "title"), (("actions", extra),), (), LABELS, None, frozenset()), toolbars, seen)
             if widget is not None:
                 layout.addWidget(widget)
+        if title == SETUP_TAB:
+            for spec in self._setup_groups(all_toolbars):
+                widget = self._group(content, spec, toolbars, seen)
+                if widget is not None:
+                    layout.addWidget(widget)
+            if not layout.count():
+                layout.addWidget(self._label_widget(
+                    (NOTE, tr("Every command is already on the ribbon."), None), translate=False))
         layout.addStretch(1)
         # Never squeezed (large buttons' labels would be cut short): a page
         # wider than the window scrolls with the wheel (Ribbon.wheelEvent).
         content.setMinimumWidth(content.sizeHint().width())
         return content
+
+    def _on_ribbon(self, toolbars=None):
+        """The names of what the ribbon has: what TABS places, and the
+        actions of the toolbars it shows whole; and what it hides."""
+        return self._placed_names | HIDDEN | {
+            a.objectName() for t in (self._toolbars() if toolbars is None else toolbars)
+            if t.objectName() in self._whole_toolbars or self._on_plugin_tab(t)
+            for a in t.actions() if a.objectName()}
+
+    # ---- The setup tab: what the ribbon has nowhere else ------------------
+
+    def _shown_names(self, toolbars=None):
+        """The names of the commands and menus the ribbon shows: _on_ribbon
+        without what it only hides."""
+        return self._placed_names | {
+            a.objectName() for t in (self._toolbars() if toolbars is None else toolbars)
+            if t.objectName() in self._whole_toolbars or self._on_plugin_tab(t)
+            for a in t.actions() if a.objectName() and a.objectName() not in HIDDEN}
+
+    def _left_out_of(self, name):
+        """The names the ribbon leaves out of menu `name`, whose commands a
+        group or a dropdown shows; None when none does."""
+        if name and name in self._menu_tabs:
+            return HIDDEN.union(SKIPPED_MENU_ITEMS)
+        if name in self._contents_menus:
+            return HIDDEN if skip_placed() else frozenset()
+        return None
+
+    def _left_over(self, menu, shown, left_out):
+        """`menu`'s visible items and lines the ribbon does not show, as
+        _remaining gives them, but a submenu shown in part comes with the
+        function giving its items. `shown`: _shown_names; `left_out`: the
+        names the ribbon leaves out of `menu`, None when it does not show
+        the menu's commands at all."""
+        items = []
+        for action in menu.actions():
+            if action.isSeparator():
+                items.append((action, False))
+                continue
+            sub = menu_of(action)
+            key = _key(action)
+            if not action.isVisible() or (key in shown and key not in self._contents_menus):
+                continue
+            here = left_out is not None and key not in left_out
+            if sub is None:
+                # A widget can be in one menu only: it stays in QGIS's.
+                if not here and not isinstance(action, QWidgetAction):
+                    items.append((action, False))
+                continue
+            inner = self._left_out_of(key)
+            if here and inner is None:
+                if _is_plugin_item(action, menu) or not skip_placed() or _uses_widget_actions(sub):
+                    # Shown whole.
+                    continue
+                inner = HIDDEN
+            if _uses_widget_actions(sub):
+                items.append((action, False))
+                continue
+            rest = self._left_over(sub, shown, inner)
+            commands = [a for a, _part in rest if not a.isSeparator()]
+            had = [a for a in sub.actions() if not a.isSeparator() and a.isVisible()]
+            if commands or (not had and inner is None):
+                part = len(commands) < len(had) or any(p for _a, p in rest)
+                items.append((action, part and (
+                    lambda source, inner=inner: self._left_over(source, self._shown_names(), inner))))
+        return items
+
+    def _offered(self, items):
+        """The C++ objects of the commands in _left_over's `items`, their
+        submenus' too."""
+        found = set()
+        for action, part in items:
+            found.add(sip.unwrapinstance(action))
+            sub = menu_of(action)
+            if sub is not None:
+                found |= self._offered(part(sub) if part else [(a, False) for a in sub.actions()])
+        return found
+
+    def _setup_groups(self, all_toolbars):
+        """SETUP_TAB's groups: one per menu of the menu bar with what is
+        left of it, then one per toolbar with its commands that are in none
+        of those."""
+        shown = self._shown_names(all_toolbars)
+        groups = []
+        offered = set()
+        menu_bar = self._window.menuBar()
+        for top in menu_bar.actions() if menu_bar is not None else ():
+            menu = menu_of(top)
+            if menu is None or not top.isVisible() or self._menu_on_plugin_tab(menu):
+                continue
+            name = menu.objectName()
+            if name in shown and name not in self._contents_menus:
+                # The menu itself is a button, or in a dropdown.
+                continue
+            items = [(a, p) for a, p in self._left_over(menu, shown, self._left_out_of(name)) if not a.isSeparator()]
+            offered |= self._offered(items)
+            entries = [(self._stand_in(("setup", sip.unwrapinstance(a)), a, p) if p else a, None) for a, p in items]
+            groups.append((clean(menu.title()) or name, entries, LABELS))
+        for toolbar in all_toolbars:
+            name = toolbar.objectName()
+            whole = name in self._whole_toolbars or self._on_plugin_tab(toolbar)
+            entries = [
+                (a, toolbar) for a in toolbar.actions()
+                if not a.isSeparator() and sip.unwrapinstance(a) not in offered
+                and (_key(a) not in shown if _key(a) else not whole)]
+            groups.append((toolbar.windowTitle() or name, entries, AUTO))
+        return [(title, (("entries", entries),), (), layout, None, frozenset())
+                for title, entries, layout in groups if entries]
 
     def _actions(self, sources, toolbars, seen):
         """[(action, toolbar or None)] of a group's sources, in order."""
@@ -1641,15 +2417,15 @@ class StudioRibbon(QObject):
         for name, names in sources:
             if name == "@":
                 for action_name in names:
-                    action = self._window.findChild(QAction, action_name)
-                    if action is None:
-                        menu = self._window.findChild(QMenu, action_name)
-                        action = menu.menuAction() if menu is not None else None
+                    action = self._find(action_name)
                     if action is not None:
                         found.append((action, None))
                 continue
             if name == "actions":
                 found += [(action, None) for action in names]
+                continue
+            if name == "entries":
+                found += names
                 continue
             if name == DROPDOWN:
                 action = self._dropdown_action(names)
@@ -1665,10 +2441,16 @@ class StudioRibbon(QObject):
                     if menu is None or sip.isdeleted(menu):
                         continue
                     for action in menu.actions():
-                        if (action.isSeparator() or isinstance(action, QWidgetAction)
-                                or _key(action) in self._covered or sip.unwrapinstance(action) in seen):
+                        if action.isSeparator() or isinstance(action, QWidgetAction):
                             continue
-                        found.append((action, None))
+                        # Plugins' menus always show, whole.
+                        left_out = (HIDDEN.union(SKIPPED_MENU_ITEMS) if _is_plugin_item(action, menu)
+                                    else self._covered)
+                        if _key(action) in left_out or sip.unwrapinstance(action) in seen:
+                            continue
+                        action = self._shortened_action(action)
+                        if action is not None and sip.unwrapinstance(action) not in seen:
+                            found.append((action, None))
                 continue
             toolbar = name if isinstance(name, QToolBar) else toolbars.get(name)
             if toolbar is None:
@@ -1676,14 +2458,14 @@ class StudioRibbon(QObject):
             actions = [a for a in toolbar.actions() if not a.isSeparator()]
             if names is None:
                 named = self._named.get(toolbar.objectName(), set()) if toolbar.objectName() else set()
-                named = named | self._dropdown_names
+                named = named | self._dropdown_names | HIDDEN
                 found += [(a, toolbar) for a in actions if a.objectName() not in named or not a.objectName()]
             else:
                 by_name = {}
                 for action in actions:
                     by_name.setdefault(action.objectName(), action)
                 found += [(by_name[n], toolbar) for n in names if n in by_name]
-        return [(a, t) for a, t in found if a.isVisible()]
+        return [(a, t) for a, t in found if a.isVisible() or _key(a) in STEADY]
 
     def _group(self, parent, spec, toolbars, seen):
         title, sources, large_names, layout_kind, rows, labelled_names = spec
@@ -1728,28 +2510,44 @@ class StudioRibbon(QObject):
                     for column, name in enumerate(names):
                         if by_name.get(name):
                             widget = by_name[name].pop(0)
-                            grid.addWidget(widget, row, column, Qt.AlignmentFlag.AlignLeft)
+                            self._add_to_grid(grid, widget, row, column)
                             placed.add(id(widget))
             rest = [w for _n, w in small if id(w) not in placed]
             start = grid.columnCount() if placed else 0
             # The labelled most used commands first, then the icons from a
             # column of their own.
             for i, widget in enumerate(labelled):
-                grid.addWidget(widget, i % ROWS, start + i // ROWS, Qt.AlignmentFlag.AlignLeft)
+                self._add_to_grid(grid, widget, i % ROWS, start + i // ROWS)
             if labelled:
                 start += -(-len(labelled) // ROWS)
             for i, widget in enumerate(rest):
-                grid.addWidget(widget, i % ROWS, start + i // ROWS, Qt.AlignmentFlag.AlignLeft)
+                self._add_to_grid(grid, widget, i % ROWS, start + i // ROWS)
             for row in range(ROWS):
                 grid.setRowMinimumHeight(row, ROW_HEIGHT)
             body.addLayout(grid)
-            body.setAlignment(grid, Qt.AlignmentFlag.AlignTop)
+            # Left too with labels: a group name wider than the buttons must
+            # not stretch them past the widest one.
+            labels = labelled or any(w.property("studioRibbon") == "small" for _n, w in small)
+            body.setAlignment(grid, Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft if labels
+                              else Qt.AlignmentFlag.AlignTop)
         if body.count() == 0:
             group.deleteLater()
             return None
         self._centre_large(group)
         self._lay_out_group(group, body, title)
         return group
+
+    @staticmethod
+    def _add_to_grid(grid, widget, row, column):
+        """A button with a label is as wide as its column's widest, so their
+        hover fills and drop-down arrows line up; others keep their width."""
+        if widget.property("studioRibbon") == "small":
+            policy = widget.sizePolicy()
+            policy.setHorizontalPolicy(QSizePolicy.Policy.Minimum)
+            widget.setSizePolicy(policy)
+            grid.addWidget(widget, row, column)
+        else:
+            grid.addWidget(widget, row, column, Qt.AlignmentFlag.AlignLeft)
 
     @staticmethod
     def _centre_large(group):
@@ -1828,12 +2626,25 @@ class StudioRibbon(QObject):
         self._shorts_taken.add(short)
         return short
 
+    def _sync_steady(self, action):
+        """A STEADY action's widgets: shown, enabled as the action (QGIS
+        disables it while it hides it)."""
+        widgets = self._steady.get(sip.unwrapinstance(action), [])
+        widgets[:] = [w for w in widgets if not sip.isdeleted(w)]
+        for widget in widgets:
+            widget.setEnabled(action.isEnabled())
+            if widget.parent() is not None and not isinstance(widget.parent(), QToolBar):
+                widget.show()
+
     def _widget(self, parent, action, toolbar, kind):
-        """_make_widget, with the icon ribbon.yaml's icons: give it."""
+        """_make_widget, with the icon ribbon.yaml's icons: give it, or the
+        ribbon's own for the command."""
         widget = self._make_widget(parent, action, toolbar, kind)
-        spec = ICON_OVERRIDES.get(_key(action)) if isinstance(widget, _Button) else None
-        if spec:
-            icon = icon_from_spec(spec, self._find, self._icons.themed_icon if self._icons is not None else None)
+        if widget is not None and _key(action) in STEADY:
+            self._steady.setdefault(sip.unwrapinstance(action), []).append(widget)
+            self._sync_steady(action)
+        if isinstance(widget, _Button):
+            icon = self._own_icon(_key(action))
             if icon is not None:
                 # Kept on a dropdown's face whichever tool is on it (_show_face).
                 widget._yaml_icon = icon  # pylint: disable=protected-access
@@ -1842,6 +2653,15 @@ class StudioRibbon(QObject):
                 else:
                     widget.set_own_icon(icon)
         return widget
+
+    def _own_icon(self, name):
+        """The icon the ribbon shows for command `name` instead of the
+        command's: ribbon.yaml's (icons:), else the ribbon's own
+        (command_icon); None for the command's."""
+        themed = self._icons.themed_icon if self._icons is not None else None
+        icon = icon_from_spec(ICON_OVERRIDES.get(name), self._find, themed)
+        own = command_icon(name)
+        return themed(own) if icon is None and own is not None and themed is not None else icon
 
     def _make_widget(self, parent, action, toolbar, kind):
         """The ribbon's widget for an action: a button for it, a clone of
@@ -1861,7 +2681,8 @@ class StudioRibbon(QObject):
         if isinstance(shown, QToolButton) and shown.defaultAction() is not action:
             return self._clone(parent, action, shown, kind)
         if shown is not None and not isinstance(shown, QToolButton):
-            return self._borrow(parent, action, toolbar, shown)
+            # Not from a toolbar the user shows: it stays there.
+            return None if not toolbar.isHidden() else self._borrow(parent, action, toolbar, shown)
         if isinstance(action, QWidgetAction) and shown is None and toolbar is not None:
             return None
         button = _Button(kind, parent=parent)
@@ -1881,8 +2702,9 @@ class StudioRibbon(QObject):
         return button
 
     def _find(self, name):
-        """The main window's action named `name`, or a menu's own action;
-        None when there is none (yet)."""
+        """The main window's action named `name` (its child, a toolbar's or
+        a menu's item), or a menu's own action, or one of our own for a
+        Processing algorithm; None when there is none (yet)."""
         window = self._window
         action = window.findChild(QAction, name)
         if action is not None:
@@ -1896,7 +2718,34 @@ class StudioRibbon(QObject):
             for action in toolbar.actions():
                 if _key(action) == name:
                     return action
-        return None
+        return _menu_bar_action(window.menuBar(), name) or self._algorithm_action(name)
+
+    def _algorithm_action(self, name):
+        """Our own action for the Processing algorithm `name` stands for, or
+        None. Kept while the plugin runs; not the main window's child, so
+        _find prefers QGIS's own once there is one."""
+        if not name.startswith(ALGORITHM_PREFIX):
+            return None
+        algorithm_id = name[len(ALGORITHM_PREFIX):]
+        action = self._algorithms.get(name)
+        if action is not None and not sip.isdeleted(action):
+            # Its provider may be gone since.
+            known = QgsApplication.processingRegistry().algorithmById(algorithm_id) is not None
+            return action if known else None
+        action = algorithm_action(name, self)
+        if action is not None:
+            action.triggered.connect(lambda _checked=False: self._run_algorithm(algorithm_id))
+            self._algorithms[name] = action
+        return action
+
+    def _run_algorithm(self, algorithm_id):
+        """Open an algorithm's dialog, as the Processing Toolbox does."""
+        processing = plugins.get("processing")
+        if processing is None:
+            self._iface.messageBar().pushWarning(
+                tr("Ribbon"), tr("Turn on the Processing plugin to run this command."))
+            return
+        processing.executeAlgorithm(algorithm_id, self._iface.mainWindow())
 
     def _dropdown_action(self, spec):
         """The action standing for dropdown `spec` (action, title, items):
@@ -1964,8 +2813,17 @@ class StudioRibbon(QObject):
     def _fill_dropdown(self, menu, spec):
         """A dropdown's list as it opens: the commands and menus it names
         that exist now (a menu shows as a submenu, or its commands between
-        lines for a name ending in CONTENTS), lines for SEPARATOR."""
-        menu.clear()
+        lines for a name ending in CONTENTS, without what the ribbon has
+        already: skip_placed), lines for SEPARATOR."""
+        # The list's own command stays in it: it is one of the choices.
+        covered = self._on_ribbon() - {spec[0]} if skip_placed() else frozenset()
+        self._list_items(menu, spec, covered)
+        if covered and not any(a.isEnabled() and not a.isSeparator() for a in menu.actions()):
+            # Nothing left: all of it rather than a button opening nothing.
+            self._list_items(menu, spec, frozenset())
+
+    def _list_items(self, menu, spec, covered):
+        self._clear_menu(menu)
         # A tool on the face in place of ribbon.yaml's command: that command
         # first in the list when the list does not name it.
         main = self._find(spec[0]) if spec[0] else None
@@ -1985,21 +2843,154 @@ class StudioRibbon(QObject):
                 continue
             source = item_menu(name)
             if source is not None:
-                self._add_contents(menu, source, item_titled(name))
+                self._add_contents(menu, source, item_titled(name), covered)
                 continue
             action = self._find(name)
             if action is None:
                 continue
             if action.icon().isNull() and self._icons is not None:
-                fallback = ICON_FALLBACKS.get(name) or (GENERIC_MENU_ICON if menu_of(action) is not None else None)
+                fallback = ICON_FALLBACKS.get(name) or menu_icon(action)
                 if fallback is not None and self._icons.adopt(action, fallback):
                     self._adopted.append(action)
             menu.addAction(self._renamed_action(action, name, menu))
 
-    def _add_contents(self, menu, name, titled=False):
+    @staticmethod
+    def _clear_menu(menu):
+        """Empty one of the ribbon's menus, its short submenus too."""
+        menu.clear()
+        for sub in menu.findChildren(QMenu, options=Qt.FindChildOption.FindDirectChildrenOnly):
+            sub.deleteLater()
+
+    @staticmethod
+    def _remaining(menu, covered):
+        """`menu`'s visible items and lines without the commands and
+        submenus named in `covered`; a submenu comes as (action, whether
+        some of it is left out), one with nothing left not at all. Plugins'
+        menus and commands are kept as they are, but for HIDDEN."""
+        items = []
+        whole = not _is_qgis_menu(menu)
+        for action in menu.actions():
+            if action.isSeparator():
+                items.append((action, False))
+                continue
+            if not action.isVisible():
+                continue
+            if whole or _is_plugin_item(action, menu):
+                if not covered or _key(action) not in HIDDEN:
+                    items.append((action, False))
+                continue
+            if _key(action) in covered:
+                continue
+            sub = menu_of(action)
+            # A menu holding widgets cannot be copied: they can be in one
+            # menu only.
+            if sub is None or not covered or _uses_widget_actions(sub):
+                items.append((action, False))
+                continue
+            rest = StudioRibbon._remaining(sub, covered)
+            commands = [a for a, _short in rest if not a.isSeparator()]
+            had = [a for a in sub.actions() if not a.isSeparator() and a.isVisible()]
+            if commands or not had:
+                items.append((action, len(commands) < len(had) or any(short for _a, short in rest)))
+        return items
+
+    def _short_menu(self, source, parent, remaining=None):
+        """A menu showing `source` without what the ribbon has already (or
+        the items `remaining(source)` gives), read again each time it opens;
+        QGIS's own menu stays as it is."""
+        if remaining is None:
+            def remaining(menu):
+                return self._remaining(menu, self._on_ribbon())
+        menu = QMenu(parent)
+        menu.setObjectName("studioRibbonShortMenu")
+        menu.setTitle(source.title())
+        menu.setToolTipsVisible(source.toolTipsVisible())
+
+        def fill(emit=True):
+            if sip.isdeleted(source):
+                return
+            if emit:
+                # Menus filled as they open fill now.
+                source.aboutToShow.emit()
+            self._clear_menu(menu)
+            self._add_items(menu, remaining(source))
+
+        fill(emit=False)
+        menu.aboutToShow.connect(fill)
+        return menu
+
+    def _add_items(self, menu, items):
+        """_remaining's or _left_over's `items` into `menu`."""
+        for action, short in items:
+            if action.isSeparator():
+                menu.addSeparator()
+            elif short:
+                sub = self._short_menu(menu_of(action), menu, short if callable(short) else None)
+                sub.setTitle(action.text())
+                sub.setIcon(action.icon())
+                sub.setEnabled(action.isEnabled())
+                menu.addMenu(sub)
+            elif not isinstance(action, QWidgetAction):
+                menu.addAction(self._short_path_action(action, menu))
+
+    def _shortened_action(self, action):
+        """What stands for menu item `action` as a button of a "menu" group:
+        itself, or, for a submenu of QGIS's holding commands the ribbon has
+        already, an action opening it without them; None when nothing is
+        left in it."""
+        source = menu_of(action)
+        if source is None or not skip_placed() or not _is_qgis_menu(source) or _uses_widget_actions(source):
+            return action
+        rest = self._remaining(source, self._on_ribbon())
+        commands = [a for a, _short in rest if not a.isSeparator()]
+        had = [a for a in source.actions() if not a.isSeparator() and a.isVisible()]
+        if not commands and had:
+            return None
+        if len(commands) == len(had) and not any(short for _a, short in rest):
+            return action
+        return self._stand_in(sip.unwrapinstance(action), action)
+
+    def _stand_in(self, key, action, remaining=None):
+        """The action opening submenu `action` in part (see _short_menu),
+        kept by `key`."""
+        known, stand_in = self._shortened.get(key, (None, None))
+        if known is None or sip.isdeleted(known) or sip.isdeleted(stand_in):
+            self._drop_shortened(stand_in)
+            # Not the window's child: _find must find QGIS's own.
+            stand_in = QAction(action.icon(), action.text(), self)
+            stand_in.setObjectName(_key(action))
+            stand_in.setToolTip(action.toolTip())
+            stand_in.setMenu(self._short_menu(menu_of(action), self._window, remaining))
+            self._shortened[key] = (action, stand_in)
+        stand_in.setEnabled(action.isEnabled())
+        stand_in.setVisible(action.isVisible())
+        return stand_in
+
+    @staticmethod
+    def _drop_shortened(stand_in):
+        if stand_in is None or sip.isdeleted(stand_in):
+            return
+        menu = menu_of(stand_in)
+        if menu is not None:
+            menu.deleteLater()
+        stand_in.deleteLater()
+
+    def set_animated(self, on):
+        """Switching tabs animated (`on`), or at once."""
+        QgsSettings().setValue(ANIMATION_SETTING, bool(on))
+        if self._ribbon is not None:
+            self._ribbon.set_animated(on)
+
+    def set_skip_placed(self, on):
+        """Menus on the ribbon leave out what it has already (`on`), or show
+        whole."""
+        QgsSettings().setValue(SKIP_PLACED_SETTING, bool(on))
+        self._mark({index for indexes in self._menu_tabs.values() for index in indexes} | self._setup_tabs)
+
+    def _add_contents(self, menu, name, titled=False, covered=frozenset()):
         """Menu `name`'s commands, as it shows them now, into `menu` between
         lines (its own lines kept; widgets left out: they can be in one
-        menu only); `titled`: under the menu's name, a caption that is not
+        menu only), without those named in `covered`; `titled`: under the menu's name, a caption that is not
         clicked (style.qss QLabel#studioRibbonDropdownCaption)."""
         action = self._find(name)
         source = menu_of(action) if action is not None else None
@@ -2007,6 +2998,9 @@ class StudioRibbon(QObject):
             return
         # Menus filled as they open (QGIS's recent projects...) fill now.
         source.aboutToShow.emit()
+        items = self._remaining(source, covered)
+        if covered and all(item.isSeparator() for item, _short in items):
+            return
         menu.addSeparator()
         if titled and clean(source.title()):
             holder = QWidgetAction(menu)
@@ -2014,11 +3008,7 @@ class StudioRibbon(QObject):
                                                        translate=False))
             holder.setEnabled(False)
             menu.addAction(holder)
-        for item in source.actions():
-            if item.isSeparator():
-                menu.addSeparator()
-            elif item.isVisible() and not isinstance(item, QWidgetAction):
-                menu.addAction(self._short_path_action(item, menu))
+        self._add_items(menu, items)
         menu.addSeparator()
 
     @staticmethod
@@ -2107,10 +3097,7 @@ class StudioRibbon(QObject):
         self._style(button, kind, label)
         # ribbon.yaml's icons: the chosen tool's own when it has one, else
         # the drop-down's, kept whichever tool is on the face.
-        own = None
-        if tool is not None and ICON_OVERRIDES.get(face):
-            own = icon_from_spec(ICON_OVERRIDES[face], self._find,
-                                 self._icons.themed_icon if self._icons is not None else None)
+        own = self._own_icon(face) if tool is not None else None
         own = own or getattr(button, "_yaml_icon", None)
         if own is not None:
             button.set_own_icon(own)
@@ -2191,7 +3178,11 @@ class StudioRibbon(QObject):
     def _give_icon(self, button, action, kind):
         """A command QGIS gives no icon (most only in its menus): one of the
         theme's (ICON_FALLBACKS), or an empty one keeping labels in line."""
-        name = ICON_FALLBACKS.get(_key(action)) or (GENERIC_MENU_ICON if menu_of(action) is not None else None)
+        name = ICON_FALLBACKS.get(_key(action))
+        if name is None:
+            # A dropdown of ribbon.yaml's own (only a title) is no plugin's menu.
+            dropdown = sip.unwrapinstance(action) in self._dropdown_of
+            name = GENERIC_MENU_ICON if dropdown else menu_icon(action)
         if name is not None and self._icons is not None and self._icons.adopt(action, name):
             self._adopted.append(action)
         elif kind != "icon":
@@ -2244,22 +3235,58 @@ class StudioRibbon(QObject):
         widget.show()
         return widget
 
-    def _give_back(self, page=None):
-        """Widgets borrowed (on `page`, or all) go back to their toolbars."""
-        keep = []
-        for widget, toolbar, action in self._borrowed:
-            if sip.isdeleted(widget) or sip.isdeleted(toolbar):
+    def _give_back(self, page=None, toolbar=None):
+        """Widgets borrowed (on `page`, from `toolbar`, or all) go back to
+        their toolbars."""
+        keep, back = [], []
+        for widget, source, action in self._borrowed:
+            if sip.isdeleted(widget) or sip.isdeleted(source) or sip.isdeleted(action):
                 continue
-            if page is not None and not page.isAncestorOf(widget):
-                keep.append((widget, toolbar, action))
+            if (page is not None and not page.isAncestorOf(widget)) or (toolbar is not None and source is not toolbar):
+                keep.append((widget, source, action))
                 continue
-            widget.setParent(toolbar)
-            widget.setMinimumHeight(0)
-            widget.setMaximumHeight(16777215)
-            widget.setVisible(action.isVisible())
-            if toolbar.layout() is not None:
-                toolbar.layout().invalidate()
+            back.append((widget, source, action))
         self._borrowed = keep
+
+        def place(entry):
+            actions = entry[1].actions()
+            return actions.index(entry[2]) if entry[2] in actions else -1
+
+        # Last first: each goes in before the one after it, already back.
+        for widget, source, action in sorted(back, key=place, reverse=True):
+            widget.setMinimumHeight(0)
+            widget.setMaximumHeight(QWIDGETSIZE_MAX)
+            self._put_back(widget, source, action)
+
+    def _put_back(self, widget, toolbar, action):
+        """A borrowed widget into its toolbar's layout again. Taking it
+        dropped it from the layout (which released it from its
+        QWidgetAction): the action, inserted again in its place, makes the
+        toolbar ask for its widget and lay it out. The widget goes to the
+        toolbar at once, never to no parent: PyQt would then own it and
+        delete it with its wrapper (at the latest when Python ends on QGIS's
+        exit, before QGIS's snapping widget is done with it)."""
+        if not isinstance(action, QWidgetAction) or action.defaultWidget() is not widget:
+            widget.setParent(toolbar)
+            widget.setVisible(action.isVisible())
+            return
+        actions = toolbar.actions()
+        if action not in actions:
+            widget.setParent(toolbar)
+            widget.hide()
+            return
+        # Before the next action the layout holds: one whose widget is
+        # borrowed too has no place there, and Qt puts an action inserted
+        # before it first.
+        before = next((a for a in actions[actions.index(action) + 1:] if toolbar.widgetForAction(a) is not None), None)
+        widget.setParent(toolbar)
+        self._putting_back = toolbar
+        try:
+            # insertAction moves an action already there: removed, then
+            # inserted, the widget asked for anew.
+            toolbar.insertAction(before, action)
+        finally:
+            self._putting_back = None
 
     @staticmethod
     def _style(button, kind, label):

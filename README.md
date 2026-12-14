@@ -95,6 +95,9 @@ pixel-sharp at every screen scaling.
 - **Ribbon**: every toolbar and menu command in tabs of large and small buttons,
   plugins included. Inspired by the [Ribbon Toolbar](https://github.com/eithanwes/ribbon_toolbar)
   plugin by Eithan Wes and Anita Graser.
+- **Super ribbon** (Settings, off by default): in a wide window, or always, all tabs
+  one after another in one strip, scrolled with the mouse wheel. Groups given the
+  same identifier in the Ribbon Editor show there only once.
 - **Toolbar names**: a name next to each toolbar's buttons.
 - **Layers panel**: a search field and a List by Data Source view.
 - **Clean layout**: flat buttons and tabs, roomy panel rows, slim scrollbars

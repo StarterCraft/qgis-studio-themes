@@ -9,7 +9,9 @@ original, in a context, since one English word can need two translations
 
 - "title": tab and group names (studio_ribbon.TABS);
 - "label": button labels (studio_ribbon.LABELS_BY_NAME);
-- "text": other texts (tooltips, window titles).
+- "text": other texts (tooltips, window titles);
+- "editor", "scheme", "settings": the windows Ribbon Editor, Color Scheme and
+  Settings.
 
 A text with no translation in a language listed here: tr() gives the
 English one, label() None, so the ribbon uses QGIS's own (translated) text
