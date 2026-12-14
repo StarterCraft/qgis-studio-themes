@@ -323,6 +323,9 @@ class Catalog:
     def __init__(self, window):
         self._window = window
         self.actions = {}
+        # See refresh().
+        self._names = None
+        self._missing = set()
         # [(objectName, title, [action names])], toolbar of each action.
         self.toolbars = []
         self.toolbar_titles = {}
@@ -376,15 +379,34 @@ class Catalog:
                 self.unnamed.setdefault(name, []).append((studio_ribbon.clean(action.text()), action.icon()))
         return name, self.menu_titles[name], children
 
+    def refresh(self):
+        """Look again for commands not found so far (a plugin may have
+        added them). Until then they stay unknown: a search of the whole
+        window takes ~40 ms, and the tree asks for each several times."""
+        self._names = None
+        self._missing = set()
+
+    def _in_window(self, name):
+        """Whether an action or menu below the window is named `name`: one
+        walk of the window for all names."""
+        if self._names is None:
+            self._names = {child.objectName() for kind in (QAction, QMenu) for child in self._window.findChildren(kind)}
+        return name in self._names
+
     def action(self, name):
         """The action named `name` (a menu's own action for a menu), or None."""
         action = self.actions.get(name)
         if action is not None and not sip.isdeleted(action):
             return action
-        action = self._window.findChild(QAction, name)
-        if action is None:
-            menu = self._window.findChild(QMenu, name)
-            action = menu.menuAction() if menu is not None else None
+        if name in self._missing:
+            return None
+        if self._in_window(name):
+            action = self._window.findChild(QAction, name)
+            if action is None:
+                menu = self._window.findChild(QMenu, name)
+                action = menu.menuAction() if menu is not None else None
+        else:
+            action = None
         if action is None:
             # A menu's item owned by no widget below the window (QGIS 4's
             # Processing algorithms).
@@ -394,6 +416,8 @@ class Catalog:
             action = studio_ribbon.algorithm_action(name)
         if action is not None:
             self.actions[name] = action
+        else:
+            self._missing.add(name)
         return action
 
     def label(self, name):
@@ -1682,6 +1706,7 @@ class RibbonEditorDialog(QDialog):
         self._fill_tree(tabs_from_data(data))
 
     def _fill_tree(self, tabs):
+        self._catalog.refresh()
         with self._progress.busy(tr("Loading the ribbon into the editor…")):
             self._fill_tree_items(tabs)
 
