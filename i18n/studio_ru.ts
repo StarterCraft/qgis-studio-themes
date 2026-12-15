@@ -2427,4 +2427,51 @@
         <translation>Не удалось записать {path}</translation>
     </message>
 </context>
+<context>
+    <name>tasks</name>
+    <message>
+        <source>Tasks</source>
+        <translation>Задачи</translation>
+    </message>
+    <message>
+        <source>Show as Panel</source>
+        <translation>Закрепить панелью</translation>
+    </message>
+    <message>
+        <source>Keep the tasks in a panel of their own (View &gt; Panels &gt; Tasks)</source>
+        <translation>Держать задачи на отдельной панели (Вид &gt; Панели &gt; Задачи)</translation>
+    </message>
+    <message>
+        <source>No tasks are running.</source>
+        <translation>Нет выполняющихся задач.</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <translation>В очереди</translation>
+    </message>
+    <message>
+        <source>On hold</source>
+        <translation>Приостановлено</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>Выполняется</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation>Остановлено</translation>
+    </message>
+    <message>
+        <source>Cancel this task</source>
+        <translation>Отменить задачу</translation>
+    </message>
+    <message>
+        <source>{share}%</source>
+        <translation>{share} %</translation>
+    </message>
+</context>
 </TS>

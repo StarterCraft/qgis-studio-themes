@@ -46,6 +46,7 @@ from .studio_events import EventHub, menu_of
 from .studio_i18n import tr
 from .studio_layers import LayersPanel
 from .studio_progress import StatusProgress
+from .studio_tasks import TaskPanel
 from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, SUPER_WIDTH, StudioRibbon, animated, save_super_style, set_tip_aliases, set_tip_names, skip_placed, sticky_faces, super_style, tip_aliases, tip_names
 from .studio_ribbon_editor import RibbonEditorDialog
 from .studio_scheme_editor import ColorSchemeWindow
@@ -3132,6 +3133,8 @@ class QgisStudioThemesPlugin:
         self._ribbon = StudioRibbon(iface, self._hub, self._icons, self._progress)
         # The Layers panel's search field and List by Data Source.
         self._layers = LayersPanel(iface, self._hub, self._icons)
+        # Long tasks: QGIS's task popup and the Tasks panel (studio_tasks).
+        self._tasks = TaskPanel(iface, self._icons)
         # QGIS has finished starting (every toolbar, plugins' too, is in
         # place): the ribbon is only built then.
         self._ready = False
@@ -3232,6 +3235,7 @@ class QgisStudioThemesPlugin:
         self.iface.initializationCompleted.connect(self._initialized)
         if studio_welcome.enabled():
             self._welcome.attach(self.iface.mainWindow())
+        self._tasks.attach()
         # Enabled in a running QGIS: no initializationCompleted to come.
         self._ready = self.iface.mainWindow().isVisible()
         if not self._ready:
@@ -3461,6 +3465,7 @@ class QgisStudioThemesPlugin:
                 item.destroyed.disconnect(forget)
         self._message_bar_slots = {}
         self._welcome.detach()
+        self._tasks.detach()
         studio_shown = self._active is not None
         self._deactivate()
         if studio_shown:
@@ -3581,6 +3586,7 @@ class QgisStudioThemesPlugin:
             self._icons.set_outline(self.icon_outline())
         self._icons.apply(theme, icons_dir, self.iface.mainWindow(), colors, scale, compact=self._compact)
         self._layers.attach()
+        self._tasks.restyle(True)
         self._style_message_bar()
         QTimer.singleShot(0, self._recolor_status_message)
         with self._progress.part(STYLE_SHARE, 1):
@@ -4119,6 +4125,7 @@ class QgisStudioThemesPlugin:
         self._layers.detach()
         self._labels.detach()
         self._icons.restore()
+        self._tasks.restyle(False)
         set_popup_shadows(True)
         QApplication.setPalette(self._original_palette)
         QApplication.setFont(self._original_font)

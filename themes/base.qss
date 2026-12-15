@@ -94,6 +94,8 @@
 /* Popups (menus, drop-down lists, tooltips): one even edge around them
  * (dark themes lift them with a lighter surface, see their variables). */
 @menu_edge:              mix(@bg_menu, @text, 0.30);
+/* A progress trough on a popup's surface (the task popup, studio_tasks). */
+@menu_trough:            mix(@bg_menu, @text, 0.12);
 
 /* ---- Scrollbars --------------------------------------------------------- */
 @scroll_handle:          mix(@bg_base, @text, 0.20);

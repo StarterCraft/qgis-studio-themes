@@ -1456,6 +1456,64 @@ QProgressBar::chunk:disabled {
     background-color: @accent_disabled;
 }
 
+/* Long tasks (studio_tasks): QGIS's popup over the status bar's task bar
+ * and the Tasks panel. The popup is one raised surface like a menu, the
+ * panel keeps the panel's own; one card per task across the whole width:
+ * its description, the theme's progress bar, then its state, time and
+ * share done in the softer text colour, and a cancel button. Cards are
+ * set apart by a line. */
+QWidget#studioTaskPopup {
+    background-color: @bg_menu;
+    border: 1px solid @menu_edge;
+    border-radius: @radius_lg;
+}
+QWidget#studioTaskList,
+QScrollArea#studioTaskScroll,
+QScrollArea#studioTaskScroll > QWidget,
+QWidget#studioTaskCards {
+    background: transparent;
+    border: none;
+}
+QWidget#studioTaskHeader {
+    background: transparent;
+    border-bottom: 1px solid @menu_border;
+}
+QLabel#studioTaskTitle {
+    color: @text_light;
+    font-weight: 600;
+}
+QToolButton#studioTaskPin {
+    color: @accent;
+    padding: 2px 6px;
+}
+QFrame#studioTask {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid @divider;
+}
+QWidget#studioTaskPopup QFrame#studioTask {
+    border-bottom-color: @menu_border;
+}
+QLabel#studioTaskText {
+    color: @text;
+}
+QLabel#studioTaskState,
+QLabel#studioTaskShare,
+QLabel#studioTaskEmpty {
+    color: @text_dim;
+}
+QLabel#studioTaskEmpty {
+    padding: 16px 10px;
+}
+/* The theme's own bar, blocks and height; on the popup's surface its
+ * trough is lifted from the menu colour. */
+QWidget#studioTaskPopup QProgressBar#studioTaskBar {
+    background-color: @menu_trough;
+}
+QToolButton#studioTaskCancel {
+    padding: 1px;
+}
+
 /* At least as tall as the knob (16 px with its ring): Qt sizes a slider
  * from the groove, so the knob's top was cut off in opacity sliders. */
 QSlider:horizontal {

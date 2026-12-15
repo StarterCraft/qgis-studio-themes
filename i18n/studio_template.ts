@@ -2427,4 +2427,51 @@
         <translation type="unfinished"></translation>
     </message>
 </context>
+<context>
+    <name>tasks</name>
+    <message>
+        <source>Tasks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show as Panel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep the tasks in a panel of their own (View &gt; Panels &gt; Tasks)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No tasks are running.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On hold</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel this task</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{share}%</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
 </TS>
