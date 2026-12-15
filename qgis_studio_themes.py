@@ -7,6 +7,7 @@ Built themes live in the profile's themes folder, which QGIS also searches
 for theme icons, so dialogs opened later pick up the modern icons natively.
 """
 import concurrent.futures
+import contextlib
 import ctypes
 import functools
 import hashlib
@@ -260,7 +261,7 @@ ATLAS_COLUMNS = 32
 # dark ("color-light", "color-dark": every coloured part in its own colour,
 # stored in colour), and "ink", the parts drawn in the theme's icon colour
 # (a mask, tinted when loaded).
-MASK_FORMAT = 19
+MASK_FORMAT = 20
 MASK_LAYERS = {
     "glyph": {"icon": "#000000", "accent": "none", "danger": "none"},
     "accent": {"icon": "none", "accent": "#000000", "danger": "none"},
@@ -294,25 +295,65 @@ def atlas_cell(index, size):
     return QRect((index % ATLAS_COLUMNS) * size, (index // ATLAS_COLUMNS) * size, size, size)
 
 
+def _module_digest(module):
+    return hashlib.sha1(Path(module.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 @functools.lru_cache(maxsize=1)
 def masks_key():
     """Names the masks of these drawings, as studio_icons draws them: masks
-    of another plugin version are never used."""
+    of another plugin version are never used as they are (render_masks
+    takes from them the cells that did not change)."""
     digest = hashlib.sha1(f"{MASK_FORMAT}|{ATLAS_COLUMNS}|{'|'.join(atlas_specs())}".encode())
     for module in (studio_icons, studio_pro):
-        digest.update(Path(module.__file__).read_bytes().replace(b"\r\n", b"\n"))
+        digest.update(_module_digest(module).encode())
     return digest.hexdigest()[:16]
 
 
+@functools.lru_cache(maxsize=1)
+def pro_key():
+    """What studio_pro does to every Colourful Pro drawing (its source):
+    part of each cell's key (cell_key)."""
+    return _module_digest(studio_pro)
+
+
 def mask_folders(profile_masks, outline=studio_icons.DEFAULT_OUTLINE):
-    """Where masks are looked up (and drawn): the folder of this version's
-    drawings in the profile's mask folder `profile_masks`, one per outline
-    style of the Colourful icons."""
-    return (profile_masks / f"{masks_key()}-{outline}",)
+    """Where masks are looked up (and drawn): one folder per outline style
+    of the Colourful icons in the profile's mask folder `profile_masks`,
+    the drawings' version in the files' names (mask_path)."""
+    return (profile_masks / f"v{MASK_FORMAT}-{outline}",)
 
 
-def mask_path(folder, size, width, scale, layer):
-    return folder / f"{size}w{width}s{scale:g}-{layer}.png"
+def mask_base(size, width, scale):
+    return f"{size}w{width}s{scale:g}"
+
+
+def mask_path(folder, size, width, scale, layer, version=None):
+    """A layer of the masks of one size; `version` that of other drawings
+    (masks_key), by default these."""
+    return folder / f"{mask_base(size, width, scale)}-{version or masks_key()}-{layer}.png"
+
+
+def keys_path(folder, size, width, scale, version=None):
+    """The cell keys (cell_key, in atlas order) of the masks of one size."""
+    return folder / f"{mask_base(size, width, scale)}-{version or masks_key()}-keys.json"
+
+
+def cell_key(spec, size, width, scale, outline):
+    """Names what the masks hold in a drawing's cell: everything that draws
+    it, made but not drawn (Colourful Pro's costly step is named by its
+    input, studio_pro.keyed). The same key gives the same cell, so a new
+    plugin version draws only the drawings that changed (render_masks)."""
+    digest = hashlib.sha1(f"{spec}|{size}|{width}|{scale:g}|{outline}|{pro_key()}".encode())
+    for layer in ("glyph", badge_layer(spec)):
+        if layer is not None:
+            digest.update(studio_icons.render_icon_px(spec, MASK_LAYERS[layer], size, scale, width).encode())
+    with studio_pro.keyed():
+        for mode in studio_icons.COLOR_MODES:
+            digest.update(studio_icons.render_icon_color_px(spec, size, scale, width, "color", mode=mode,
+                                                            outline=outline).encode())
+        digest.update(studio_icons.render_icon_color_px(spec, size, scale, width, "ink", outline=outline).encode())
+    return digest.hexdigest()
 
 
 def find_masks(folders, size, width, scale):
@@ -391,14 +432,48 @@ def state_path(icons_dir, name, state):
     return icons_dir / state / f"{studio_icons.ICON_MAP[name]}.svg"
 
 
+def previous_masks(folder, size, width, scale):
+    """The masks of one size of the latest other version in `folder`:
+    (layers as images, {cell key: atlas index}), or None."""
+    base = mask_base(size, width, scale)
+    found = []
+    for path in folder.glob(f"{base}-*-keys.json"):
+        version = path.name[len(base) + 1:-len("-keys.json")]
+        if version != masks_key():
+            try:
+                found.append((path.stat().st_mtime, version, path))
+            except OSError:
+                pass
+    for _time, version, path in sorted(found, reverse=True):
+        try:
+            keys = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(keys, list):
+            continue
+        layers = {}
+        for layer in MASK_LAYERS:
+            image = QImage(str(mask_path(folder, size, width, scale, layer, version)))
+            if image.isNull():
+                break
+            layers[layer] = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+        else:
+            return layers, {key: index for index, key in enumerate(keys)}
+    return None
+
+
 def render_masks(folder, size, width, scale, stop, outline=studio_icons.DEFAULT_OUTLINE, progress=None):
     """Draw the masks of every distinct icon at one (pixel size, line
     width, glyph scale), each drawn for that exact size with its lines on
     the pixel grid (studio_icons.render_icon_px), so it is shown 1:1,
-    never resampled. Safe in a worker thread (QImage painting needs no GUI
-    thread); `progress`, if given, is called there with the share done,
-    0..1. False if stopped."""
+    never resampled. Cells whose key (cell_key) the previous version's
+    masks hold are copied from those instead: after an update only the
+    drawings that changed are drawn. Safe in a worker thread (QImage
+    painting needs no GUI thread); `progress`, if given, is called there
+    with the share done, 0..1. False if stopped."""
     specs = atlas_specs()
+    previous = previous_masks(folder, size, width, scale) if folder.is_dir() else None
+    keys = []
     rows = -(-len(specs) // ATLAS_COLUMNS)
     images = {}
     painters = {}
@@ -414,6 +489,17 @@ def render_masks(folder, size, width, scale, stop, outline=studio_icons.DEFAULT_
             if progress is not None and index % PROGRESS_EVERY == 0:
                 progress(index / len(specs))
             cell = QRectF(atlas_cell(index, size))
+            # Each drawing kept to its cell: its edges' smoothing spilled a
+            # faint pixel into the next cell, which a copied cell lacks.
+            for painter in painters.values():
+                painter.setClipRect(cell)
+            keys.append(cell_key(spec, size, width, scale, outline))
+            old = None if previous is None else previous[1].get(keys[-1])
+            if old is not None:
+                source = atlas_cell(old, size)
+                for layer, painter in painters.items():
+                    painter.drawImage(cell.topLeft(), previous[0][layer], QRectF(source))
+                continue
             for layer in ("glyph", badge_layer(spec)):
                 if layer is not None:
                     svg = studio_icons.render_icon_px(spec, MASK_LAYERS[layer], size, scale, width)
@@ -428,8 +514,12 @@ def render_masks(folder, size, width, scale, stop, outline=studio_icons.DEFAULT_
         for painter in painters.values():
             painter.end()
     folder.mkdir(parents=True, exist_ok=True)
-    # The glyph layer last: it marks the set complete (see find_masks).
-    for layer in ("accent", "danger", "color-light", "color-dark", "ink", "glyph"):
+    # The glyph layer last: it marks the set complete (see find_masks); the
+    # keys before it, so a complete set always has them.
+    for layer in ("accent", "danger", "color-light", "color-dark", "ink", "keys", "glyph"):
+        if layer == "keys":
+            write_atomic(keys_path(folder, size, width, scale), json.dumps(keys).encode("utf-8"))
+            continue
         data = QByteArray()
         buffer = QBuffer(data)
         buffer.open(QIODevice.OpenModeFlag.WriteOnly)
@@ -439,6 +529,12 @@ def render_masks(folder, size, width, scale, stop, outline=studio_icons.DEFAULT_
             raise OSError(f"could not encode the {layer} masks")
         buffer.close()
         write_atomic(mask_path(folder, size, width, scale, layer), bytes(data))
+    # Other versions' masks of this size: not needed any more.
+    base, mine = mask_base(size, width, scale), f"-{masks_key()}-"
+    for path in folder.glob(f"{base}-*"):
+        if mine not in path.name:
+            with contextlib.suppress(OSError):
+                path.unlink()
     return True
 
 
@@ -651,12 +747,12 @@ def prerender_masks(folders, sizes, scale, stop, outline=studio_icons.DEFAULT_OU
 
 
 def prune_masks(folder):
-    """Delete the masks of other plugin versions next to `folder`: each
-    version draws its own set, and nothing else ever removes them. This
-    version's sets of other outline styles are kept, so switching back
-    draws nothing."""
+    """Delete the mask folders of other mask formats next to `folder`
+    (render_masks removes other versions' sets of a size it draws). The
+    folders of other outline styles are kept, so switching back draws
+    nothing."""
     for other in folder.parent.iterdir():
-        if other.is_dir() and not other.name.startswith(masks_key() + "-"):
+        if other.is_dir() and not other.name.startswith(f"v{MASK_FORMAT}-"):
             shutil.rmtree(other, ignore_errors=True)
 
 

@@ -30,7 +30,10 @@ on the pixel grid. The result goes back as an SVG holding the PNG, drawn
 """
 import base64
 import colorsys
+import contextlib
+import hashlib
 import re
+import threading
 
 from qgis.PyQt.QtCore import QBuffer, QByteArray, QIODevice, QRectF
 from qgis.PyQt.QtGui import QImage, QPainter
@@ -42,6 +45,24 @@ except ImportError:  # pragma: no cover - QGIS ships numpy
     np = None
 
 AVAILABLE = np is not None
+
+# Set (keyed()) while the icon masks are only being named: upgrade then
+# draws nothing and stands for its result by what it was given.
+_KEYING = threading.local()
+
+
+@contextlib.contextmanager
+def keyed():
+    """Within the block, upgrade() returns, instead of its drawing, an image
+    tag naming its input (the drawing it would upgrade and its options):
+    the same input gives the same drawing, so a cell of the masks whose
+    name is unchanged need not be drawn again (qgis_studio_themes). What
+    this module does with the input is in the masks' key on its own."""
+    _KEYING.on = True
+    try:
+        yield
+    finally:
+        _KEYING.on = False
 
 LEAF = re.compile(r"<(path|rect|circle|ellipse|polygon|polyline|line)\b[^>]*?/>")
 DEFS = re.compile(r"<defs>.*?</defs>", re.S)
@@ -290,6 +311,11 @@ def upgrade(draw, size, ink, fill=True, bright=False, line=1, shade=True, firm=F
     lines keep their own colour; with `text`, lines are not widened;
     `dark`: for a dark theme (greys a touch whiter)."""
     svg = draw(size)
+    if getattr(_KEYING, "on", False):
+        options = (size, ink, fill, bright, line, shade, firm, marks, text, dark)
+        digest = hashlib.sha1(f"{options}|{svg}".encode("utf-8")).hexdigest()
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}">'
+                f'<image href="#{digest}"/></svg>')
     if np is None:
         return svg
     big, box = size, None
