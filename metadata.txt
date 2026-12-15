@@ -5,7 +5,7 @@ qgisMinimumVersion=4.0
 qgisMaximumVersion=4.99
 description=Modern themes that enhance QGIS UI and reflect its true power through a clean, professional design.
 about=Modern UI themes for QGIS that give the interface a clean, studio-grade look and reflect the real strength of QGIS through a refined visual experience.
-version=1.7
+version=2.0
 author=Jossef Kanter
 email=jossefkan@gmail.com
 experimental=False
@@ -17,8 +17,27 @@ tags=qss, gui, theme, themes, style, ui
 icon=icon.png
 changelog=
 
-     ** v1.7 (29.11.2026):
+     ** v2.0 (15.12.2026):
+          - Ribbon Editor (Plugins > QGIS Studio Themes > Ribbon Editor…, also in Settings): the ribbon's tabs, groups and buttons now live in ribbon.yaml and can be edited inside QGIS, visually (drag commands from every QGIS toolbar and menu onto groups) or as YAML in a QGIS code editor in the theme's colours, with find and replace. Saving rebuilds the ribbon at once, no restart; the profile keeps its own ribbon.yaml.
+          - Ribbon dropdowns of your own: a button with its own list (or a split button with a command on its face), holding commands, submenus, captions, notes, lines, another menu's commands or a whole toolbar (shape tools become submenus). A tool picked from a list takes the button's face and keeps it, also across restarts (Settings > Ribbon drop-downs).
+          - Ribbon: texts and icons of your own for any button (another command's icon, one of QGIS's, a plugin's or a file), labelled buttons per group, group identifiers.
+          - Ribbon menus and dropdowns leave out commands already on the ribbon (Settings > Ribbon menus); the Plugins tab shows only plugins' toolbars and menus; an optional last Setup tab lists what the ribbon has nowhere else.
+          - Super ribbon (Settings, off by default): all tabs one after another in one strip, scrolled with the wheel, in wide windows or always; the ribbon slides to the chosen tab (with a switch in Settings).
+          - Ribbon tooltips show the Command Line plugin's aliases and the action's name (Settings > Ribbon tooltips). Labelled buttons in a column are equally wide; tabs without groups are hidden; the Snapping group keeps its layout in Advanced Configuration mode.
+          - Ribbon finds Processing algorithms' actions in QGIS 4.4, or makes them; borrowed toolbar widgets go back to their toolbars properly when the ribbon is turned off.
+          - Tool icons drawn as the data and what is done to it, in Colourful Pro and Monochrome; commands that share an icon in QGIS get their own on the ribbon; plugin menus without an icon get a puzzle piece; Freehand Georeferencer and Freehand Digitize get icons of their own.
           - Plugins > QGIS Studio Themes > Color Scheme… (also in Settings): change the active theme's colours, each with a tooltip on what it paints; try them on QGIS with Apply (or while editing), then keep them in the theme or save them as a new theme of your own. Shades follow the colours they come from.
+          - New themes: Sage, Ochre, Slate, Coral, Plum, Leaf, Magenta, Tangerine and Azure Light; Plum, Lime and Hexa Dark; Very Black, Very White and White Nights.
+          - Splash screen in the theme's colours (Settings > Splash screen, off by default), or a picture of your own per theme; the status bar stays whole with it.
+          - Running tasks shown as cards in the theme's look, with the command or plugin that started them, in QGIS's task popup and as a Tasks panel (View > Panels).
+          - Every long piece of work (building and switching themes, icon styles, the ribbon, the Ribbon Editor) shows in QGIS's status bar progress. Progress bars drawn in blocks, the percentage beside them.
+          - Tighter interface: paddings, margins and spacing halved outside the ribbon; one scale of corner radii; Segoe UI as the base font; QGIS's welcome screen hidden (Settings > Welcome screen).
+          - Panel icons follow QGIS's icon size by default (the former Auto and the minimum sizes stay as options).
+          - Settings in three tabs; the ribbon, the Ribbon Editor, Settings and the Tasks panel translated into Russian (Qt Linguist files in i18n/ for other languages).
+          - A "…" only on commands that ask before doing anything; ribbon buttons show none.
+          - Fixes: themes named with characters such as "²" are styled again; a theme in a copied profile is rebuilt; only the chosen Studio theme is built at start; the Ribbon Editor opens in 0.4 s and smaller.
+
+     ** v1.7 (29.11.2026):
           - Colourful Pro: every outline 1 px (outer outlines a darker shade of the icon's colour, inner lines, line icons, letters and the few thicker details: magnifier handles, the lock's shackle, the hidden-eye slash), for sharper icons on large screens; the inner shadow a touch lighter.
           - Colourful Pro: curved icons sharper (firmer outer edges), white and pale shapes with a clearer outline; styling icons (Style Manager, Symbology, Layer Styling, colours) are a brush instead of a palette; the Browser's properties button a details list.
           - Colourful Pro: lines inside a shape stop at its edge (none sticks out).
