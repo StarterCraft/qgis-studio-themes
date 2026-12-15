@@ -968,6 +968,21 @@ ICON_MAP = {
     "ribbon/georeference.svg": "georeference",
     # The Freehand Georeferencer plugin (studio_ribbon.COMMAND_ICONS).
     "ribbon/freehand-georeference.svg": "georef-drag",
+    # The Freehand Digitize plugin's own icons (PLUGIN_PREFIX), light and dark.
+    "plugins/freehand_digitize/icons/light/add.svg": "fd-add",
+    "plugins/freehand_digitize/icons/dark/add.svg": "fd-add",
+    "plugins/freehand_digitize/icons/light/reshape.svg": "fd-reshape",
+    "plugins/freehand_digitize/icons/dark/reshape.svg": "fd-reshape",
+    "plugins/freehand_digitize/icons/light/split.svg": "fd-split",
+    "plugins/freehand_digitize/icons/dark/split.svg": "fd-split",
+    "plugins/freehand_digitize/icons/light/difference.svg": "fd-difference",
+    "plugins/freehand_digitize/icons/dark/difference.svg": "fd-difference",
+    "plugins/freehand_digitize/icons/light/clip.svg": "fd-clip",
+    "plugins/freehand_digitize/icons/dark/clip.svg": "fd-clip",
+    "plugins/freehand_digitize/icons/light/sampling.svg": "fd-sampling",
+    "plugins/freehand_digitize/icons/dark/sampling.svg": "fd-sampling",
+    "plugins/freehand_digitize/icons/light/help.svg": "help-circle",
+    "plugins/freehand_digitize/icons/dark/help.svg": "help-circle",
     "ribbon/export-dxf.svg": "file-dxf",
     "ribbon/add-layer-definition.svg": "file-qlr+plus",
     "ribbon/layer-visibility.svg": "layers-eye",
@@ -1055,6 +1070,10 @@ EXTERNAL = {
     "processing/gdaltools/vrt.png": "python/plugins/processing/images/gdaltools/vrt.png",
     "processing/gdaltools/warp.png": "python/plugins/processing/images/gdaltools/warp.png",
 }
+
+# Icons that other plugins load from their own folder: ICON_MAP names that
+# start with this, the rest a path in the profile's python/plugins folder.
+PLUGIN_PREFIX = "plugins/"
 
 # Where QGIS 4.4 and later keep EXTERNAL's GDAL images: (old, new) folder.
 EXTERNAL_MOVED = ("python/plugins/processing/images/gdaltools/", "python/plugins/gdalprovider/images/")
@@ -1573,7 +1592,8 @@ GLYPH_ALIASES = {
     "ras-reproject": "world-cog", "ras-proximity": "radar", "ras-clip-extent": "crop", "ras-rasterize": "grid-4x4",
     "ras-convert": "transform", "ras-idw": "grid-dots", "layer-copy": "copy", "layer-paste": "clipboard",
     "style-copy": "copy", "style-paste": "clipboard", "georeference": "map-pins", "file-dxf": "file-export",
-    "georef-drag": "pointer",
+    "georef-drag": "pointer", "fd-add": "pencil", "fd-reshape": "vector-bezier-2", "fd-split": "slice",
+    "fd-difference": "layers-difference", "fd-clip": "layers-intersect", "fd-sampling": "ruler-measure",
     "layers-eye": "eye", "layers-scale": "eye", "docs-cpp": "book", "docs-python": "book", "docs-plugin": "book",
     "geom-reproject": "world-cog", "geom-expression": "math-function", "join-location": "map-pin",
     "join-summary": "sum", "box-layer": "package", "hillshade": "mountain", "slope": "angle", "aspect": "compass",
@@ -4308,6 +4328,135 @@ def _for_theme(drawn):
         svg = drawn(px, mode)
         return svg.replace(_ACTION, _ACTION_DARK) if mode == "dark" else svg
     return draw
+
+
+# ---- Freehand Digitize plugin ---------------------------------------------
+# Its six tools (and help), drawn from the files it loads its icons from
+# (PLUGIN_ICONS): a freehand stroke in blue, the feature in green.
+def _half_plane(points, a, b, keep_left):
+    """The part of convex polygon `points` left of a->b (or right)."""
+    def side(p):
+        value = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+        return value if keep_left else -value
+    out = []
+    for p, q in zip(points, points[1:] + points[:1]):
+        sp, sq = side(p), side(q)
+        if sp >= 0:
+            out.append(p)
+        if (sp >= 0) != (sq >= 0):
+            t = sp / (sp - sq)
+            out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+    return out
+
+
+def _inside(points, cutter):
+    """Convex `points` within convex `cutter` (both clockwise on screen)."""
+    for a, b in zip(cutter, cutter[1:] + cutter[:1]):
+        points = _half_plane(points, a, b, True)
+    return points
+
+
+def _outside(points, cutter):
+    """Convex pieces of `points` outside convex `cutter`."""
+    pieces = []
+    for a, b in zip(cutter, cutter[1:] + cutter[:1]):
+        pieces.append(_half_plane(points, a, b, False))
+        points = _half_plane(points, a, b, True)
+    return [piece for piece in pieces if len(piece) > 2]
+
+
+def _contains(points, p):
+    return all((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= 0
+               for a, b in zip(points, points[1:] + points[:1]))
+
+
+def _polygon(points):
+    return "M" + "L".join(f"{x:.2f} {y:.2f}" for x, y in points) + "Z"
+
+
+def _where(points, test, closed=True):
+    """Path data of the parts of a polyline whose points pass `test`."""
+    def keep(a, b):
+        steps, parts, start, last = 40, [], None, None
+        for k in range(steps + 1):
+            at = (a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps)
+            if test(at):
+                start = start or at
+                last = at
+            elif start:
+                parts.append((start, last))
+                start = None
+        return parts + ([(start, last)] if start else [])
+    return _pieces(points + points[:1] if closed else points, keep)
+
+
+# The feature and the cutter of Difference and Clip, and the strokes.
+_FD_TARGET = [(1.5, 6), (11, 1.5), (19.5, 6), (17, 17), (3.5, 16)]
+_FD_CUTTER = [(9, 9.5), (18.5, 8), (22.5, 14.5), (19, 22.5), (8.5, 21)]
+def _wave(start, end, amplitude, turns, steps=28):
+    """A hand-drawn line from `start` to `end`, waving `turns` times."""
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    length = math.hypot(dx, dy)
+    nx, ny = -dy / length, dx / length
+    return [(start[0] + dx * k / steps + nx * amplitude * math.sin(2 * math.pi * turns * k / steps),
+             start[1] + dy * k / steps + ny * amplitude * math.sin(2 * math.pi * turns * k / steps))
+            for k in range(steps + 1)]
+
+
+_FD_DRAWN = _wave((3, 3), (9.6, 21.8), 2.6, 1.5)
+_FD_FIELD = [(1.5, 4), (13.5, 1.5), (20, 7.5), (15, 18), (3, 17)]
+_FD_ACROSS = [(6.5, 22.5), (8.5, 16), (13.5, 13), (17.5, 15.5), (22.5, 11)]
+_FD_SHAPE = [(1.5, 7), (10, 2), (22.5, 5), (21, 18), (9, 22.5), (2, 17)]
+_FD_WAVE = [(11.6, 2.3), (9.8, 6.2), (13, 10), (10.4, 14), (12.8, 18), (11.2, 22.5)]
+_FD_SAMPLED = [(1.5, 14), (6, 7.5), (11, 10.5), (16, 4.5), (22.5, 8)]
+
+
+def _fd_halves():
+    left = [(1.5, 7), (10, 2), _FD_WAVE[0]] + _FD_WAVE[1:] + [(9, 22.5), (2, 17)]
+    right = [_FD_WAVE[0], (22.5, 5), (21, 18), _FD_WAVE[-1]] + _FD_WAVE[-2:0:-1]
+    return left, right
+
+
+_FD_LEFT, _FD_RIGHT = _fd_halves()
+
+_TOOL_DRAWN.update({
+    "fd-add": _drawn(_band(_FD_DRAWN, 2.2) + _PENCIL),
+    "fd-reshape": _drawn(_shape(_polygon(_FD_FIELD), _LAND) + _band(_FD_ACROSS, 2.2)),
+    "fd-split": _drawn(_shape(_polygon(_FD_LEFT), _LAND) + _shape(_polygon(_FD_RIGHT), "#7fb0e3")
+                       + _band(_FD_WAVE, 1.6, _POINT)),
+    "fd-difference": _drawn("".join(_shape(_polygon(piece), _LAND, "none")
+                                    for piece in _outside(_FD_TARGET, _FD_CUTTER))
+                            + _line(_where(_FD_TARGET, lambda p: not _contains(_FD_CUTTER, p)))
+                            + _line(_where(_FD_CUTTER, lambda p: _contains(_FD_TARGET, p)))
+                            + _line(_polygon(_FD_CUTTER), extra=' stroke-dasharray="2 1.6"')),
+    "fd-clip": _drawn(_shape(_polygon(_FD_TARGET), "#dcefe3")
+                      + _shape(_polygon(_inside(_FD_TARGET, _FD_CUTTER)), _LAND)
+                      + _line(_polygon(_FD_CUTTER), extra=' stroke-dasharray="2 1.6"')),
+    "fd-sampling": _drawn(_band(_FD_SAMPLED, 1.8) + _nodes(_FD_SAMPLED[1:-1], 1.5)
+                          + '<rect x="5.2" y="16" width="1.6" height="6.5" fill="#e9a23b" stroke="none"/>'
+                            '<rect x="15.2" y="16" width="1.6" height="6.5" fill="#e9a23b" stroke="none"/>'
+                          + _band(((6, 19.25), (16, 19.25)), 1.4, _AMBER)),
+})
+
+
+# The Freehand Digitize tools in lines.
+def _curve(points):
+    return "M" + "L".join(f"{x:g} {y:g}" for x, y in points)
+
+
+_TOOL_LINES.update({
+    "fd-add": _ln(_curve([(round(x, 2), round(y, 2)) for x, y in _wave((3.5, 3), (13, 19), 2.4, 1.5)])) + _PENCIL_LINE,
+    "fd-reshape": _tint(_polygon(_FD_FIELD)) + _ln(_curve(_FD_ACROSS)),
+    "fd-split": _ln(_polygon(_FD_LEFT)) + _tint(_polygon(_FD_RIGHT)),
+    "fd-difference": "".join(_shade(_polygon(piece)) for piece in _outside(_FD_TARGET, _FD_CUTTER))
+                     + _ln(_where(_FD_TARGET, lambda p: not _contains(_FD_CUTTER, p)))
+                     + _ln(_where(_FD_CUTTER, lambda p: _contains(_FD_TARGET, p)))
+                     + _dashes(_FD_CUTTER[3:] + _FD_CUTTER[:1], 2),
+    "fd-clip": _tint(_polygon(_inside(_FD_TARGET, _FD_CUTTER)))
+               + _ln(_where(_FD_TARGET, lambda p: not _contains(_FD_CUTTER, p))),
+    "fd-sampling": _ln(_curve(_FD_SAMPLED)) + _spots(*_FD_SAMPLED[1:-1], r=1.8)
+                   + _ln("M6 16v6M16 16v6M6 19h10"),
+})
 
 
 PRO_DRAWN.update({glyph: _for_theme(drawn) for glyph, drawn in _TOOL_DRAWN.items()})

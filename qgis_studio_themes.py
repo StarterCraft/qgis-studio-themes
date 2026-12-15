@@ -1580,7 +1580,9 @@ class IconSwapper(QObject):
     MATCH_FORMAT = 2
 
     def _reference_key(self):
-        names = "|".join(studio_icons.ICON_MAP)
+        # Other plugins' icons count once those plugins are installed.
+        names = "|".join(name for name in studio_icons.ICON_MAP
+                         if not name.startswith(studio_icons.PLUGIN_PREFIX) or self._source(name) is not None)
         return f"{self.MATCH_FORMAT}|{Qgis.version()}|{qVersion()}|{hashlib.sha1(names.encode()).hexdigest()}"
 
     def _load_reference(self):
@@ -1953,6 +1955,11 @@ class IconSwapper(QObject):
                 path = Path(QgsApplication.pkgDataPath()) / place
                 if path.exists():
                     return str(path)
+        if name.startswith(studio_icons.PLUGIN_PREFIX):
+            plugins = Path(QgsApplication.qgisSettingsDirPath()) / "python" / "plugins"
+            path = plugins / name[len(studio_icons.PLUGIN_PREFIX):]
+            if path.exists():
+                return str(path)
         return None
 
     # ---- Applying ---------------------------------------------------------
