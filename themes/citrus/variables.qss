@@ -1,0 +1,95 @@
+/* =========================================================================
+ * QGIS Studio Citrus Light - Color Variables
+ * Palette: #FFAC42 orange, #73C032 green, #25B8AE teal
+ * Each colour has a job of its own, so all three are on screen at once:
+ *   teal    the accent: buttons, checks, focus, the status bar
+ *   green   selection, panels and borders
+ *   orange  whatever is hovered or switched on: tools, menu rows, tabs
+ * Format: QGIS variables.qss, `@name: value;` per line.
+ * ========================================================================= */
+
+@citrus_orange:           #FFAC42;
+@citrus_green:            #73C032;
+@citrus_teal:             #25B8AE;
+
+/* Teal */
+@accent:                  @citrus_teal;
+@accent_hover:            #3CCCC2;
+@accent_pressed:          #1D9D94;
+@icon_accent:             #127F78;
+@accent_checked_border:   #1D9D94;
+@accent_disabled:         mix(#FFFFFF, @citrus_teal, 0.38);
+@accent_indeterminate:    mix(#FFFFFF, @citrus_teal, 0.68);
+@accent_translucent:      rgba(37, 184, 174, 0.18);
+@on_accent:               #06211F;
+
+/* Surfaces */
+@bg_window:               #F3FAEA;
+@bg_base:                 #FEFFFC;
+@bg_alt:                  #F8FCF2;
+@bg_dock:                 #EAF6DB;
+@bg_statusbar:            mix(#FFFFFF, @citrus_teal, 0.28);
+@bg_menu:                 #FFFCF6;
+@bg_disabled:             #ECF2E5;
+@bg_btn_status_hover:     mix(#FFFFFF, @citrus_orange, 0.45);
+@bg_pressed:              mix(#FFFFFF, @citrus_orange, 0.55);
+@bg_hover:                mix(#FFFFFF, @citrus_orange, 0.24);
+@bg_hover_raised:         mix(#FFFFFF, @citrus_orange, 0.32);
+@bg_indicator:            #FFFFFF;
+@bg_btn_hover:            mix(#FFFFFF, @citrus_orange, 0.40);
+@bg_selected:             mix(#FFFFFF, @citrus_green, 0.34);
+@bg_selected_active:      mix(#FFFFFF, @citrus_green, 0.48);
+@bg_selected_inactive:    mix(#FFFFFF, @citrus_green, 0.20);
+@bg_plugin_inactive:      mix(#FFFFFF, @citrus_green, 0.28);
+@bg_plugin_sel_hover:     mix(#FFFFFF, @citrus_green, 0.58);
+
+/* Borders */
+@border:                  mix(#FFFFFF, @citrus_green, 0.38);
+@border_subtle:           mix(#FFFFFF, @citrus_green, 0.20);
+@border_darker:           mix(#FFFFFF, @citrus_green, 0.50);
+@border_dim:              mix(#FFFFFF, @citrus_green, 0.28);
+@border_btn:              mix(#FFFFFF, @citrus_green, 0.42);
+@border_hover:            #E08A1A;
+@border_indicator:        mix(#FFFFFF, @citrus_teal, 0.65);
+@border_list_item:        mix(#FFFFFF, @citrus_green, 0.16);
+@separator_bg:            mix(#FFFFFF, @citrus_green, 0.30);
+
+/* Text */
+@text:                    #1F2A26;
+@text_bright:             #0E1512;
+@text_dim:                #50605A;
+@text_disabled:           #7C8B84;
+@text_light:              #33413C;
+@text_header:             #0D5F5A;
+@text_placeholder:        #84928C;
+@text_dark:               #FFFFFF;
+@scrollbar_handle_hover:  @citrus_green;
+
+/* Where the shared tokens would mix in the accent alone. */
+@line:                    mix(@bg_window, @citrus_green, 0.42);
+@divider:                 mix(@bg_window, @citrus_green, 0.22);
+@divider_strong:          mix(@bg_window, @citrus_green, 0.40);
+@control_bg:              mix(#FFFFFF, @citrus_teal, 0.14);
+@control_hover:           mix(#FFFFFF, @citrus_orange, 0.38);
+@control_pressed:         mix(#FFFFFF, @citrus_orange, 0.55);
+@tool_hover:              mix(#FFFFFF, @citrus_orange, 0.26);
+@tool_pressed:            mix(#FFFFFF, @citrus_orange, 0.42);
+@tool_checked:            mix(#FFFFFF, @citrus_orange, 0.52);
+@tool_checked_hover:      mix(#FFFFFF, @citrus_orange, 0.68);
+@ribbon_tab_hover:        mix(#FFFFFF, @citrus_orange, 0.26);
+@row_hover:               mix(@bg_base, @citrus_orange, 0.15);
+@panel_row_hover:         mix(@bg_dock, @citrus_orange, 0.22);
+@row_selected:            mix(@bg_base, @citrus_green, 0.34);
+@row_selected_inactive:   mix(@bg_base, @citrus_green, 0.17);
+@panel_row_selected:      mix(@bg_dock, @citrus_green, 0.38);
+@panel_row_selected_inactive: mix(@bg_dock, @citrus_green, 0.20);
+@row_hover_window:        mix(@bg_window, @citrus_orange, 0.18);
+@row_selected_window:     mix(@bg_window, @citrus_green, 0.34);
+@header_bg:               mix(@bg_base, @citrus_teal, 0.09);
+@grid:                    mix(@bg_base, @citrus_teal, 0.16);
+@menu_hover:              mix(@bg_menu, @citrus_orange, 0.38);
+@menu_edge:               mix(@bg_menu, @citrus_orange, 0.60);
+@menu_trough:             mix(@bg_menu, @citrus_orange, 0.20);
+@scroll_handle:           mix(@bg_base, @citrus_green, 0.50);
+@scroll_handle_hover:     @citrus_green;
+@arrow_hover:             #C97400;

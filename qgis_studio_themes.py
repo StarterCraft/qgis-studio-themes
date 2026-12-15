@@ -3170,6 +3170,8 @@ class QgisStudioThemesPlugin:
         "Magenta Light": "magenta",
         "Tangerine Light": "tangerine",
         "Azure Light": "azure",
+        "Citrus Light": "citrus",
+        "Berry Light": "berry",
         "Hexa Dark": "hexa",
         "Very Black": "very_black",
         "Very White": "very_white",

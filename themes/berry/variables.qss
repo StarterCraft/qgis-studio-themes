@@ -1,0 +1,95 @@
+/* =========================================================================
+ * QGIS Studio Berry Light - Color Variables
+ * Palette: #73C032 green, #DD3D5B raspberry, #FBE247 yellow
+ * Each colour has a job of its own, so all three are on screen at once:
+ *   raspberry  the accent: buttons, checks, focus, the status bar
+ *   green   selection, panels and borders
+ *   yellow  whatever is hovered or switched on: tools, menu rows, tabs
+ * Format: QGIS variables.qss, `@name: value;` per line.
+ * ========================================================================= */
+
+@berry_yellow:           #FBE247;
+@berry_green:            #73C032;
+@berry_red:             #DD3D5B;
+
+/* Raspberry */
+@accent:                  @berry_red;
+@accent_hover:            #E65A74;
+@accent_pressed:          #BE2E4A;
+@icon_accent:             #C22A48;
+@accent_checked_border:   #BE2E4A;
+@accent_disabled:         mix(#FFFFFF, @berry_red, 0.38);
+@accent_indeterminate:    mix(#FFFFFF, @berry_red, 0.68);
+@accent_translucent:      rgba(221, 61, 91, 0.16);
+@on_accent:               #FFFFFF;
+
+/* Surfaces */
+@bg_window:               #F3FAEA;
+@bg_base:                 #FEFFFC;
+@bg_alt:                  #F8FCF2;
+@bg_dock:                 #EAF6DB;
+@bg_statusbar:            mix(#FFFFFF, @berry_red, 0.20);
+@bg_menu:                 #FFFCF6;
+@bg_disabled:             #ECF2E5;
+@bg_btn_status_hover:     mix(#FFFFFF, @berry_yellow, 0.70);
+@bg_pressed:              mix(#FFFFFF, @berry_yellow, 0.82);
+@bg_hover:                mix(#FFFFFF, @berry_yellow, 0.42);
+@bg_hover_raised:         mix(#FFFFFF, @berry_yellow, 0.52);
+@bg_indicator:            #FFFFFF;
+@bg_btn_hover:            mix(#FFFFFF, @berry_yellow, 0.65);
+@bg_selected:             mix(#FFFFFF, @berry_green, 0.34);
+@bg_selected_active:      mix(#FFFFFF, @berry_green, 0.48);
+@bg_selected_inactive:    mix(#FFFFFF, @berry_green, 0.20);
+@bg_plugin_inactive:      mix(#FFFFFF, @berry_green, 0.28);
+@bg_plugin_sel_hover:     mix(#FFFFFF, @berry_green, 0.58);
+
+/* Borders */
+@border:                  mix(#FFFFFF, @berry_green, 0.38);
+@border_subtle:           mix(#FFFFFF, @berry_green, 0.20);
+@border_darker:           mix(#FFFFFF, @berry_green, 0.50);
+@border_dim:              mix(#FFFFFF, @berry_green, 0.28);
+@border_btn:              mix(#FFFFFF, @berry_green, 0.42);
+@border_hover:            #B89B00;
+@border_indicator:        mix(#FFFFFF, @berry_red, 0.65);
+@border_list_item:        mix(#FFFFFF, @berry_green, 0.16);
+@separator_bg:            mix(#FFFFFF, @berry_green, 0.30);
+
+/* Text */
+@text:                    #1F2A26;
+@text_bright:             #0E1512;
+@text_dim:                #50605A;
+@text_disabled:           #7C8B84;
+@text_light:              #33413C;
+@text_header:             #8E1D33;
+@text_placeholder:        #84928C;
+@text_dark:               #FFFFFF;
+@scrollbar_handle_hover:  @berry_green;
+
+/* Where the shared tokens would mix in the accent alone. */
+@line:                    mix(@bg_window, @berry_green, 0.42);
+@divider:                 mix(@bg_window, @berry_green, 0.22);
+@divider_strong:          mix(@bg_window, @berry_green, 0.40);
+@control_bg:              mix(#FFFFFF, @berry_red, 0.10);
+@control_hover:           mix(#FFFFFF, @berry_yellow, 0.62);
+@control_pressed:         mix(#FFFFFF, @berry_yellow, 0.82);
+@tool_hover:              mix(#FFFFFF, @berry_yellow, 0.45);
+@tool_pressed:            mix(#FFFFFF, @berry_yellow, 0.65);
+@tool_checked:            mix(#FFFFFF, @berry_yellow, 0.85);
+@tool_checked_hover:      @berry_yellow;
+@ribbon_tab_hover:        mix(#FFFFFF, @berry_yellow, 0.45);
+@row_hover:               mix(@bg_base, @berry_yellow, 0.28);
+@panel_row_hover:         mix(@bg_dock, @berry_yellow, 0.42);
+@row_selected:            mix(@bg_base, @berry_green, 0.34);
+@row_selected_inactive:   mix(@bg_base, @berry_green, 0.17);
+@panel_row_selected:      mix(@bg_dock, @berry_green, 0.38);
+@panel_row_selected_inactive: mix(@bg_dock, @berry_green, 0.20);
+@row_hover_window:        mix(@bg_window, @berry_yellow, 0.35);
+@row_selected_window:     mix(@bg_window, @berry_green, 0.34);
+@header_bg:               mix(@bg_base, @berry_red, 0.06);
+@grid:                    mix(@bg_base, @berry_red, 0.12);
+@menu_hover:              mix(@bg_menu, @berry_yellow, 0.65);
+@menu_edge:               mix(@bg_menu, #D9BC10, 0.75);
+@menu_trough:             mix(@bg_menu, @berry_yellow, 0.35);
+@scroll_handle:           mix(@bg_base, @berry_green, 0.50);
+@scroll_handle_hover:     @berry_green;
+@arrow_hover:             #C22A48;
