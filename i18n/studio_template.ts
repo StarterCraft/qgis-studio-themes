@@ -1337,6 +1337,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>its buttons in the list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The toolbar's buttons right in this list, between lines; a button with a list of tools as a submenu</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>All of “{menu}”, under its name</source>
         <translation type="unfinished"></translation>
     </message>

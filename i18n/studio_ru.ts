@@ -1337,6 +1337,14 @@
         <translation>его команды в списке</translation>
     </message>
     <message>
+        <source>its buttons in the list</source>
+        <translation>её кнопки в списке</translation>
+    </message>
+    <message>
+        <source>The toolbar's buttons right in this list, between lines; a button with a list of tools as a submenu</source>
+        <translation>Кнопки панели инструментов прямо в этом списке, между линиями; кнопка со списком инструментов — подменю</translation>
+    </message>
+    <message>
         <source>All of “{menu}”, under its name</source>
         <translation>Всё из «{menu}», с его названием</translation>
     </message>

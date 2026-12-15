@@ -329,13 +329,16 @@ SEPARATOR = "-"
 # A menu's name with CONTENTS after it, in a dropdown's items: the menu's
 # own commands in the list itself, between lines, not as a submenu (e.g.
 # the recent projects in Open's list); with TITLED after it, under a caption
-# that is the menu's name (not clickable).
+# that is the menu's name (not clickable). A toolbar's name works the same:
+# its buttons in the list, a tool button with a list of its own (QGIS's
+# shape tools) as a submenu (_add_toolbar).
 CONTENTS = "/*"
 TITLED = "/*:title"
 
 
 def item_menu(name):
-    """The menu a dropdown item `name` shows the contents of, or None."""
+    """The menu (or toolbar) a dropdown item `name` shows the contents of,
+    or None."""
     for suffix in (TITLED, CONTENTS):
         if name.endswith(suffix) and len(name) > len(suffix):
             return name[:-len(suffix)]
@@ -345,6 +348,25 @@ def item_menu(name):
 def item_titled(name):
     """Whether dropdown item `name` shows its menu's name above its commands."""
     return name.endswith(TITLED) and len(name) > len(TITLED)
+
+
+def shared_title(texts):
+    """The words all of `texts` (a tool button's tools) start with, as the
+    name of their submenu: "Circle from 2 Points", "Circle from 3 Points"
+    give "Circle", a short lower-case word at the end ("from", "по") left
+    out. "" for fewer than two texts or none shared. QGIS gives the shape
+    tools' groups no name of their own (nor Python their category)."""
+    words = [text.split() for text in texts if text]
+    if len(words) < 2:
+        return ""
+    shared = []
+    for column in zip(*words):
+        if any(word != column[0] for word in column):
+            break
+        shared.append(column[0])
+    if shared and shared[-1].islower() and len(shared[-1]) <= 4:
+        shared.pop()
+    return " ".join(shared)
 
 
 # Texts of one's own, never clicked, in a group's rows or a dropdown's list:
@@ -1713,10 +1735,17 @@ class StudioRibbon(QObject):
                     if source == DROPDOWN:
                         held = {item_menu(n) or n for n in (names[0],) + names[2]
                                 if isinstance(n, str) and n != SEPARATOR}
-                        self._contents_menus |= {
-                            item_menu(n) for n in names[2] if isinstance(n, str) and item_menu(n)}
+                        contents = {item_menu(n) for n in names[2] if isinstance(n, str) and item_menu(n)}
+                        self._contents_menus |= contents
                         self._dropdown_names |= held
                         self._placed_names |= held
+                        # A toolbar's name among them: all it holds is on
+                        # this tab (not on the plugins' or setup tab), and
+                        # its changes build this tab again. A menu's name
+                        # there names no toolbar: no harm.
+                        for name in contents:
+                            self._tab_of.setdefault(name, set()).add(index)
+                        self._whole_toolbars |= contents
                         continue
                     self._placed_names.update(names or ())
                     if source != "@":
@@ -3002,6 +3031,9 @@ class StudioRibbon(QObject):
         action = self._find(name)
         source = menu_of(action) if action is not None else None
         if source is None or sip.isdeleted(source):
+            toolbar = next((t for t in self._toolbars() if t.objectName() == name), None)
+            if toolbar is not None:
+                self._add_toolbar(menu, toolbar, titled, covered)
             return
         # Menus filled as they open (QGIS's recent projects...) fill now.
         source.aboutToShow.emit()
@@ -3017,6 +3049,92 @@ class StudioRibbon(QObject):
             menu.addAction(holder)
         self._add_items(menu, items)
         menu.addSeparator()
+
+    def _add_toolbar(self, menu, toolbar, titled=False, covered=frozenset()):
+        """Toolbar `toolbar`'s buttons into `menu` between lines, as
+        _add_contents a menu's commands: its commands but those named in
+        `covered` (of a plugin's toolbar only HIDDEN ones: it shows whole);
+        a tool button with a list of its own (QGIS's shape tools) as a
+        submenu of that list (_tool_submenu), one without a list as its
+        tool; widgets (spin boxes...) left out: they can be in one place
+        only. `titled`: under the toolbar's name."""
+        own = toolbar.objectName() in QGIS_TOOLBARS
+        left_out = covered & ((self._placed_names | HIDDEN) if own else HIDDEN)
+        entries = []
+        for action in toolbar.actions():
+            if action.isSeparator():
+                entries.append(None)
+                continue
+            if not action.isVisible():
+                continue
+            widget = toolbar.widgetForAction(action)
+            if widget is None and isinstance(action, QWidgetAction):
+                widget = action.defaultWidget()
+            if isinstance(widget, QToolButton) and widget.defaultAction() is not action:
+                entry = self._tool_submenu(widget, menu)
+            elif isinstance(action, QWidgetAction) or _key(action) in left_out:
+                entry = False
+            else:
+                entry = self._renamed_action(action, _key(action), menu)
+            if entry:
+                entries.append(entry)
+        if not any(entries):
+            return
+        menu.addSeparator()
+        title = clean(toolbar.windowTitle())
+        if titled and title:
+            holder = QWidgetAction(menu)
+            holder.setDefaultWidget(self._label_widget((CAPTION, title, None), in_menu=True, translate=False))
+            holder.setEnabled(False)
+            menu.addAction(holder)
+        for entry in entries:
+            if entry is None:
+                menu.addSeparator()
+            elif isinstance(entry, QMenu):
+                menu.addMenu(entry)
+            else:
+                menu.addAction(entry)
+        menu.addSeparator()
+
+    def _tool_submenu(self, button, menu):
+        """What stands for tool button `button` (one a toolbar holds as a
+        widget, as QGIS's shape tools) in dropdown list `menu`: a submenu
+        of the tools in its list, named by the words their names share
+        (shared_title), else by its tool's; its one tool when it has no
+        list (triggered, it reaches the button, which holds it); None when
+        it has neither."""
+        default = button.defaultAction()
+        source = button.menu()
+        if source is not None and not sip.isdeleted(source):
+            # Lists filled as they open fill now.
+            source.aboutToShow.emit()
+            # Widgets can be in one menu only.
+            tools = [a for a in source.actions() if not isinstance(a, QWidgetAction)]
+        else:
+            tools = []
+        commands = [a for a in tools if not a.isSeparator() and a.isVisible()]
+        if not commands:
+            return default
+        sub = QMenu(menu)
+        sub.setObjectName("studioRibbonToolMenu")
+        sub.setToolTipsVisible(True)
+        own = clean(default.text()) if default is not None else clean(button.toolTip())
+        sub.setTitle(shared_title([clean(a.text()) for a in commands]) or own)
+        sub.setIcon(button.icon())
+        sub.menuAction().setEnabled(button.isEnabled())
+        sub.addActions(tools)
+        sub.triggered.connect(lambda picked, button=button: self._pick_tool(button, picked))
+        return sub
+
+    @staticmethod
+    def _pick_tool(button, picked):
+        """A tool picked from a dropdown's copy of `button`'s list, told to
+        the button as Qt tells it of a pick from its own list (QGIS then
+        makes it the button's tool and turns it on). The button's own tool
+        tells it itself: the button holds it."""
+        if sip.isdeleted(button) or sip.isdeleted(picked) or picked is button.defaultAction():
+            return
+        button.triggered.emit(picked)
 
     @staticmethod
     def _renamed_action(action, name, menu):

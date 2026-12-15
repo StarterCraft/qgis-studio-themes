@@ -560,12 +560,14 @@ class _YamlEditor(QgsCodeEditor):
 
 def listed(entry):
     """A dropdown's item for a palette or group entry: a command or menu by
-    name; a menu's "everything else" as its contents; a caption or note as
-    it is."""
+    name; a menu's "everything else" or a toolbar's "other buttons" as its
+    contents; a caption or note as it is."""
     if entry["kind"] in LABEL_KINDS:
         return dict(entry)
     if entry["kind"] == MENU:
         return {"kind": LISTED, "name": entry["name"] + CONTENTS}
+    if entry["kind"] == REST:
+        return {"kind": LISTED, "name": entry["toolbar"] + CONTENTS}
     return {"kind": LISTED, "name": entry["name"]}
 
 
@@ -813,7 +815,7 @@ class _RibbonTree(QTreeWidget):
                 if level == ITEM:
                     return ("move", payload) + spot if inside else None
                 kinds = {(p.data(0, ROLE) if inside else p)["kind"] for p in payload}
-                if kinds <= {CMD, MENU, CAPTION, NOTE}:
+                if kinds <= {CMD, MENU, REST, CAPTION, NOTE}:
                     return ("into", payload) + spot
             if level == ITEM:
                 target = self._target(ENTRY, event)
@@ -861,6 +863,8 @@ class _RibbonTree(QTreeWidget):
             entries = [p.data(0, ROLE) for p in payload]
             self._take(payload)
             self.add_entries([dict(e) if e["kind"] in LABEL_KINDS else
+                              {"kind": REST, "toolbar": item_menu(e["name"])}
+                              if item_menu(e["name"]) and self.is_toolbar(item_menu(e["name"])) else
                               {"kind": MENU, "name": item_menu(e["name"])} if item_menu(e["name"]) else
                               {"kind": CMD, "name": e["name"], "toolbar": self.toolbar_of(e["name"])}
                               for e in entries if e.get("name") != SEPARATOR], parent, index)
@@ -875,6 +879,12 @@ class _RibbonTree(QTreeWidget):
         """The toolbar a command dragged out of a dropdown comes from (set
         by the dialog); None: the main window's."""
         return None
+
+    @staticmethod
+    def is_toolbar(_name):
+        """Whether `_name` is a toolbar's (set by the dialog): a dropdown's
+        "<toolbar>/*" dragged out is its "other buttons" again."""
+        return False
 
     # ---- Changes ----------------------------------------------------------
 
@@ -1175,6 +1185,7 @@ class RibbonEditorDialog(QDialog):
     def _visual_view(self):
         self._tree = _RibbonTree(self._make_entry)
         self._tree.toolbar_of = self._catalog.toolbar_of.get
+        self._tree.is_toolbar = self._catalog.toolbar_titles.__contains__
         self._tree.changed.connect(self._tree_changed)
         self._tree.itemChanged.connect(self._item_changed)
         self._tree.currentItemChanged.connect(self._show_properties)
@@ -1426,7 +1437,12 @@ class RibbonEditorDialog(QDialog):
                                 continue
                             menu = item_menu(name)
                             placed.setdefault(menu or name, []).append(where)
-                            if menu:
+                            if menu and menu in self._catalog.toolbar_titles:
+                                placed.setdefault("rest:" + menu, []).append(where)
+                                for inner in self._toolbar_names(menu):
+                                    if inner not in explicit.get(menu, set()) | explicit[None]:
+                                        through.setdefault(inner, where)
+                            elif menu:
                                 placed.setdefault("menu:" + menu, []).append(where)
                                 for inner in self._menu_names(menu):
                                     through.setdefault(inner, where)
@@ -1600,19 +1616,26 @@ class RibbonEditorDialog(QDialog):
                 found = True
             elif item_menu(name):
                 menu = item_menu(name)
-                title = catalog.menu_titles.get(menu) or catalog.label(menu)[0]
+                toolbar = menu in catalog.toolbar_titles
+                title = (catalog.toolbar_titles[menu] if toolbar else
+                         catalog.menu_titles.get(menu) or catalog.label(menu)[0])
                 item.setText(0, _t("All of “{menu}”, under its name").format(menu=title) if item_titled(name)
                              else _t("All of “{menu}”").format(menu=title))
-                item.setText(1, f"{menu} · {_t('its commands in the list')}")
-                item.setToolTip(0, _t("The menu's commands right in this list, between lines, "
-                                      "as the menu shows them when the list opens"))
+                if toolbar:
+                    item.setText(1, f"{menu} · {_t('its buttons in the list')}")
+                    item.setToolTip(0, _t("The toolbar's buttons right in this list, between lines; "
+                                          "a button with a list of tools as a submenu"))
+                else:
+                    item.setText(1, f"{menu} · {_t('its commands in the list')}")
+                    item.setToolTip(0, _t("The menu's commands right in this list, between lines, "
+                                          "as the menu shows them when the list opens"))
                 icon = catalog.icon(menu)
                 if icon is not None and not icon.isNull():
                     item.setIcon(0, icon)
                 font = item.font(0)
                 font.setItalic(True)
                 item.setFont(0, font)
-                found = catalog.found(menu)
+                found = toolbar or catalog.found(menu)
             else:
                 _label, own = catalog.label(name)
                 item.setText(0, self._button_text(name, listed=True))
@@ -1978,7 +2001,8 @@ class RibbonEditorDialog(QDialog):
         for widget, shown in ((self._title, depth in (TAB, GROUP) or dropdown or label or button),
                               (self._command, dropdown or label),
                               (self._icon_row, (button and not listed) or (dropdown and bool(entry_key(item.data(0, ROLE))))),
-                              (self._inline, depth == ITEM and self._is_menu_item(item)),
+                              (self._inline, depth == ITEM and self._is_menu_item(item)
+                               and not self._is_toolbar_item(item)),
                               (self._titled, depth == ITEM and self._is_menu_item(item)),
                               (self._layout, depth == GROUP),
                               (self._group_id, depth == GROUP)):
@@ -2053,6 +2077,11 @@ class RibbonEditorDialog(QDialog):
     def _is_menu_item(self, item):
         name = item.data(0, ROLE).get("name") or ""
         return bool(item_menu(name)) or name in self._catalog.menu_titles
+
+    def _is_toolbar_item(self, item):
+        """A dropdown's "<toolbar>/*": its buttons are always in the list
+        (a toolbar is no submenu), only the name above them is a choice."""
+        return (item_menu(item.data(0, ROLE).get("name") or "") or "") in self._catalog.toolbar_titles
 
     def _inline_toggled(self, _checked):
         """A menu in a dropdown's list as a submenu, or its commands (under
