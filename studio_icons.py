@@ -966,6 +966,8 @@ ICON_MAP = {
     "ribbon/copy-style.svg": "style-copy",
     "ribbon/paste-style.svg": "style-paste",
     "ribbon/georeference.svg": "georeference",
+    # The Freehand Georeferencer plugin (studio_ribbon.COMMAND_ICONS).
+    "ribbon/freehand-georeference.svg": "georef-drag",
     "ribbon/export-dxf.svg": "file-dxf",
     "ribbon/add-layer-definition.svg": "file-qlr+plus",
     "ribbon/layer-visibility.svg": "layers-eye",
@@ -1571,6 +1573,7 @@ GLYPH_ALIASES = {
     "ras-reproject": "world-cog", "ras-proximity": "radar", "ras-clip-extent": "crop", "ras-rasterize": "grid-4x4",
     "ras-convert": "transform", "ras-idw": "grid-dots", "layer-copy": "copy", "layer-paste": "clipboard",
     "style-copy": "copy", "style-paste": "clipboard", "georeference": "map-pins", "file-dxf": "file-export",
+    "georef-drag": "pointer",
     "layers-eye": "eye", "layers-scale": "eye", "docs-cpp": "book", "docs-python": "book", "docs-plugin": "book",
     "geom-reproject": "world-cog", "geom-expression": "math-function", "join-location": "map-pin",
     "join-summary": "sum", "box-layer": "package", "hillshade": "mountain", "slope": "angle", "aspect": "compass",
@@ -1793,6 +1796,8 @@ _TOOL_LINES = {
     "docs-plugin": _BOOK + _ln("M8 8h2a1.5 1.5 0 0 1 3 0h2.5v5h-7.5z"),
     "medal": _ln("M7 3l3 7M17 3l-3 7M12 3v3") + _ln(_circle_line(12, 15.5, 5.5)) + _spots((12, 15.5), r=2),
     "georeference": _CELLS_OPEN + _PLACE,
+    "georef-drag": _shade("M3 3h5.5v5.5h-5.5zM8.5 8.5h5.5v5.5h-5.5z") + _ln("M3 3h11v11h-11zM8.5 3v11M3 8.5h11")
+                   + _spots((14, 14), r=2.2) + _ln("M14.5 14.5l7 2.7l-3 1.1l-1.2 3.2z"),
     "label-edit": _ABC + _PENCIL_LINE,
     "label-move": _ABC + _ln("M8 17.5h13M18 14.5l3 3l-3 3"),
     "label-rotate": _ABC + _ROUND,
@@ -3948,6 +3953,9 @@ def _arrow(x, y, length=11, half=4.2, degrees=0, fill="#2f6fb5"):
 
 _SELECTED, _STEEL, _AMBER = "#f7d24a", "#8b96a3", "#e9a23b"
 _CURSOR = _shape("M10.5 8.5L22.5 15L17.3 16.4L20.2 21.2L17.6 22.6L14.9 17.8L11.4 21.5Z", "#ffffff")
+# A point of the raster taken by the pointer and moved (Freehand Georeferencer).
+_DRAGGED = _dots(((12.5, 12.5),), 2.4) + _shape("M12.6 12.6L21 17.15L17.36 18.13L19.39 21.49L17.57 22.47L15.68 19.11L13.23 21.7Z",
+                                               "#ffffff")
 _SMALL_FIELD = "M1.5 5L8 1.5L17.5 3.5L15.5 12.5L6.5 14.5Z"
 _PENCIL = (_shape("M19.2 9.3L22.6 12.7L13.5 21.8L9.3 22.7L10.2 18.4Z", "#f2b134")
            + _shape("M10.2 18.4L13.5 21.8L9.3 22.7Z", "#5d6874"))
@@ -4139,6 +4147,7 @@ _TOOL_DRAWN = {
     "medal": _drawn(_shape("M6 1.5H11L14 10H9Z", "#3f73a8") + _shape("M18 1.5H13L10 10H15Z", _POINT)
                     + '<circle cx="12" cy="15.5" r="7" fill="#f2b134" stroke="#000000"/>'
                     + _shape("M12 11L13.4 14L16.6 14.4L14.2 16.6L14.8 19.8L12 18.2L9.2 19.8L9.8 16.6L7.4 14.4L10.6 14Z", "#fff3cf", "none")),
+    "georef-drag": _with_cells(_DRAGGED, 1.5, 1.5, 13.5, 3),
     "georeference": _with_cells(_dots(((3, 3), (14, 3.2)), 2.2) + _MARKER, 2.5, 2.5, 14, 3),
     # Labels, point symbols, annotations.
     "label-edit": _abc(_PENCIL),

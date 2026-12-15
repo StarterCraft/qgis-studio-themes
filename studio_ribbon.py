@@ -734,6 +734,9 @@ COMMAND_ICONS = {
     "mActionCopyLayer": "ribbon/copy-layer.svg", "mActionPasteLayer": "ribbon/paste-layer.svg",
     "mActionCopyStyle": "ribbon/copy-style.svg", "mActionPasteStyle": "ribbon/paste-style.svg",
     "mActionShowGeoreferencer": "ribbon/georeference.svg",
+    # Plugins' commands (a clone of a plugin's tool button goes by the
+    # command it holds).
+    "FreehandGeoreferencer_Action": "ribbon/freehand-georeference.svg",
 }
 # The same for Processing algorithms: hundreds share QGIS's general tool
 # icon, or their provider's. By name without the provider when it has one
@@ -2645,6 +2648,10 @@ class StudioRibbon(QObject):
             self._sync_steady(action)
         if isinstance(widget, _Button):
             icon = self._own_icon(_key(action))
+            held = widget.defaultAction()
+            if icon is None and held is not None and held is not action:
+                # A clone of a tool button: the icon of the command on it.
+                icon = self._own_icon(_key(held))
             if icon is not None:
                 # Kept on a dropdown's face whichever tool is on it (_show_face).
                 widget._yaml_icon = icon  # pylint: disable=protected-access
